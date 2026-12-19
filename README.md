@@ -2,4 +2,4 @@
 
 Ficha e mesa virtual para GURPS 3e (versão 1.14).
 
-Site: https://emidiotorres.github.io/vtt-gurps3e/
+Site: https://emidiotorres.github.io/VTT-gurps3e/
