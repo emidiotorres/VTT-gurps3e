@@ -787,6 +787,25 @@ body[data-view="mesa"] .fab-dice{ display:none; }
 .token.dragging{ cursor:grabbing; transition:none; z-index:5; transform:scale(1.12); }
 .drag-tip{ position:absolute; transform:translateX(-50%); background:#000c; color:#fff; font-weight:700; font-size:13px; padding:2px 8px; border-radius:10px; pointer-events:none; z-index:6; }
 @media (max-width:900px){ .cb-cols,.map-mode{ grid-template-columns:1fr; } .cb-grid{ grid-template-columns:1fr 1fr; } }
+/* tabuleiro (v1.15, protótipo) */
+.mesa.tt{ grid-template-columns:minmax(0,1fr) minmax(280px,320px); }
+.tt-bar{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; margin-bottom:10px; }
+.tt-bar .seg button[aria-pressed="true"]{ background:var(--primary); color:var(--primary-ink); }
+.tt-zoom{ display:inline-flex; align-items:center; gap:4px; } .tt-zoom b{ min-width:44px; text-align:center; font-family:var(--num); }
+.tt-cfg{ position:relative; } .tt-cfg summary{ cursor:pointer; padding:6px 12px; border:1px solid var(--line-strong); border-radius:999px; list-style:none; font-weight:600; }
+.tt-pop{ position:absolute; z-index:20; top:calc(100% + 6px); left:0; width:230px; display:flex; flex-direction:column; gap:8px; padding:12px; background:var(--surface); border:1px solid var(--line-strong); border-radius:10px; box-shadow:var(--shadow); }
+.tt-pop label{ display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); font-weight:600; }
+.mesa.tt .map{ cursor:grab; } .mesa.tt .map.ruler{ cursor:crosshair; } .mesa.tt .map.ruler .token{ cursor:crosshair; }
+.tt-bg{ position:absolute; left:0; top:0; object-fit:fill; pointer-events:none; user-select:none; }
+.mesa.tt .map svg{ position:relative; z-index:1; }
+.mesa.tt .token{ transition:none; } .mesa.tt .token span{ font-size:clamp(11px, 1.1vw, 16px); }
+.tt-hint{ font-size:12.5px; color:var(--muted); margin-top:8px; }
+.tt-defs{ display:flex; gap:12px; flex-wrap:wrap; margin:8px 0; font-size:13px; } .tt-defs b{ font-family:var(--num); color:var(--accent); font-size:17px; }
+.tt-sel h4{ margin:10px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.tt-dist{ list-style:none; margin:0; padding:0; font-size:13px; }
+.tt-dist li{ display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:baseline; padding:3px 0; border-bottom:1px dashed var(--line); }
+.tt-dist b{ font-family:var(--num); } .tt-dist small{ color:var(--muted); min-width:84px; text-align:right; }
+@media (max-width:900px){ .mesa.tt{ grid-template-columns:1fr; } }
 /* ficha de 1 página, preto e branco */
 .op{ display:none; }
 @media print{
@@ -5487,9 +5506,10 @@ function renderMesa(){
   const head = `<div class="mesa-head"><h2>Mesa de Jogo</h2>
     <div class="seg" role="tablist" aria-label="Quem está jogando">
       <button type="button" role="tab" aria-selected="${M.mode === 'jogador'}" data-mact="mode" data-m="jogador">✦ Jogador</button>
-      <button type="button" role="tab" aria-selected="${M.mode === 'mestre'}" data-mact="mode" data-m="mestre">⚜ Mestre</button></div>
+      <button type="button" role="tab" aria-selected="${M.mode === 'mestre'}" data-mact="mode" data-m="mestre">⚜ Mestre</button>
+      <button type="button" role="tab" aria-selected="${M.mode === 'mapa'}" data-mact="mode" data-m="mapa">⬢ Tabuleiro</button></div>
     <div class="sess-io"><button type="button" class="btn" data-mact="sexport" title="Salva PV, PF, condições e anotações num arquivo">📤 Exportar mesa</button><button type="button" class="btn" data-mact="simport">📥 Importar mesa</button></div></div>`;
-  root.innerHTML = head + (M.mode === 'mestre' ? mesaMaster() : mesaPlayer());
+  root.innerHTML = head + (M.mode === 'mapa' ? mesaMap() : M.mode === 'mestre' ? mesaMaster() : mesaPlayer());
   const hold = $('mesaDice'); if (hold) hold.appendChild(TRAY);
   const f = root.querySelector('[data-mfilter]'); if (f && f.value) f.dispatchEvent(new Event('input', {bubbles:true}));
 }
@@ -5838,6 +5858,222 @@ function mesaMaster(){
       <div class="mcard"><h3>Notas do Mestre</h3><textarea class="m-notes" data-mnote="master" rows="4" placeholder="NPCs, segredos, ganchos…">${esc(S.master.notes || '')}</textarea></div>
     </div></div>`;
 }
+
+/* ---------- Tabuleiro (mapa hexagonal com tokens) — protótipo v1.15 ---------- */
+/* Hexágonos de lado plano, colunas ímpares deslocadas (odd-q). 1 hex = 1 m (MB, ed. brasileira). */
+const TT = {
+  SQ3: Math.sqrt(3),
+  RANGE: [[2,0],[3,-1],[4.5,-2],[7,-3],[9,-4],[13.5,-5],[20,-6],[30,-7],[45,-8],[70,-9],[90,-10],[135,-11],[200,-12],[300,-13],[450,-14],[700,-15],[1000,-16]],
+  st(){
+    const M = mesaState();
+    M.map = Object.assign({ cols:22, rows:16, size:30, zoom:1, bg:null, grid:.55, tool:'mover', sel:null, tokens:{} }, M.map || {});
+    if (!M.map.tokens || typeof M.map.tokens !== 'object') M.map.tokens = {};
+    return M.map;
+  },
+  h(s){ return this.SQ3 * s; },
+  center(c, r, s){ const h = this.h(s); return { x: s + c * 1.5 * s, y: h / 2 + r * h + (c & 1 ? h / 2 : 0) }; },
+  toAxial(c, r){ return { q: c, r: r - (c - (c & 1)) / 2 }; },
+  dist(a, b){ const A = this.toAxial(a.c, a.r), B = this.toAxial(b.c, b.r), dq = A.q - B.q, dr = A.r - B.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; },
+  pick(x, y, s){
+    const h = this.h(s), px = x - s, py = y - h / 2;
+    let q = (2 / 3 * px) / s, r = (-1 / 3 * px + this.SQ3 / 3 * py) / s, z = -q - r;
+    let rq = Math.round(q), rr = Math.round(r), rz = Math.round(z);
+    const dq = Math.abs(rq - q), dr = Math.abs(rr - r), dz = Math.abs(rz - z);
+    if (dq > dr && dq > dz) rq = -rr - rz; else if (dr > dz) rr = -rq - rz;
+    return { c: rq, r: rr + (rq - (rq & 1)) / 2 };
+  },
+  clamp(p, G){ return { c: Math.max(0, Math.min(G.cols - 1, p.c)), r: Math.max(0, Math.min(G.rows - 1, p.r)) }; },
+  rangeMod(m){ const row = this.RANGE.find(([d]) => m <= d); return row ? row[1] : -16 - Math.ceil(Math.log10(m / 1000) * 6); },
+  fmtMod(n){ return n > 0 ? '+' + n : n === 0 ? '0' : '−' + Math.abs(n); },
+  list(){
+    const S = sessionState, out = [];
+    S.master.chars.forEach(c => { try { out.push(cbFromSheet(c.sheet, 'm', c.id, c.track)); } catch (e) {} });
+    if (!out.length) { const sh = playerSheet(); if (sh) { try { out.push(cbFromSheet(sh, 'p', 'me', playerTrack())); } catch (e) {} } }
+    mesaNpcs().forEach(n => out.push(cbFromNpc(n)));
+    return out;
+  },
+  place(G, list){ // coloca quem ainda não tem posição: PJs à esquerda, inimigos à direita
+    const used = new Set(Object.values(G.tokens).map(p => p.c + ',' + p.r));
+    list.forEach(x => {
+      if (G.tokens[x.key]) return;
+      const npc = x.kind === 'npc';
+      for (let i = 0; i < G.cols * G.rows; i++) {
+        const k = Math.max(1, Math.floor((G.rows - 1) / 2)), col = Math.floor(i / k) * 2; // um hex de folga entre tokens
+        const c = npc ? G.cols - 2 - col : 1 + col, r = 1 + (i % k) * 2;
+        if (c < 0 || c >= G.cols) break;
+        if (!used.has(c + ',' + r)) { G.tokens[x.key] = { c, r }; used.add(c + ',' + r); break; }
+      }
+    });
+    const keys = new Set(list.map(x => x.key));
+    Object.keys(G.tokens).forEach(k => { if (!keys.has(k)) delete G.tokens[k]; });
+    if (G.sel && !keys.has(G.sel)) G.sel = null;
+  },
+  gridPath(G){
+    const s = G.size, h = this.h(s), d = [];
+    for (let c = 0; c < G.cols; c++) for (let r = 0; r < G.rows; r++) {
+      const { x, y } = this.center(c, r, s);
+      d.push(`M${(x - s).toFixed(1)} ${y.toFixed(1)}L${(x - s / 2).toFixed(1)} ${(y - h / 2).toFixed(1)}L${(x + s / 2).toFixed(1)} ${(y - h / 2).toFixed(1)}L${(x + s).toFixed(1)} ${y.toFixed(1)}L${(x + s / 2).toFixed(1)} ${(y + h / 2).toFixed(1)}L${(x - s / 2).toFixed(1)} ${(y + h / 2).toFixed(1)}Z`);
+    }
+    return d.join('');
+  },
+  size(G){ return { w: Math.ceil(G.size * (1.5 * G.cols + .5)), h: Math.ceil(this.h(G.size) * (G.rows + .5)) }; }
+};
+function mesaMap(){
+  const G = TT.st(), M = mesaState(), list = TT.list();
+  TT.place(G, list);
+  const dim = TT.size(G), tk = Math.round(G.size * 1.45);
+  const sel = list.find(x => x.key === G.sel);
+  const order = initOrder();
+  const tokens = list.map(x => {
+    const p = G.tokens[x.key], { x: cx, y: cy } = TT.center(p.c, p.r, G.size);
+    const pct = x.pvMax > 0 ? Math.max(0, Math.min(100, (x.track.pv ?? x.pvMax) / x.pvMax * 100)) : 0;
+    return `<div class="token ${x.kind === 'npc' ? 'npc' : ''} ${G.sel === x.key ? 'sel' : ''} ${M.turn === x.key ? 'turn' : ''} ${x.track.out ? 'out' : ''}" data-tk="${esc(x.key)}"
+      style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${tk}px;height:${tk}px;margin:${-tk / 2}px 0 0 ${-tk / 2}px" title="${esc(x.name)} · Desl. ${x.move}">
+      ${x.foto ? `<img src="${esc(x.foto)}" alt="">` : `<span>${esc(initials(x.name))}</span>`}<em>${esc(x.name)}</em><div class="tbar"><i style="width:${pct}%;${pct <= 34 ? 'background:#e53935' : pct <= 67 ? 'background:#f2b233' : ''}"></i></div></div>`;
+  }).join('');
+  const selCard = sel ? (() => {
+    const p = G.tokens[sel.key];
+    const others = list.filter(x => x.key !== sel.key).map(x => { const d = TT.dist(p, G.tokens[x.key]); return { x, d }; }).sort((a, b) => a.d - b.d);
+    return `<div class="mcard tt-sel"><h3>${esc(sel.name)} <small>${sel.kind === 'npc' ? 'inimigo' : 'personagem'} · Desl. ${sel.move} · Vel. ${String(sel.speed).replace('.', ',')}</small></h3>
+      ${trackerHtml('pv', sel.track.pv ?? sel.pvMax, sel.pvMax, sel.scope, sel.id, pvNote(sel.track.pv ?? sel.pvMax, sel.pvMax, sel.ht))}
+      <div class="tt-defs"><span>Esquiva <b>${sel.defs.esquiva}</b></span><span>Aparar <b>${sel.defs.aparar ?? '—'}</b></span><span>Bloqueio <b>${sel.defs.bloqueio ?? '—'}</b></span></div>
+      ${others.length ? `<h4>Distâncias</h4><ul class="tt-dist">${others.map(({ x, d }) => `<li><span>${esc(x.name)}</span><b>${d} hex</b><small title="Modificador de distância (MB, pág. 201)">${d <= 1 ? 'corpo a corpo' : 'dist. ' + TT.fmtMod(TT.rangeMod(d))}</small></li>`).join('')}</ul>` : ''}
+    </div>`;
+  })() : `<div class="mcard tt-sel m-empty"><b>Clique num token</b>para ver PV, defesas e a distância até os outros.</div>`;
+  return `<div class="mesa tt">
+    <div class="tt-main">
+      <div class="tt-bar">
+        <div class="seg" role="group" aria-label="Ferramenta">
+          <button type="button" aria-pressed="${G.tool === 'mover'}" data-tt="tool" data-v="mover" title="Arraste tokens; arraste o fundo para rolar o mapa">✋ Mover</button>
+          <button type="button" aria-pressed="${G.tool === 'regua'}" data-tt="tool" data-v="regua" title="Arraste no mapa para medir">📏 Régua</button></div>
+        <span class="tt-zoom"><button type="button" class="btn ghost" data-tt="zoom" data-v="-1" aria-label="Diminuir zoom">−</button><b>${Math.round(G.zoom * 100)}%</b><button type="button" class="btn ghost" data-tt="zoom" data-v="1" aria-label="Aumentar zoom">+</button></span>
+        <button type="button" class="btn" data-tt="bg">🖼 ${G.bg ? 'Trocar' : 'Pôr'} imagem de fundo</button>
+        ${G.bg ? '<button type="button" class="btn ghost" data-tt="bgdel">Tirar imagem</button>' : ''}
+        <details class="tt-cfg"><summary>⚙ Grade</summary><div class="tt-pop">
+          <label>Tamanho do hex <input type="range" min="16" max="70" value="${G.size}" data-ttcfg="size"></label>
+          <label>Colunas <input type="number" min="5" max="80" value="${G.cols}" data-ttcfg="cols"></label>
+          <label>Linhas <input type="number" min="5" max="60" value="${G.rows}" data-ttcfg="rows"></label>
+          <label>Opacidade da grade <input type="range" min="0" max="1" step=".05" value="${G.grid}" data-ttcfg="grid"></label>
+          <button type="button" class="btn ghost" data-tt="reset">Reposicionar todos</button></div></details>
+      </div>
+      <div class="map-wrap" id="ttWrap">
+        <div class="map ${G.tool === 'regua' ? 'ruler' : ''}" id="ttMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${G.zoom})">
+          ${G.bg ? `<img class="tt-bg" src="${esc(G.bg)}" alt="" style="width:${dim.w}px;height:${dim.h}px">` : ''}
+          <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${G.bg ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>
+            <path id="ttHi" fill="rgba(255,215,0,.28)" stroke="#ffd700" stroke-width="2"/><line id="ttLine" stroke="#ffd700" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round"/></svg>
+          ${tokens}
+          <div class="drag-tip" id="ttTip" hidden></div>
+        </div>
+      </div>
+      <p class="hint tt-hint">1 hex = 1 m. Arraste um token para movê-lo: a etiqueta mostra os hexes andados contra o Deslocamento. Com a Régua, a etiqueta mostra também o modificador de distância para ataques à distância (MB, pág. 201).${list.length ? '' : ' <b>Ainda não há ninguém na mesa:</b> adicione fichas ou inimigos na aba Mestre, ou escolha um personagem na aba Jogador.'}</p>
+    </div>
+    <div class="dice-col">
+      ${selCard}
+      <div class="mcard"><h3>Ordem de ação <small>Velocidade, depois DX</small></h3>
+        <ol class="order">${order.map(x => `<li class="${M.turn === x.c.id ? 'turn' : ''} ${x.kind === 'npc' ? 'npc' : ''}" data-mact="turn" data-id="${esc(x.c.id)}"><span>${esc(x.name)}</span><small>${String(x.sp).replace('.', ',')}</small></li>`).join('') || '<li class="empty">Ninguém em combate.</li>'}</ol>
+        <div class="m-facts"><button type="button" class="btn" data-mact="next">Próximo turno ▸</button><button type="button" class="btn ghost" data-mact="endturn">Encerrar combate</button></div></div>
+      <div class="mcard dice-panel"><h3>Dados</h3><div id="mesaDice"></div></div>
+    </div></div>`;
+}
+function ttRender(){ const w = $('ttWrap'), sx = w ? w.scrollLeft : 0, sy = w ? w.scrollTop : 0; mesaRefresh(); const n = $('ttWrap'); if (n) { n.scrollLeft = sx; n.scrollTop = sy; } }
+function ttImage(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const G = TT.st(); G.bg = c.toDataURL('image/jpeg', .8);
+      // ajusta a grade para cobrir a imagem com o tamanho de hex atual
+      G.cols = Math.max(5, Math.min(80, Math.round((c.width / G.size - .5) / 1.5)));
+      G.rows = Math.max(5, Math.min(60, Math.round(c.height / TT.h(G.size) - .5)));
+      ttRender(); toast('Imagem no fundo. Ajuste o tamanho do hex em "Grade" para alinhar.');
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tt]'); if (!b || !$('mesaView').contains(b)) return;
+  const G = TT.st();
+  switch (b.dataset.tt) {
+    case 'tool': G.tool = b.dataset.v; break;
+    case 'zoom': G.zoom = Math.max(.4, Math.min(2.5, Math.round((G.zoom + (+b.dataset.v) * .2) * 10) / 10)); break;
+    case 'bg': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => { if (inp.files[0]) ttImage(inp.files[0]); }; inp.click(); return; }
+    case 'bgdel': G.bg = null; break;
+    case 'reset': G.tokens = {}; break;
+    default: return;
+  }
+  ttRender();
+});
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.ttcfg) return;
+  const G = TT.st(), k = el.dataset.ttcfg, v = +el.value;
+  if (k === 'size') G.size = Math.max(16, Math.min(70, v));
+  else if (k === 'cols') G.cols = Math.max(5, Math.min(80, Math.round(v) || G.cols));
+  else if (k === 'rows') G.rows = Math.max(5, Math.min(60, Math.round(v) || G.rows));
+  else if (k === 'grid') G.grid = Math.max(0, Math.min(1, v));
+  Object.keys(G.tokens).forEach(t => { G.tokens[t] = TT.clamp(G.tokens[t], G); });
+  ttRender();
+});
+(function(){
+  let drag = null;
+  const local = (ev, map) => { const R = map.getBoundingClientRect(), z = TT.st().zoom; return { x: (ev.clientX - R.left) / z, y: (ev.clientY - R.top) / z }; };
+  const hexPath = (p, s) => { const { x, y } = TT.center(p.c, p.r, s), h = TT.h(s); return `M${x - s} ${y}L${x - s / 2} ${y - h / 2}L${x + s / 2} ${y - h / 2}L${x + s} ${y}L${x + s / 2} ${y + h / 2}L${x - s / 2} ${y + h / 2}Z`; };
+  function show(from, to, label, bad){
+    const G = TT.st(), a = TT.center(from.c, from.r, G.size), b = TT.center(to.c, to.r, G.size);
+    const ln = $('ttLine'), hi = $('ttHi'), tip = $('ttTip');
+    ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', b.x); ln.setAttribute('y2', b.y); ln.setAttribute('stroke', bad ? '#ff5a4e' : '#ffd700');
+    hi.setAttribute('d', hexPath(to, G.size)); hi.setAttribute('stroke', bad ? '#ff5a4e' : '#ffd700');
+    tip.hidden = false; tip.textContent = label; tip.style.left = b.x + 'px'; tip.style.top = (b.y + G.size * .95) + 'px'; tip.style.background = bad ? '#9b1c14e6' : '';
+  }
+  function clear(){ const ln = $('ttLine'), hi = $('ttHi'), tip = $('ttTip'); if (ln) ['x1','y1','x2','y2'].forEach(k => ln.setAttribute(k, 0)); if (hi) hi.setAttribute('d', ''); if (tip) tip.hidden = true; }
+  document.addEventListener('pointerdown', ev => {
+    const map = ev.target.closest && ev.target.closest('#ttMap'); if (!map || ev.button > 0) return;
+    const G = TT.st(), at = local(ev, map), tokEl = ev.target.closest('.token');
+    if (tokEl && G.tool === 'mover') {
+      const key = tokEl.dataset.tk, x = TT.list().find(y => y.key === key);
+      drag = { kind:'tok', key, el: tokEl, from: Object.assign({}, G.tokens[key]), to: Object.assign({}, G.tokens[key]), move: x ? x.move : 0, name: x ? x.name : '', moved:false, sx: ev.clientX, sy: ev.clientY };
+      tokEl.classList.add('dragging');
+    } else if (G.tool === 'regua' || tokEl) {
+      const from = tokEl ? G.tokens[tokEl.dataset.tk] : TT.clamp(TT.pick(at.x, at.y, G.size), G);
+      drag = { kind:'ruler', from, to: from };
+      show(from, from, '0 hex', false);
+    } else {
+      const w = $('ttWrap'); drag = { kind:'pan', sx: ev.clientX, sy: ev.clientY, l: w.scrollLeft, t: w.scrollTop, moved:false };
+    }
+    map.setPointerCapture && map.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  });
+  document.addEventListener('pointermove', ev => {
+    if (!drag) return; const map = $('ttMap'); if (!map) { drag = null; return; }
+    const G = TT.st(), at = local(ev, map);
+    if (drag.kind === 'pan') { const w = $('ttWrap'); w.scrollLeft = drag.l - (ev.clientX - drag.sx); w.scrollTop = drag.t - (ev.clientY - drag.sy); drag.moved = true; return; }
+    const to = TT.clamp(TT.pick(at.x, at.y, G.size), G); drag.to = to;
+    const d = TT.dist(drag.from, to);
+    if (drag.kind === 'tok') {
+      if (Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) > 4) drag.moved = true;
+      drag.el.style.left = at.x + 'px'; drag.el.style.top = at.y + 'px';
+      const bad = d > drag.move;
+      show(drag.from, to, d ? `${d} hex · Desl. ${drag.move}${bad ? ' (passou!)' : ''}` : 'sem mover', bad);
+    } else {
+      show(drag.from, to, d <= 1 ? `${d} hex · corpo a corpo` : `${d} hex · dist. ${TT.fmtMod(TT.rangeMod(d))}`, false);
+    }
+  });
+  const end = () => {
+    if (!drag) return; const G = TT.st(), d = drag; drag = null;
+    if (d.kind === 'tok') {
+      if (!d.moved) { G.sel = G.sel === d.key ? null : d.key; ttRender(); return; }
+      const busy = Object.entries(G.tokens).some(([k, p]) => k !== d.key && p.c === d.to.c && p.r === d.to.r);
+      if (busy) toast('Esse hex já está ocupado. Arraste para outro.');
+      else { G.tokens[d.key] = d.to; G.sel = d.key; }
+      ttRender();
+    } else if (d.kind === 'ruler') setTimeout(clear, 1600);
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+})();
 
 /* ---------- Ações novas da Mesa ---------- */
 document.addEventListener('click', e => {
