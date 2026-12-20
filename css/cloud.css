@@ -1,0 +1,20 @@
+/* Nuvem: janela de login e fichas salvas no Supabase */
+#cloudDialog{ width:min(560px,94vw); max-height:88vh; overflow:auto; padding:0; border:1px solid var(--line-strong); border-top:3px solid var(--accent); border-radius:var(--radius); background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
+#cloudDialog::backdrop{ background:rgba(0,0,0,.55); }
+#cloudDialog .cl-body{ padding:14px 16px 16px; display:grid; gap:10px; }
+#cloudDialog label{ display:grid; gap:3px; font-size:13px; color:var(--muted); }
+#cloudDialog input{ min-height:var(--tap); padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; font-size:15px; }
+#cloudDialog .cl-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#cloudDialog .cl-link{ background:none; border:0; padding:0; color:var(--accent); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; }
+#cloudDialog .cl-msg{ margin:0; padding:8px 10px; border-radius:6px; background:var(--surface-2); border:1px solid var(--line); font-size:13.5px; }
+#cloudDialog .cl-msg.err{ border-color:#b4473a; }
+#cloudDialog ul.cl-list{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+#cloudDialog ul.cl-list li{ display:flex; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); }
+#cloudDialog ul.cl-list li.on{ border-color:var(--accent); }
+#cloudDialog ul.cl-list .cl-nm{ flex:1; min-width:0; }
+#cloudDialog ul.cl-list .cl-nm b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#cloudDialog ul.cl-list .cl-nm small{ color:var(--muted); }
+#cloudDialog ul.cl-list .btn{ min-height:32px; font-size:13px; padding:3px 10px; }
+#cloudBtn{ min-height:34px; padding:3px 10px; font-size:13px; white-space:nowrap; }
+@media (max-width:860px){ .appbar-inner .brand{ order:-2; flex:1 0 auto; } #cloudBtn{ order:-1; } .appbar-inner .theme-pick{ flex:1 1 40%; } }
+@media print{ #cloudDialog, #cloudBtn, #btnCloud{ display:none !important; } }
