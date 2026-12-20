@@ -104,6 +104,14 @@ select option{ background:var(--surface); color:var(--ink); }
   color:var(--primary-ink); background:radial-gradient(circle at 35% 30%,var(--primary-hi),var(--primary)); border:2px solid var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
 .brand h1{ font-family:var(--title); font-weight:700; font-size:22px; letter-spacing:.08em; margin:0; line-height:1.05; color:var(--accent); text-transform:uppercase; }
 .brand p{ margin:2px 0 0; color:var(--muted); font-size:12.5px; font-family:var(--serif); font-style:italic; letter-spacing:.02em; }
+/* v1.15: o cabeçalho usa a mesma logo central da tela inicial (--logo), colorida pelo tema */
+.brand-logo{ position:relative; display:block; height:44px; aspect-ratio:1369/286; filter:drop-shadow(0 1px 0 color-mix(in srgb,var(--accent) 45%,#000)) drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+.brand-logo > span{ position:absolute; inset:0; -webkit-mask:var(--logo) center / contain no-repeat; mask:var(--logo) center / contain no-repeat; }
+.bl-front{ background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 55%,#fff) 0%,var(--accent) 42%,color-mix(in srgb,var(--accent) 72%,#000) 100%); }
+:root[data-theme="neon"] .bl-front{ background:linear-gradient(90deg,#2fe6ff,#b98cff 55%,#ff3ea8); }
+.bl-shine{ background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.7) 50%,transparent 58%) 0 0 / 260% 100% no-repeat; opacity:0; }
+.brand-logo.fx-spin .bl-shine{ animation:bl-sweep .9s ease-in-out; }
+@keyframes bl-sweep{ 0%{ opacity:.85; background-position:130% 0; } 100%{ opacity:.85; background-position:-30% 0; } }
 .views{ display:flex; gap:4px; padding:4px; background:var(--input); border:1px solid var(--line); border-radius:999px; }
 .views button{ min-height:36px; padding:6px 16px; border:0; border-radius:999px; background:transparent; color:var(--muted); cursor:pointer; font-family:var(--serif); font-size:15px; font-weight:600; letter-spacing:.02em; white-space:nowrap; transition:background .15s,color .15s; }
 .views button:hover{ color:var(--ink); }
@@ -354,7 +362,7 @@ details.consult table{ font-size:13px; }
   :root{ --tap:44px; }
   body{ font-size:16px; padding-bottom:calc(64px + env(safe-area-inset-bottom,0px)); background-attachment:scroll; }
   .appbar-inner{ padding:8px 12px; gap:8px; }
-  .brand h1{ font-size:18px; } .brand p{ display:none; } .brand-seal{ width:34px; height:34px; font-size:12px; }
+  .brand h1{ font-size:18px; } .brand p{ display:none; } .brand-seal{ width:34px; height:34px; font-size:12px; } .brand-logo{ height:34px; }
   .views{ order:3; width:100%; } .views button{ flex:1; font-size:13px; padding:6px 6px; }
   .masthead{ grid-template-columns:auto 1fr; padding:12px 12px 6px; gap:10px 12px; }
   .portrait{ width:88px; height:112px; }
@@ -1309,7 +1317,7 @@ body::before{ display:none; }
 </head>
 <body data-view="inicio">
 <header class="appbar"><div class="appbar-inner">
-  <div class="brand"><span class="brand-seal" aria-hidden="true">3e</span><div><h1>VTT GURPS</h1><p>Módulo Básico, 3ª edição</p></div></div>
+  <div class="brand" title="Início"><span class="brand-logo" role="img" aria-label="VTT GURPS 3ª edição"><span class="bl-front"></span><span class="bl-shine"></span></span><h1 class="visually-hidden">VTT GURPS 3ª edição</h1></div>
   <nav class="views" aria-label="Seções">
     <button type="button" data-view-btn="inicio" aria-selected="true">🏠 Início</button>
     <button type="button" data-view-btn="ficha" aria-selected="false">📜 Ficha</button>
@@ -6610,7 +6618,7 @@ const FX = (function(){
 
   // Selo gira ao trocar de visão
   const _setView = setView;
-  setView = function(v){ _setView(v); if (fx.full()) replay(document.querySelector('.brand-seal'), 'fx-spin'); };
+  setView = function(v){ _setView(v); if (fx.full()) replay(document.querySelector('.brand-logo'), 'fx-spin'); };
 
   /* ---------- Inclinação 3D ---------- */
   const TILT = '.home-card, .home-logo, .portrait, .vx-portrait, .mode-card, .vx-attr, .vx-ring, .brand-seal, .fab-dice';
