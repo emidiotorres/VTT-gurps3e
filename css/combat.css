@@ -233,6 +233,8 @@ body[data-view="mesa"] .fab-dice{ display:none; }
 .map svg{ display:block; }
 .token{ position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; border:3px solid #d9b45a; background:#2d3a52; color:#fff; display:grid; place-items:center; cursor:grab; box-shadow:0 3px 8px rgba(0,0,0,.6); user-select:none; z-index:2; transition:left .12s, top .12s; }
 .token.npc{ border-color:#c0392b; background:#5a1f1a; }
+.tt-foot{ fill:rgba(70,110,200,.28); stroke:#d9b45a; stroke-width:1.5; pointer-events:none; } .tt-foot.npc{ fill:rgba(192,57,43,.28); stroke:#c0392b; }
+.tt-size{ display:flex; align-items:center; gap:6px; margin:8px 0 0; font-size:13px; } .tt-size output{ min-width:28px; text-align:center; font-family:var(--num); font-weight:700; }
 .token img{ width:100%; height:100%; object-fit:cover; border-radius:50%; pointer-events:none; }
 .token span{ font-family:var(--title); font-weight:700; font-size:15px; pointer-events:none; }
 .token em{ position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:5px; font-style:normal; font-size:11px; font-weight:600; white-space:nowrap; background:rgba(0,0,0,.72); color:#fff; padding:0 5px; border-radius:4px; pointer-events:none; }

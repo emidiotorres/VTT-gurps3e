@@ -232,8 +232,17 @@ function cbFromSheet(sheet, scope, id, track){
     rd: loc => loc ? (o.armor[loc] ? o.armor[loc].rdTotal : 0) : 0,
     hipo: (st.advantages || []).some(a => a.k === 'hipoalgia'), attacks: attacksOf(o) };
 }
+/* Espaço ocupado em hexes, lido da nota do bestiário ("Tamanho 2 hex", "Tamanho 4-6 hex", "2 hexágonos").
+   Numa faixa vale o menor número; "<1 hex" ocupa 1 hex no tabuleiro. O Mestre pode mudar no tabuleiro. */
+const HEX_MAX = 91; // até 5 anéis em volta do hex central (11 hexes de largura)
+function hexOf(note){
+  const m = /Tamanho\s+(<\s*1|\d+)/i.exec(note || '') || /(\d+)\s*hex(?:ágono)?s?\b/i.exec(note || '');
+  const n = m && /^\d+$/.test(m[1]) ? +m[1] : 1;
+  return Math.max(1, Math.min(HEX_MAX, n || 1));
+}
 function cbFromNpc(n){
-  return { key:'n:' + n.id, scope:'n', id:n.id, kind:'npc', name:n.name, foto:null, track:n.track, pvMax:n.pvMax, pfMax:n.pfMax, ht:n.HT, dx:n.DX,
+  if (!(n.hex >= 1)) n.hex = hexOf(n.note);
+  return { hex:n.hex, key:'n:' + n.id, scope:'n', id:n.id, kind:'npc', name:n.name, foto:null, track:n.track, pvMax:n.pvMax, pfMax:n.pfMax, ht:n.HT, dx:n.DX,
     speed:n.speed, move:n.move, defs:{ esquiva:n.esquiva, aparar:n.aparar ?? null, bloqueio:n.bloqueio ?? null }, rd: () => n.rd || 0, hipo:false,
     attacks:(n.attacks || []).map(a => ({ n:a.n, nh:a.nh, modes:[{ e:a.e, t:a.t }] })), npc:n };
 }
@@ -371,7 +380,7 @@ const BESTIARY = [
   { k:'b_doedicurus', name:'Doedicurus (gliptodonte)', src:'Bestiary, pág. 50', book:'bestiary', cat:'Pré-históricos', hab:["Floresta"], ST:30, DX:9, IQ:3, HT:17, pv:28, speed:3, move:3, esquiva:4, aparar:null, bloqueio:null, rd:7,
     attacks:[{ n:'Ataque natural', nh:9, e:'2D-2', t:'perf' }], note:'DP 4, RD 7. Alcance 1. Tamanho 11 hex.' },
   { k:'b_dog', name:'Cão', src:'Bestiary, pág. 39', book:'bestiary', cat:'Domésticos', hab:["Doméstico"], ST:6, DX:12, IQ:5, HT:14, pv:8, speed:8, move:8, esquiva:6, aparar:null, bloqueio:null, rd:0,
-    attacks:[{ n:'Especial (ver livro)', nh:12, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 to 2 hex. 2–68 kg. Ataque especial: veja o livro.' },
+    attacks:[{ n:'Especial (ver livro)', nh:12, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 a 2 hex. 2–68 kg. Ataque especial: veja o livro.' },
   { k:'b_dolphin', name:'Golfinho', src:'Bestiary, pág. 12', book:'bestiary', cat:'Animais selvagens', hab:["Água doce", "Mar"], ST:18, DX:12, IQ:8, HT:13, speed:12, move:12, esquiva:7, aparar:null, bloqueio:null, rd:0,
     attacks:[{ n:'Ataque natural', nh:12, e:'1D', t:'cont' }], note:'DP 0, RD 0. Alcance C. Tamanho 2-3 hex. 45–136 kg. Tem regras especiais no livro.' },
   { k:'b_donkey', name:'Burro', src:'Bestiary, pág. 39', book:'bestiary', cat:'Domésticos', hab:["Doméstico", "Planície"], ST:25, DX:10, IQ:4, HT:12, speed:10, move:10, esquiva:6, aparar:null, bloqueio:null, rd:1,
@@ -461,7 +470,7 @@ const BESTIARY = [
   { k:'b_jaguar', name:'Onça-pintada', src:'Bestiary, pág. 18', book:'bestiary', cat:'Animais selvagens', hab:["Deserto", "Selva", "Montanha", "Planície"], ST:26, DX:14, IQ:4, HT:15, pv:18, speed:10, move:10, esquiva:7, aparar:null, bloqueio:null, rd:1,
     attacks:[{ n:'Ataque natural', nh:14, e:'1D+2', t:'corte' }], note:'DP 1, RD 1. Alcance C. Tamanho 2 hex.' },
   { k:'b_jellyfish', name:'Água-viva', src:'Bestiary, pág. 18', book:'bestiary', cat:'Animais selvagens', hab:["Mar"], ST:1, DX:9, IQ:2, HT:15, pv:5, speed:3, move:3, esquiva:0, aparar:null, bloqueio:null, rd:0,
-    attacks:[{ n:'Especial (ver livro)', nh:9, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 to3 hex. 0–1 kg. Ataque especial: veja o livro.' },
+    attacks:[{ n:'Especial (ver livro)', nh:9, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 a 3 hex. 0–1 kg. Ataque especial: veja o livro.' },
   { k:'b_kangaroo', name:'Canguru', src:'Bestiary, pág. 18', book:'bestiary', cat:'Animais selvagens', hab:["Deserto", "Floresta", "Montanha", "Planície"], ST:11, DX:15, IQ:4, HT:14, speed:15, move:15, esquiva:7, aparar:null, bloqueio:null, rd:1,
     attacks:[{ n:'Ataque natural', nh:15, e:'1D+1', t:'corte' }], note:'DP 1, RD 1. Alcance C. Tamanho 2 hex. 45–79 kg.' },
   { k:'b_kangaroo_carnivorous', name:'Canguru carnívoro', src:'Bestiary, pág. 52', book:'bestiary', cat:'Pré-históricos', hab:["Deserto", "Floresta", "Montanha", "Planície"], ST:11, DX:15, IQ:4, HT:14, speed:15, move:15, esquiva:7, aparar:null, bloqueio:null, rd:1,
@@ -503,11 +512,11 @@ const BESTIARY = [
   { k:'b_monkey_new_world', name:'Macaco do Novo Mundo', src:'Bestiary, pág. 21', book:'bestiary', cat:'Animais selvagens', hab:["Selva"], ST:2, DX:15, IQ:6, HT:13, pv:2, speed:8, move:8, esquiva:7, aparar:null, bloqueio:null, rd:0,
     attacks:[{ n:'Ataque natural', nh:15, e:'1D-5', t:'cont' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 hex.' },
   { k:'b_monkey_old_world', name:'Macaco do Velho Mundo', src:'Bestiary, pág. 22', book:'bestiary', cat:'Animais selvagens', hab:["Selva"], ST:3, DX:15, IQ:6, HT:13, pv:4, speed:8, move:8, esquiva:7, aparar:null, bloqueio:null, rd:0,
-    attacks:[{ n:'Ataque natural', nh:15, e:'1D-4', t:'cont' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 to 1 hex.' },
+    attacks:[{ n:'Ataque natural', nh:15, e:'1D-4', t:'cont' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 a 1 hex.' },
   { k:'b_moose', name:'Alce', src:'Bestiary, pág. 22', book:'bestiary', cat:'Animais selvagens', hab:["Floresta", "Montanha", "Planície", "Pântano"], ST:45, DX:13, IQ:4, HT:15, pv:18, speed:12, move:12, esquiva:6, aparar:null, bloqueio:null, rd:2,
     attacks:[{ n:'Ataque natural', nh:13, e:'1D+2', t:'cont' }], note:'DP 1, RD 2. Alcance C. Tamanho 3 hex. Tem regras especiais no livro.' },
   { k:'b_moray_eel', name:'Moreia', src:'Bestiary, pág. 22', book:'bestiary', cat:'Animais selvagens', hab:["Mar"], ST:10, DX:12, IQ:3, HT:14, speed:5, move:5, esquiva:6, aparar:null, bloqueio:null, rd:0,
-    attacks:[{ n:'Especial (ver livro)', nh:12, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 to 3 hex. Ataque especial: veja o livro.' },
+    attacks:[{ n:'Especial (ver livro)', nh:12, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 a 3 hex. Ataque especial: veja o livro.' },
   { k:'b_mule', name:'Mula', src:'Bestiary, pág. 41', book:'bestiary', cat:'Domésticos', hab:["Doméstico"], ST:35, DX:10, IQ:4, HT:13, speed:8, move:8, esquiva:5, aparar:null, bloqueio:null, rd:0,
     attacks:[{ n:'Ataque natural', nh:10, e:'1D', t:'cont' }], note:'DP 0, RD 0. Alcance C, 1. Tamanho 2 hex. 363–635 kg. Tem regras especiais no livro.' },
   { k:'b_nandi_bear', name:'Urso-de-nandi', src:'Bestiary, pág. 60', book:'bestiary', cat:'Lendários', hab:["Pântano"], ST:36, DX:14, IQ:5, HT:15, pv:27, speed:8, move:8, esquiva:7, aparar:null, bloqueio:null, rd:2,
@@ -599,7 +608,7 @@ const BESTIARY = [
   { k:'b_snake_constrictor', name:'Serpente constritora', src:'Bestiary, pág. 32', book:'bestiary', cat:'Animais selvagens', hab:["Água doce", "Selva", "Planície", "Pântano"], ST:18, DX:13, IQ:3, HT:15, pv:22, speed:3, move:3, esquiva:6, aparar:null, bloqueio:null, rd:0,
     attacks:[{ n:'Especial (ver livro)', nh:13, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho 5-11 hex. Ataque especial: veja o livro.' },
   { k:'b_snake_poisonous', name:'Serpente venenosa', src:'Bestiary, pág. 32', book:'bestiary', cat:'Animais selvagens', hab:["Deserto", "Floresta"], ST:8, DX:13, IQ:3, HT:15, pv:11, speed:3, move:3, esquiva:6, aparar:null, bloqueio:null, rd:0,
-    attacks:[{ n:'Especial (ver livro)', nh:13, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 to 4 hex. Ataque especial: veja o livro.' },
+    attacks:[{ n:'Especial (ver livro)', nh:13, e:'—', t:'' }], note:'DP 0, RD 0. Alcance C. Tamanho <1 a 4 hex. Ataque especial: veja o livro.' },
   { k:'b_snolligoster', name:'Snolligoster', src:'Bestiary, pág. 62', book:'bestiary', cat:'Lendários', hab:["Água doce", "Pântano"], ST:16, DX:13, IQ:3, HT:13, pv:16, speed:4, move:4, esquiva:6, aparar:null, bloqueio:null, rd:2,
     attacks:[{ n:'Ataque natural', nh:13, e:'1D+2', t:'perf' }], note:'DP 2, RD 2. Alcance C. Tamanho 3 hex. Tem regras especiais no livro.' },
   { k:'b_spider', name:'Aranha', src:'Bestiary, pág. 33', book:'bestiary', cat:'Animais selvagens', hab:["Deserto", "Floresta", "Montanha", "Subterrâneo"], ST:1, DX:13, IQ:2, HT:13, pv:1, speed:2, move:2, esquiva:2, aparar:null, bloqueio:null, rd:0,
@@ -1217,7 +1226,7 @@ function addNpc(tpl, count){
     const pv = tpl.pv || tpl.HT;
     list.push({ id:uid(), base, name: count > 1 || same ? `${base} ${same + i + 1}` : base, src:tpl.src, ST:tpl.ST, DX:tpl.DX, IQ:tpl.IQ, HT:tpl.HT,
       pvMax:pv, pfMax:tpl.ST, speed:tpl.speed, move:tpl.move, esquiva:tpl.esquiva, aparar:tpl.aparar, bloqueio:tpl.bloqueio, rd:tpl.rd,
-      attacks:JSON.parse(JSON.stringify(tpl.attacks)), note:tpl.note || '', track:{ pv, pf:tpl.ST, entries:[], notes:'', out:false } });
+      attacks:JSON.parse(JSON.stringify(tpl.attacks)), note:tpl.note || '', hex: tpl.hex || hexOf(tpl.note), track:{ pv, pf:tpl.ST, entries:[], notes:'', out:false } });
   }
 }
 
@@ -1387,6 +1396,38 @@ const TT = {
   center(c, r, s){ const h = this.h(s); return { x: s + c * 1.5 * s, y: h / 2 + r * h + (c & 1 ? h / 2 : 0) }; },
   toAxial(c, r){ return { q: c, r: r - (c - (c & 1)) / 2 }; },
   dist(a, b){ const A = this.toAxial(a.c, a.r), B = this.toAxial(b.c, b.r), dq = A.q - B.q, dr = A.r - B.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; },
+  /* Hexes ocupados por uma criatura de n hexes: o hex do token e os vizinhos em espiral
+     (2 = dupla, 3 = triângulo, 7 = flor, 19 = dois anéis…). */
+  foot(p, n){
+    n = Math.max(1, Math.min(HEX_MAX, Math.round(n) || 1));
+    const A = this.toAxial(p.c, p.r), out = [{ c:p.c, r:p.r }];
+    const add = (q, r) => { if (out.length < n) out.push({ c:q, r: r + (q - (q & 1)) / 2 }); };
+    const W = [[-1,1],[-1,0],[0,-1],[1,-1],[1,0],[0,1]];
+    for (let k = 1; out.length < n; k++) {
+      let q = A.q + k, r = A.r;
+      for (const [dq, dr] of W) for (let i = 0; i < k; i++) { add(q, r); q += dq; r += dr; }
+    }
+    return out;
+  },
+  hexOf(x, G){ const p = G.tokens[x.key]; return Math.max(1, Math.min(HEX_MAX, (p && p.hx) || x.hex || 1)); },
+  inside(cells, G){ return cells.every(h => h.c >= 0 && h.c < G.cols && h.r >= 0 && h.r < G.rows); },
+  /* empurra o token para dentro do mapa quando parte da criatura fica de fora */
+  fit(p, n, G){
+    p = this.clamp(p, G);
+    for (let i = 0; i < 4; i++) {
+      const cells = this.foot(p, n); if (this.inside(cells, G)) break;
+      const cs = cells.map(h => h.c), rs = cells.map(h => h.r);
+      const dc = Math.min(0, G.cols - 1 - Math.max(...cs)) || Math.max(0, -Math.min(...cs));
+      const dr = Math.min(0, G.rows - 1 - Math.max(...rs)) || Math.max(0, -Math.min(...rs));
+      p = this.clamp({ c: p.c + dc, r: p.r + dr }, G);
+    }
+    return p;
+  },
+  occ(G, list, skip){ const u = new Set(); list.forEach(x => { if (x.key !== skip && G.tokens[x.key]) this.foot(G.tokens[x.key], this.hexOf(x, G)).forEach(h => u.add(h.c + ',' + h.r)); }); return u; },
+  /* distância entre criaturas: do hex mais próximo de uma ao mais próximo da outra */
+  gap(pa, na, pb, nb){ const A = this.foot(pa, na), B = this.foot(pb, nb); let d = Infinity; A.forEach(a => B.forEach(b => { const v = this.dist(a, b); if (v < d) d = v; })); return d; },
+  center2(p, n, s){ const cells = this.foot(p, n), pts = cells.map(h => this.center(h.c, h.r, s)); return { x: pts.reduce((a, b) => a + b.x, 0) / pts.length, y: pts.reduce((a, b) => a + b.y, 0) / pts.length }; },
+  hexD(h, s){ const { x, y } = this.center(h.c, h.r, s), k = this.h(s); return `M${(x - s).toFixed(1)} ${y.toFixed(1)}L${(x - s / 2).toFixed(1)} ${(y - k / 2).toFixed(1)}L${(x + s / 2).toFixed(1)} ${(y - k / 2).toFixed(1)}L${(x + s).toFixed(1)} ${y.toFixed(1)}L${(x + s / 2).toFixed(1)} ${(y + k / 2).toFixed(1)}L${(x - s / 2).toFixed(1)} ${(y + k / 2).toFixed(1)}Z`; },
   pick(x, y, s){
     const h = this.h(s), px = x - s, py = y - h / 2;
     let q = (2 / 3 * px) / s, r = (-1 / 3 * px + this.SQ3 / 3 * py) / s, z = -q - r;
@@ -1406,16 +1447,29 @@ const TT = {
     return out;
   },
   place(G, list){ // coloca quem ainda não tem posição: PJs à esquerda, inimigos à direita
-    const used = new Set(Object.values(G.tokens).map(p => p.c + ',' + p.r));
+    // criaturas grandes precisam caber no mapa: aumenta a grade se for preciso
+    const big = Math.max(1, ...list.map(x => this.hexOf(x, G))), ring = this.foot({ c:0, r:0 }, big).reduce((m, h) => Math.max(m, Math.abs(h.c)), 0);
+    if (2 * ring + 3 > G.cols) G.cols = Math.min(80, 2 * ring + 3);
+    if (2 * ring + 3 > G.rows) G.rows = Math.min(60, 2 * ring + 3);
+    const used = new Set();
+    list.forEach(x => { const p = G.tokens[x.key]; if (p) this.foot(p, this.hexOf(x, G)).forEach(h => used.add(h.c + ',' + h.r)); });
+    const free = (p, n) => { const cells = this.foot(p, n); return this.inside(cells, G) && cells.every(h => !used.has(h.c + ',' + h.r)) ? cells : null; };
     list.forEach(x => {
       if (G.tokens[x.key]) return;
-      const npc = x.kind === 'npc';
-      for (let i = 0; i < G.cols * G.rows; i++) {
+      const npc = x.kind === 'npc', n = this.hexOf(x, G);
+      let got = null;
+      for (let i = 0; i < G.cols * G.rows && !got; i++) {
         const k = Math.max(1, Math.floor((G.rows - 1) / 2)), col = Math.floor(i / k) * 2; // um hex de folga entre tokens
         const c = npc ? G.cols - 2 - col : 1 + col, r = 1 + (i % k) * 2;
         if (c < 0 || c >= G.cols) break;
-        if (!used.has(c + ',' + r)) { G.tokens[x.key] = { c, r }; used.add(c + ',' + r); break; }
+        if (free({ c, r }, n)) got = { c, r };
       }
+      for (let i = 0; i < G.cols * G.rows && !got; i++) { // sem espaço no padrão: qualquer lugar livre
+        const c = npc ? G.cols - 1 - Math.floor(i / G.rows) : Math.floor(i / G.rows), r = i % G.rows;
+        if (free({ c, r }, n)) got = { c, r };
+      }
+      got = got || this.fit({ c: Math.floor(G.cols / 2), r: Math.floor(G.rows / 2) }, n, G);
+      G.tokens[x.key] = got; this.foot(got, n).forEach(h => used.add(h.c + ',' + h.r));
     });
     const keys = new Set(list.map(x => x.key));
     Object.keys(G.tokens).forEach(k => { if (!keys.has(k)) delete G.tokens[k]; });
@@ -1434,21 +1488,24 @@ const TT = {
 function mesaMap(){
   const G = TT.st(), M = mesaState(), list = TT.list();
   TT.place(G, list);
-  const dim = TT.size(G), tk = Math.round(G.size * 1.45);
+  const dim = TT.size(G), tk1 = Math.round(G.size * 1.45);
   const sel = list.find(x => x.key === G.sel);
   const order = initOrder();
-  const tokens = list.map(x => {
-    const p = G.tokens[x.key], { x: cx, y: cy } = TT.center(p.c, p.r, G.size);
+  const foots = list.map(x => { const n = TT.hexOf(x, G); return n > 1 ? `<path d="${TT.foot(G.tokens[x.key], n).map(h => TT.hexD(h, G.size)).join('')}" class="tt-foot ${x.kind === 'npc' ? 'npc' : ''}"/>` : ''; }).join('');
+  const tokens = [...list].sort((a, b) => TT.hexOf(b, G) - TT.hexOf(a, G)).map(x => { // grandes primeiro, para não cobrirem os pequenos
+    const p = G.tokens[x.key], n = TT.hexOf(x, G), { x: cx, y: cy } = TT.center2(p, n, G.size), tk = n > 1 ? Math.round(G.size * 1.3 * Math.sqrt(n)) : tk1;
     const pct = x.pvMax > 0 ? Math.max(0, Math.min(100, (x.track.pv ?? x.pvMax) / x.pvMax * 100)) : 0;
     return `<div class="token ${x.kind === 'npc' ? 'npc' : ''} ${G.sel === x.key ? 'sel' : ''} ${M.turn === x.key ? 'turn' : ''} ${x.track.out ? 'out' : ''}" data-tk="${esc(x.key)}"
-      style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${tk}px;height:${tk}px;margin:${-tk / 2}px 0 0 ${-tk / 2}px" title="${esc(x.name)} · Desl. ${x.move}">
-      ${x.foto ? `<img src="${esc(x.foto)}" alt="">` : `<span>${esc(initials(x.name))}</span>`}<em>${esc(x.name)}</em><div class="tbar"><i style="width:${pct}%;${pct <= 34 ? 'background:#e53935' : pct <= 67 ? 'background:#f2b233' : ''}"></i></div></div>`;
+      style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${tk}px;height:${tk}px;margin:${-tk / 2}px 0 0 ${-tk / 2}px" title="${esc(x.name)} · Desl. ${x.move}${n > 1 ? ` · ${n} hexes` : ''}">
+      ${x.foto ? `<img src="${esc(x.foto)}" alt="">` : `<span${n > 1 ? ` style="font-size:${Math.round(Math.min(48, 14 * Math.sqrt(n)))}px"` : ''}>${esc(initials(x.name))}</span>`}<em>${esc(x.name)}</em><div class="tbar"><i style="width:${pct}%;${pct <= 34 ? 'background:#e53935' : pct <= 67 ? 'background:#f2b233' : ''}"></i></div></div>`;
   }).join('');
   const selCard = sel ? (() => {
     const p = G.tokens[sel.key];
-    const others = list.filter(x => x.key !== sel.key).map(x => { const d = TT.dist(p, G.tokens[x.key]); return { x, d }; }).sort((a, b) => a.d - b.d);
+    const sn = TT.hexOf(sel, G);
+    const others = list.filter(x => x.key !== sel.key).map(x => { const d = TT.gap(p, sn, G.tokens[x.key], TT.hexOf(x, G)); return { x, d }; }).sort((a, b) => a.d - b.d);
     return `<div class="mcard tt-sel"><h3>${esc(sel.name)} <small>${sel.kind === 'npc' ? 'inimigo' : 'personagem'} · Desl. ${sel.move} · Vel. ${String(sel.speed).replace('.', ',')}</small></h3>
       ${trackerHtml('pv', sel.track.pv ?? sel.pvMax, sel.pvMax, sel.scope, sel.id, pvNote(sel.track.pv ?? sel.pvMax, sel.pvMax, sel.ht))}
+      <div class="tt-size" title="Espaço que a criatura ocupa no tabuleiro (vem do livro; dá para ajustar)">Ocupa <span class="stepper sm"><button type="button" data-tt="hex" data-v="-1" aria-label="Ocupar menos hexes">−</button><output>${sn}</output><button type="button" data-tt="hex" data-v="1" aria-label="Ocupar mais hexes">+</button></span> hex${sn > 1 ? 'es' : ''}</div>
       <div class="tt-defs"><span>Esquiva <b>${sel.defs.esquiva}</b></span><span>Aparar <b>${sel.defs.aparar ?? '—'}</b></span><span>Bloqueio <b>${sel.defs.bloqueio ?? '—'}</b></span></div>
       ${others.length ? `<h4>Distâncias</h4><ul class="tt-dist">${others.map(({ x, d }) => `<li><span>${esc(x.name)}</span><b>${d} hex</b><small title="Modificador de distância (MB, pág. 201)">${d <= 1 ? 'corpo a corpo' : 'dist. ' + TT.fmtMod(TT.rangeMod(d))}</small></li>`).join('')}</ul>` : ''}
     </div>`;
@@ -1472,13 +1529,13 @@ function mesaMap(){
       <div class="map-wrap" id="ttWrap">
         <div class="map ${G.tool === 'regua' ? 'ruler' : ''}" id="ttMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${G.zoom})">
           ${G.bg ? `<img class="tt-bg" src="${esc(G.bg)}" alt="" style="width:${dim.w}px;height:${dim.h}px">` : ''}
-          <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${G.bg ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>
+          <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${G.bg ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>${foots}
             <path id="ttHi" fill="rgba(255,215,0,.28)" stroke="#ffd700" stroke-width="2"/><line id="ttLine" stroke="#ffd700" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round"/></svg>
           ${tokens}
           <div class="drag-tip" id="ttTip" hidden></div>
         </div>
       </div>
-      <p class="hint tt-hint">1 hex = 1 m. Arraste um token para movê-lo: a etiqueta mostra os hexes andados contra o Deslocamento. Com a Régua, a etiqueta mostra também o modificador de distância para ataques à distância (MB, pág. 201).${list.length ? '' : ' <b>Ainda não há ninguém na mesa:</b> adicione fichas ou inimigos na aba Mestre, ou escolha um personagem na aba Jogador.'}</p>
+      <p class="hint tt-hint">1 hex = 1 m. Criaturas grandes ocupam vários hexes, como no livro (ajuste em "Ocupa" ao clicar no token). Arraste um token para movê-lo: a etiqueta mostra os hexes andados contra o Deslocamento. Com a Régua, a etiqueta mostra também o modificador de distância para ataques à distância (MB, pág. 201).${list.length ? '' : ' <b>Ainda não há ninguém na mesa:</b> adicione fichas ou inimigos na aba Mestre, ou escolha um personagem na aba Jogador.'}</p>
     </div>
     <div class="dice-col">
       ${selCard}
@@ -1516,6 +1573,14 @@ document.addEventListener('click', e => {
     case 'bg': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => { if (inp.files[0]) ttImage(inp.files[0]); }; inp.click(); return; }
     case 'bgdel': G.bg = null; break;
     case 'reset': G.tokens = {}; break;
+    case 'hex': { // muda quantos hexes o token selecionado ocupa
+      const x = TT.list().find(y => y.key === G.sel), p = x && G.tokens[x.key]; if (!p) return;
+      const steps = [1, 2, 3, 4, 5, 6, 7, 10, 12, 14, 16, 19, 24, 30, 37, 44, 51, 61, 75, 91], cur = TT.hexOf(x, G);
+      const n = +b.dataset.v > 0 ? (steps.find(v => v > cur) || HEX_MAX) : ([...steps].reverse().find(v => v < cur) || 1);
+      if (x.npc) { x.npc.hex = n; delete p.hx; } else p.hx = n;
+      G.tokens[x.key] = Object.assign(p, TT.fit(p, n, G));
+      break;
+    }
     default: return;
   }
   ttRender();
@@ -1527,18 +1592,19 @@ document.addEventListener('change', e => {
   else if (k === 'cols') G.cols = Math.max(5, Math.min(80, Math.round(v) || G.cols));
   else if (k === 'rows') G.rows = Math.max(5, Math.min(60, Math.round(v) || G.rows));
   else if (k === 'grid') G.grid = Math.max(0, Math.min(1, v));
-  Object.keys(G.tokens).forEach(t => { G.tokens[t] = TT.clamp(G.tokens[t], G); });
+  const L = TT.list();
+  Object.keys(G.tokens).forEach(t => { const x = L.find(y => y.key === t); G.tokens[t] = Object.assign(G.tokens[t], TT.fit(G.tokens[t], x ? TT.hexOf(x, G) : 1, G)); });
   ttRender();
 });
 (function(){
   let drag = null;
   const local = (ev, map) => { const R = map.getBoundingClientRect(), z = TT.st().zoom; return { x: (ev.clientX - R.left) / z, y: (ev.clientY - R.top) / z }; };
-  const hexPath = (p, s) => { const { x, y } = TT.center(p.c, p.r, s), h = TT.h(s); return `M${x - s} ${y}L${x - s / 2} ${y - h / 2}L${x + s / 2} ${y - h / 2}L${x + s} ${y}L${x + s / 2} ${y + h / 2}L${x - s / 2} ${y + h / 2}Z`; };
-  function show(from, to, label, bad){
+  const hexPath = (p, s, n) => TT.foot(p, n || 1).map(h => TT.hexD(h, s)).join('');
+  function show(from, to, label, bad, n){
     const G = TT.st(), a = TT.center(from.c, from.r, G.size), b = TT.center(to.c, to.r, G.size);
     const ln = $('ttLine'), hi = $('ttHi'), tip = $('ttTip');
     ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', b.x); ln.setAttribute('y2', b.y); ln.setAttribute('stroke', bad ? '#ff5a4e' : '#ffd700');
-    hi.setAttribute('d', hexPath(to, G.size)); hi.setAttribute('stroke', bad ? '#ff5a4e' : '#ffd700');
+    hi.setAttribute('d', hexPath(to, G.size, n)); hi.setAttribute('stroke', bad ? '#ff5a4e' : '#ffd700');
     tip.hidden = false; tip.textContent = label; tip.style.left = b.x + 'px'; tip.style.top = (b.y + G.size * .95) + 'px'; tip.style.background = bad ? '#9b1c14e6' : '';
   }
   function clear(){ const ln = $('ttLine'), hi = $('ttHi'), tip = $('ttTip'); if (ln) ['x1','y1','x2','y2'].forEach(k => ln.setAttribute(k, 0)); if (hi) hi.setAttribute('d', ''); if (tip) tip.hidden = true; }
@@ -1546,8 +1612,11 @@ document.addEventListener('change', e => {
     const map = ev.target.closest && ev.target.closest('#ttMap'); if (!map || ev.button > 0) return;
     const G = TT.st(), at = local(ev, map), tokEl = ev.target.closest('.token');
     if (tokEl && G.tool === 'mover') {
-      const key = tokEl.dataset.tk, x = TT.list().find(y => y.key === key);
-      drag = { kind:'tok', key, el: tokEl, from: Object.assign({}, G.tokens[key]), to: Object.assign({}, G.tokens[key]), move: x ? x.move : 0, name: x ? x.name : '', moved:false, sx: ev.clientX, sy: ev.clientY };
+      const key = tokEl.dataset.tk, L = TT.list(), x = L.find(y => y.key === key), p = G.tokens[key], n = x ? TT.hexOf(x, G) : 1;
+      // o ponteiro "segura" a criatura onde clicou: guardamos a distância até o centro do hex do token
+      const a = TT.center(p.c, p.r, G.size);
+      drag = { kind:'tok', key, el: tokEl, n, L, from: { c:p.c, r:p.r }, to: { c:p.c, r:p.r }, move: x ? x.move : 0, name: x ? x.name : '', moved:false, sx: ev.clientX, sy: ev.clientY,
+        off: { x: at.x - a.x, y: at.y - a.y }, el0: { x: parseFloat(tokEl.style.left) - at.x, y: parseFloat(tokEl.style.top) - at.y } };
       tokEl.classList.add('dragging');
     } else if (G.tool === 'regua' || tokEl) {
       const from = tokEl ? G.tokens[tokEl.dataset.tk] : TT.clamp(TT.pick(at.x, at.y, G.size), G);
@@ -1563,24 +1632,27 @@ document.addEventListener('change', e => {
     if (!drag) return; const map = $('ttMap'); if (!map) { drag = null; return; }
     const G = TT.st(), at = local(ev, map);
     if (drag.kind === 'pan') { const w = $('ttWrap'); w.scrollLeft = drag.l - (ev.clientX - drag.sx); w.scrollTop = drag.t - (ev.clientY - drag.sy); drag.moved = true; return; }
+    if (drag.kind === 'tok') {
+      const to = TT.fit(TT.pick(at.x - drag.off.x, at.y - drag.off.y, G.size), drag.n, G); drag.to = to;
+      const d = TT.dist(drag.from, to);
+      if (Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) > 4) drag.moved = true;
+      drag.el.style.left = (at.x + drag.el0.x) + 'px'; drag.el.style.top = (at.y + drag.el0.y) + 'px';
+      const busy = TT.occ(G, drag.L, drag.key), hit = TT.foot(to, drag.n).some(h => busy.has(h.c + ',' + h.r));
+      const bad = d > drag.move || hit;
+      show(drag.from, to, hit ? 'espaço ocupado' : d ? `${d} hex · Desl. ${drag.move}${d > drag.move ? ' (passou!)' : ''}` : 'sem mover', bad, drag.n);
+      return;
+    }
     const to = TT.clamp(TT.pick(at.x, at.y, G.size), G); drag.to = to;
     const d = TT.dist(drag.from, to);
-    if (drag.kind === 'tok') {
-      if (Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) > 4) drag.moved = true;
-      drag.el.style.left = at.x + 'px'; drag.el.style.top = at.y + 'px';
-      const bad = d > drag.move;
-      show(drag.from, to, d ? `${d} hex · Desl. ${drag.move}${bad ? ' (passou!)' : ''}` : 'sem mover', bad);
-    } else {
-      show(drag.from, to, d <= 1 ? `${d} hex · corpo a corpo` : `${d} hex · dist. ${TT.fmtMod(TT.rangeMod(d))}`, false);
-    }
+    show(drag.from, to, d <= 1 ? `${d} hex · corpo a corpo` : `${d} hex · dist. ${TT.fmtMod(TT.rangeMod(d))}`, false);
   });
   const end = () => {
     if (!drag) return; const G = TT.st(), d = drag; drag = null;
     if (d.kind === 'tok') {
       if (!d.moved) { G.sel = G.sel === d.key ? null : d.key; ttRender(); return; }
-      const busy = Object.entries(G.tokens).some(([k, p]) => k !== d.key && p.c === d.to.c && p.r === d.to.r);
-      if (busy) toast('Esse hex já está ocupado. Arraste para outro.');
-      else { G.tokens[d.key] = d.to; G.sel = d.key; }
+      const used = TT.occ(G, d.L, d.key), busy = TT.foot(d.to, d.n).some(h => used.has(h.c + ',' + h.r));
+      if (busy) toast(d.n > 1 ? 'Não cabe aí: a criatura encostaria em outro token. Arraste para outro lugar.' : 'Esse hex já está ocupado. Arraste para outro.');
+      else { G.tokens[d.key] = Object.assign(G.tokens[d.key], d.to); G.sel = d.key; }
       ttRender();
     } else if (d.kind === 'ruler') setTimeout(clear, 1600);
   };
