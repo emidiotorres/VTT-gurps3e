@@ -145,8 +145,8 @@ const Scene = (function(){
   }
   function fillHome(){
     const m = characterState.meta, el = $('homeChar'); if (!el) return;
-    if (m.nome) el.innerHTML = `Continuar com <strong>${esc(m.nome)}</strong>${m.raca ? ' · ' + esc(m.raca) : ''} · ${esc($('lgSpent') ? $('lgSpent').textContent : '0')} de ${esc(String(characterState.campaign.points))} pontos.`;
-    else el.textContent = 'Criar e editar o personagem: atributos, vantagens, perícias, magias e equipamento.';
+    if (m.nome) el.innerHTML = `<br>Continuar com <strong>${esc(m.nome)}</strong>${m.raca ? ' · ' + esc(m.raca) : ''} · ${esc($('lgSpent') ? $('lgSpent').textContent : '0')} de ${esc(String(characterState.campaign.points))} pontos.`;
+    else el.textContent = '';
   }
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
   document.querySelector('.brand').addEventListener('click', () => go('inicio'));

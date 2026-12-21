@@ -39,6 +39,7 @@ VTT-gurps3e/
 │   ├── effects.js      efeitos 3D e transições
 │   ├── icons.js        lista dos desenhos (PNGs em assets/icons)
 │   ├── home.js         tela inicial e fundo animado
+│   ├── papel.js        papel (Jogador ou Mestre): Início, barra do topo e guia da Mesa
 │   └── cloud.js        nuvem (Supabase)
 ├── data/
 │   ├── advantages.json     vantagens

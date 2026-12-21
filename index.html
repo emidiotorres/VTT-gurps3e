@@ -24,6 +24,7 @@
     <button type="button" data-view-btn="mesa" aria-selected="false">🎲 Mesa<span class="lg"> de Jogo</span></button>
     <button type="button" data-view-btn="sessao" aria-selected="false">⚜ Campanha</button>
   </nav>
+  <button type="button" class="papel-chip" id="papelChip" hidden title="Trocar de papel no Início"></button>
   <label class="theme-pick">Tema <select id="themeSel" aria-label="Tema visual"><option value="grimorio">Grimório sombrio</option><option value="pergaminho">Pergaminho refinado</option><option value="neon">Neon (cyberpunk)</option><option value="pedra">Pedra e aço</option></select></label>
   <label class="theme-pick">Efeitos <select id="fxSel" aria-label="Efeitos visuais e animações"><option value="full">3D completo</option><option value="soft">Só transições</option><option value="off">Desligados</option></select></label>
 </div></header>
@@ -40,10 +41,10 @@
       <h1 class="home-title visually-hidden">VTT GURPS 3E</h1>
       <p class="home-sub">3ª edição · personagens, mesa de jogo e campanha</p>
     </div>
-    <div class="home-cards">
-      <button type="button" class="home-card" data-go="ficha"><span class="hc-gem"><i>📜</i></span><b>Ficha do personagem</b><span class="hc-desc" id="homeChar">Criar e editar o personagem: atributos, vantagens, perícias, magias e equipamento.</span><span class="hc-go">Abrir a ficha →</span></button>
-      <button type="button" class="home-card" data-go="mesa"><span class="hc-gem"><i>🎲</i></span><b>Mesa de Jogo</b><span class="hc-desc">Jogar a sessão: PV e PF, rolagens com dados 3D, combate e, para o Mestre, a equipe inteira.</span><span class="hc-go">Ir para a mesa →</span></button>
-      <button type="button" class="home-card" data-go="sessao"><span class="hc-gem"><i>⚜</i></span><b>Campanha</b><span class="hc-desc">Regras, livros e limites da mesa, para o Mestre exportar e enviar aos jogadores.</span><span class="hc-go">Configurar →</span></button>
+    <p class="home-ask">Como você vai jogar hoje?</p>
+    <div class="home-cards papel-cards">
+      <button type="button" class="home-card" data-papel-card="jogador"><span class="hc-gem"><i>✦</i></span><b>Sou Jogador</b><span class="hc-desc">Monte a sua ficha e jogue na mesa: PV, PF, testes e dados. Não precisa de regras do Mestre para começar.<span class="hc-cont" id="homeChar"></span></span><span class="hc-go">Abrir a ficha →</span></button>
+      <button type="button" class="home-card" data-papel-card="mestre"><span class="hc-gem"><i>⚜</i></span><b>Sou Mestre</b><span class="hc-desc">Prepare a campanha (regras, livros e arsenal) e conduza a mesa com bestiário, ordem de ação e tabuleiro.</span><span class="hc-go">Abrir a campanha →</span></button>
     </div>
     <div class="home-quick"><button type="button" class="btn" data-home="import">📥 Importar ficha (.json)</button></div>
   </div>

@@ -273,3 +273,19 @@ html:is([data-fx="full"],[data-fx="soft"]) .block h2.fx-gi{ position:relative; }
 html:is([data-fx="full"],[data-fx="soft"]) .block h2.fx-gi::before{ content:""; }
 html:is([data-fx="full"],[data-fx="soft"]) .block h2.fx-gi::after{ content:""; position:absolute; left:3px; top:calc(.725em - 9px); width:18px; height:18px; pointer-events:none;
   background:var(--primary-ink); -webkit-mask:var(--gi) center / contain no-repeat; mask:var(--gi) center / contain no-repeat; }
+
+/* Papel (Jogador ou Mestre) no Início e na barra do topo */
+.home-ask{ position:relative; z-index:2; margin:0; font-family:var(--serif); font-size:18px; color:var(--ink-soft); }
+.home-cards.papel-cards{ grid-template-columns:repeat(2,minmax(0,1fr)); max-width:760px; }
+.home-card.is-papel{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft),0 18px 30px rgba(0,0,0,.4); }
+.home-card.is-papel b::after{ content:"seu papel"; margin-left:10px; padding:2px 8px; border-radius:999px; vertical-align:middle;
+  font:600 11px/1.4 var(--sans,system-ui); letter-spacing:.04em; text-transform:none; color:var(--primary-ink); background:var(--primary); }
+.hc-cont{ display:block; }
+.papel-chip{ min-height:32px; padding:4px 12px; border:1px solid var(--line-strong); border-radius:999px; background:var(--input); color:var(--accent);
+  font-family:var(--serif); font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; }
+.papel-chip span{ color:var(--muted); font-weight:400; }
+.papel-chip:hover, .papel-chip:focus-visible{ border-color:var(--accent); }
+.views button[hidden], #mesaView [data-mact="mode"][hidden]{ display:none; }
+@media (max-width:860px){ .home-cards.papel-cards{ grid-template-columns:1fr; } }
+@media (max-width:520px){ .papel-chip span{ display:none; } }
+body[data-papel="mestre"] .views [data-view-btn="mesa"]{ order:1; } /* Mestre: Campanha antes da Mesa */
