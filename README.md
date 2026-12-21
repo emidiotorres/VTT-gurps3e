@@ -78,3 +78,12 @@ Sem login, o app funciona como antes, salvando só no navegador.
    Essas duas são públicas. Nunca coloque a chave secret / service_role no site.
 
 Enquanto `CLOUD_CFG` estiver vazio, os botões de nuvem não aparecem.
+
+## Planejado
+
+Próximos passos da nuvem e da mesa (ainda não feitos):
+
+- Salvar as mesas na nuvem (estado da Mesa e do modo Mestre).
+- Salvar as configurações da mesa na nuvem (regras da campanha, livros e arsenal).
+- Importar o bestiário do GURPS para o bestiário do Mestre.
+- No tabuleiro, mostrar condições e áreas de mágicas (domo, círculo de efeito e similares).
