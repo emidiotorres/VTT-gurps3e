@@ -140,13 +140,7 @@ function arsRemoveFromSheet(ref){
   saveLocal(false); renderArmorSelects(); if (typeof renderItems === 'function') renderItems(); updateCharacterSheet();
 }
 
-/* ---------- Arquivo de itens ---------- */
-function arsDownload(items, name){
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:'gurps3e-arsenal', version:1, exported:new Date().toISOString(), items }, null, 2)], { type:'application/json' }));
-  a.download = 'itens-' + (norm(name || 'personalizados').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'personalizados') + '.json';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+/* ---------- Arquivo de itens (lê o arquivo da campanha e os arquivos de itens antigos) ---------- */
 async function arsReadFile(file){
   const d = JSON.parse(await readFile(file));
   const items = Array.isArray(d) ? d : Array.isArray(d.items) ? d.items : Array.isArray(d.arsenal) ? d.arsenal : null;
@@ -186,8 +180,8 @@ renderSession = function(){
   _renderSessionArs();
   const P = masterProfile();
   $('sessionView').insertAdjacentHTML('beforeend', `<section class="block pf-sec ars-camp"><header><h2>Arsenal da campanha</h2>
-      <span class="sum"><button type="button" class="btn" data-ars="export" data-ctx="camp">📤 Exportar itens</button><button type="button" class="btn ghost" data-ars="import" data-ctx="camp">📥 Importar itens</button></span></header>
-    <p class="hint">Armas, armaduras e itens criados por você. Eles vão junto quando você exporta a campanha, ou à parte em “Exportar itens”. O jogador importa o arquivo na aba Ficha, em Armas, armaduras e itens personalizados.</p>
+      <span class="sum"><button type="button" class="btn ghost" data-ars="import" data-ctx="camp">📥 Importar itens</button></span></header>
+    <p class="hint">Armas, armaduras e itens criados por você. Eles vão junto no arquivo da campanha (“Exportar Configurações”), num arquivo só. Arquivos de itens antigos continuam abrindo em “Importar itens”. O jogador importa o arquivo na aba Ficha, em Armas, armaduras e itens personalizados.</p>
     <div id="arsCampLib">${arsLibHtml(arsMaster().map(x => Object.assign({ src:'Campanha' }, x)), 'camp')}</div>
     <h3>Criar item</h3><div id="arsFormCamp">${arsFormHtml('camp')}</div></section>`);
 };
@@ -211,7 +205,6 @@ document.addEventListener('click', e => {
     else { arsSaveLocal(arsLocal().filter(x => x.id !== b.dataset.id)); renderArsPanel(); }
     return;
   }
-  if (a === 'export') { const L = arsMaster(); if (!L.length) { toast('O arsenal está vazio.'); return; } arsDownload(L, masterProfile().name || 'campanha'); return; }
   if (a === 'import') {
     pickFiles(false, async files => {
       try {
