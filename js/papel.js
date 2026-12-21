@@ -1,6 +1,6 @@
 "use strict";
 /* Papel de quem usa o app: Jogador ou Mestre. Escolhido no Início, guardado neste navegador.
-   Define as telas da barra do topo e a guia da Mesa, e cuida dos NPCs da campanha (criados na Ficha):
+   Define as telas da barra do topo e a guia da Mesa, e cuida dos NPCs (criados na Ficha) e dos mapas da campanha:
    Jogador → Ficha e Mesa (guias Jogador e Tabuleiro); Mestre → Campanha e Mesa (guias Mestre e Tabuleiro). */
 const PAPEL_KEY = 'gurps3e.papel';
 const PAPEIS = {
@@ -117,6 +117,78 @@ try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } cat
       sessionState.master.chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), 'NPC'), addedAt: Date.now(), npc: n.id });
       saveSession(); toast(`${n.nome} entrou na mesa (guia Mestre).`);
     }
+  });
+
+  /* ---------- Mapas da campanha: imagem + grade, guardados nas configurações do Mestre ---------- */
+  const mapList = () => { const P = masterProfile(); if (!Array.isArray(P.mapas)) P.mapas = []; return P.mapas; };
+  // grava já (sem esperar) para saber se o navegador aceitou: imagens ocupam espaço
+  function gravarMapas(desfazer){
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(sessionState)); return true; }
+    catch (e) { desfazer(); toast('Sem espaço no navegador para mais um mapa. Apague um mapa antigo ou use uma imagem menor.'); return false; }
+  }
+  function lerImagem(file, cb){
+    const rd = new FileReader();
+    rd.onload = () => { const img = new Image();
+      img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', .75), c.width, c.height); };
+      img.onerror = () => toast('Não consegui abrir essa imagem.'); img.src = rd.result; };
+    rd.readAsDataURL(file);
+  }
+  function mapaNovo(file){
+    lerImagem(file, (bg, w, h) => {
+      const size = 30, L = mapList();
+      const m = { id: uid(), nome: file.name.replace(/\.[^.]+$/, '') || 'Mapa', bg, size, grid: .55,
+        cols: Math.max(5, Math.min(80, Math.round((w / size - .5) / 1.5))), rows: Math.max(5, Math.min(60, Math.round(h / TT.h(size) - .5))), updated: new Date().toISOString() };
+      L.push(m);
+      if (gravarMapas(() => L.pop())) { renderSession(); toast(`Mapa ${m.nome} guardado. Ajuste a grade no tabuleiro e salve de novo.`); }
+    });
+  }
+  function mapaAbrir(id){
+    const m = mapList().find(x => x.id === id); if (!m) return;
+    const G = TT.st(); Object.assign(G, { bg: m.bg, cols: m.cols, rows: m.rows, size: m.size, grid: m.grid ?? G.grid, campMap: m.id, campMapNome: m.nome });
+    mesaState().mode = 'mapa'; saveSession(); setView('mesa'); toast(`${m.nome} no tabuleiro.`);
+  }
+  function mapaSalvarDoTabuleiro(){
+    const G = TT.st(); if (!G.bg) { toast('Ponha uma imagem de fundo no tabuleiro antes de salvar o mapa.'); return; }
+    const L = mapList(), i = L.findIndex(x => x.id === G.campMap && x.bg === G.bg), old = i >= 0 ? L[i] : null; // imagem trocada = mapa novo
+    const m = { id: old ? old.id : uid(), nome: old ? old.nome : 'Mapa ' + (L.length + 1), bg: G.bg, cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, updated: new Date().toISOString() };
+    if (old) L[i] = m; else L.push(m);
+    if (gravarMapas(() => { if (old) L[i] = old; else L.pop(); })) { G.campMap = m.id; G.campMapNome = m.nome; saveSession(); toast(`${m.nome} ${old ? 'atualizado' : 'salvo'} nos mapas da campanha.`); renderMesa(); }
+  }
+  function mapSecHtml(){
+    const rows = mapList().map(m => `<div class="ars-row map-row"><img class="map-thumb" src="${esc(m.bg)}" alt="">
+      <div><input class="map-nome" data-mapnome="${esc(m.id)}" value="${esc(m.nome)}" aria-label="Nome do mapa"><small>${m.cols} × ${m.rows} hexes · hex de ${m.size} px</small></div>
+      <span class="ars-btns"><button type="button" class="btn" data-mapa="abrir" data-id="${esc(m.id)}">⬢ Abrir no tabuleiro</button><button type="button" class="btn ghost" data-mapa="apagar" data-id="${esc(m.id)}">Apagar</button></span></div>`).join('');
+    return `<section class="block pf-sec map-camp"><header><h2>Mapas da campanha</h2>
+        <span class="sum"><button type="button" class="btn primary" data-mapa="novo">＋ Novo mapa (imagem)</button></span></header>
+      <p class="hint">Guarde aqui os mapas das cenas. Abra no tabuleiro, ajuste o tamanho do hex em "Grade" e use "Salvar na campanha" no tabuleiro para guardar o ajuste. Os mapas ficam neste navegador e não vão no arquivo enviado aos jogadores.</p>
+      ${rows ? `<div class="ars-lib">${rows}</div>` : '<p class="hint">Nenhum mapa ainda.</p>'}</section>`;
+  }
+  const _rs2 = renderSession;
+  renderSession = function(){
+    _rs2();
+    const npc = document.querySelector('#sessionView .npc-camp');
+    if (npc) npc.insertAdjacentHTML('afterend', mapSecHtml()); else $('sessionView').insertAdjacentHTML('beforeend', mapSecHtml());
+  };
+  const _mm = mesaMap;
+  mesaMap = function(){
+    const h = _mm(); if (papel === 'jogador') return h;
+    const G = TT.st(), liga = G.campMap && mapList().some(x => x.id === G.campMap && x.bg === G.bg);
+    return h.replace('<div class="tt-bar">', `<div class="tt-bar"><button type="button" class="btn" data-mapa="salvar" title="Guarda a imagem e a grade nos mapas da campanha">💾 ${liga ? 'Atualizar ' + esc(G.campMapNome || 'mapa') + ' na campanha' : 'Salvar mapa na campanha'}</button>`);
+  };
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-mapa]'); if (!b) return;
+    const a = b.dataset.mapa, id = b.dataset.id;
+    if (a === 'novo') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => { if (inp.files[0]) mapaNovo(inp.files[0]); }; inp.click(); }
+    else if (a === 'abrir') mapaAbrir(id);
+    else if (a === 'salvar') mapaSalvarDoTabuleiro();
+    else if (a === 'apagar') { if (!armed(b, 'Confirmar')) return; const P = masterProfile(); P.mapas = mapList().filter(x => x.id !== id); saveSession(); renderSession(); }
+  });
+  document.addEventListener('change', ev => {
+    const el = ev.target; if (!el.dataset || !el.dataset.mapnome) return;
+    const m = mapList().find(x => x.id === el.dataset.mapnome); if (!m) return;
+    m.nome = el.value.trim() || m.nome; const G = TT.st(); if (G.campMap === m.id) G.campMapNome = m.nome; saveSession();
   });
   npcBar();
 
