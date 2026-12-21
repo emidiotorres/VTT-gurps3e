@@ -87,3 +87,44 @@ Próximos passos da nuvem e da mesa (ainda não feitos):
 - Salvar as configurações da mesa na nuvem (regras da campanha, livros e arsenal).
 - Importar o bestiário do GURPS para o bestiário do Mestre.
 - No tabuleiro, mostrar condições e áreas de mágicas (domo, círculo de efeito e similares).
+
+### Painel do Mestre
+
+Um painel do Mestre separado da ficha dos jogadores. Hoje ele existe como o modo Mestre
+da Mesa de Jogo e da aba Campanha.
+
+- ✅ Cadastro de NPCs e inimigos (bestiário e "Criar inimigo próprio" na Mesa, modo Mestre).
+- ✅ Controle de PV e PF de todos os participantes (personagens e inimigos).
+- [ ] Criação de encontros (hoje os inimigos entram direto na mesa; falta montar e guardar encontros para depois).
+- [ ] Registro de tesouros e recompensas (hoje só há "Itens da sessão" em cada personagem).
+- ✅ Anotações privadas (Notas do Mestre e Observações da campanha).
+- [ ] Controle de sessões (numerar sessões, datas, abrir e fechar cada uma).
+- ✅ Registro de acontecimentos importantes (Registro da sessão, com data e hora).
+- ✅ Consulta rápida às fichas dos jogadores (botão "Consultar ficha").
+
+### Sistema de campanhas
+
+Ampliar a aba Campanha para funcionar como um pequeno gerenciador de RPG.
+
+- ✅ Nome, descrição e ambientação.
+- ✅ Regras específicas da mesa (regras opcionais e regras da casa).
+- ✅ Limite de pontos dos personagens.
+- ✅ Limite de desvantagens.
+- [ ] Lista de jogadores (hoje o nome do jogador aparece só dentro de cada ficha importada).
+- ✅ Personagens vinculados (fichas importadas no modo Mestre).
+- [ ] NPCs e antagonistas guardados na campanha (hoje os inimigos ficam só na mesa atual).
+- [ ] Locais importantes.
+- [ ] Histórico das sessões (hoje há um único registro contínuo, sem separar por sessão).
+
+### Ficha dividida por abas
+
+A ficha mostra muita coisa em sequência. Hoje ela tem 3 colunas no computador e 3 abas só no
+celular (Atributos, Vantagens e perícias, Equipamento e combate). A ideia é ter 6 abas em
+qualquer tela, para rolar menos e achar as coisas mais rápido durante o jogo:
+
+- [ ] Identificação e atributos.
+- [ ] Vantagens e desvantagens.
+- [ ] Perícias e manobras.
+- [ ] Magias e poderes.
+- [ ] Equipamentos e inventário.
+- [ ] Histórico e anotações.
