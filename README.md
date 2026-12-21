@@ -88,6 +88,16 @@ Próximos passos da nuvem e da mesa (ainda não feitos):
 - Importar o bestiário do GURPS para o bestiário do Mestre.
 - No tabuleiro, mostrar condições e áreas de mágicas (domo, círculo de efeito e similares).
 
+### Painel inicial mais completo
+
+Em vez de abrir direto a ficha, um painel inicial. Hoje o app já abre na tela Início, com os
+cartões da Ficha, da Mesa de Jogo e da Campanha.
+
+- [ ] Últimos personagens utilizados (hoje o cartão da Ficha mostra só o personagem aberto).
+- [ ] Campanhas em andamento (hoje há uma campanha por vez).
+- [ ] Botão para continuar a última sessão (a Mesa guarda o estado no navegador, mas não há esse botão no Início).
+- ✅ Acesso rápido à ficha e à mesa.
+
 ### Painel do Mestre
 
 Um painel do Mestre separado da ficha dos jogadores. Hoje ele existe como o modo Mestre
