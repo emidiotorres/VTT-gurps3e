@@ -11,7 +11,7 @@ está no documento "Fluxo Jogador, Mestre e Mesa" do projeto. As etapas, em resu
 - [ ] Etapa 0: testar com o que já existe (Mestre com o Tabuleiro na TV, jogadores com a Ficha no celular).
 - [x] Etapa 1: limpeza do que era redundante (código antigo da Mesa, ícones repetidos, arquivo de itens à parte, dois roteiros).
 - [ ] Etapa 2: escolha "Sou Jogador" / "Sou Mestre" no Início e barra do topo pelo papel (em teste, versão 1.17-teste); falta a Mesa abrir no Tabuleiro.
-- [ ] Etapa 3: a Campanha guarda NPCs e mapas.
+- [ ] Etapa 3: a Campanha guarda NPCs (em teste: o Mestre cria o NPC na Ficha e salva na Campanha) e mapas.
 - [ ] Etapa 4: mesa na nuvem e convite por link; tabuleiro ao vivo em todas as telas.
 - [ ] Etapa 5: painel inicial, controle de sessões e ficha em abas, conforme o teste mostrar.
 

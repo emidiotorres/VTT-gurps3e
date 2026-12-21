@@ -287,5 +287,12 @@ html:is([data-fx="full"],[data-fx="soft"]) .block h2.fx-gi::after{ content:""; p
 .papel-chip:hover, .papel-chip:focus-visible{ border-color:var(--accent); }
 .views button[hidden], #mesaView [data-mact="mode"][hidden]{ display:none; }
 @media (max-width:860px){ .home-cards.papel-cards{ grid-template-columns:1fr; } }
-@media (max-width:520px){ .papel-chip span{ display:none; } }
+@media (max-width:1400px){ .papel-chip span{ display:none; } }
 body[data-papel="mestre"] .views [data-view-btn="mesa"]{ order:1; } /* Mestre: Campanha antes da Mesa */
+/* NPC sendo criado ou editado na Ficha */
+.npc-bar{ position:sticky; top:0; z-index:30; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between;
+  margin:12px auto 0; max-width:1400px; padding:12px 16px; border:1px solid var(--accent); border-radius:12px; background:var(--surface-hi); color:var(--ink); }
+.npc-bar[hidden]{ display:none; }
+.npc-bar b{ color:var(--accent); font-family:var(--serif); }
+.npc-bar-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+.ars-k.npc{ background:var(--primary); color:var(--primary-ink); }
