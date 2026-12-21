@@ -17,9 +17,10 @@ const BOOKS = [
   {k:'supers', n:'GURPS Supers', d:'Super-poderes com Potência, CN e perícia M/MD, ampliações e limitações, super-vantagens, super-desvantagens, ST Ampliada e as vantagens e desvantagens novas.'},
   {k:'cyberpunk', n:'GURPS Cyberpunk', d:'Cyberware com custo em dinheiro e em pontos, grupos liberados pelo Mestre, vantagens, desvantagens e perícias novas (Hacking, Cyberdeck, Produção de Vídeo).'},
   {k:'viagem_espacial', n:'GURPS Viagem Espacial', d:'Vantagens e desvantagens de gravidade e aceleração, Planetologia e Exoesqueleto, NT e Legalidade da campanha, armas de feixe, de agulhas e armaduras de NT 7 a 11 liberadas pelo Mestre.'},
-  {k:'ultra_tech', n:'GURPS Ultra-Tech', d:'Catálogo de armas de feixe, de fogo, pesadas e de mão, armaduras, materiais high-tech, defletores e cortinas de força, e biônicos, tudo em grupos que o Mestre libera; NT e Legalidade de cada item.'}
+  {k:'ultra_tech', n:'GURPS Ultra-Tech', d:'Catálogo de armas de feixe, de fogo, pesadas e de mão, armaduras, materiais high-tech, defletores e cortinas de força, e biônicos, tudo em grupos que o Mestre libera; NT e Legalidade de cada item.'},
+  {k:'fantasy_folk', n:'GURPS Fantasy Folk', d:'Raças de fantasia: 21 raças novas, as versões revistas das raças do Magia e do Fantasy, e as vantagens e desvantagens raciais do livro.'}
 ];
-const BOOK_SHORT = {basico:'MB', magia:'Magia', grimorio:'Grimório', racas:'Raças', fantasy:'Fantasy', artes_marciais:'Artes Marciais', psiquismo:'Psiquismo', supers:'Supers', cyberpunk:'Cyberpunk', viagem_espacial:'Viagem Espacial', ultra_tech:'Ultra-Tech'};
+const BOOK_SHORT = {basico:'MB', magia:'Magia', grimorio:'Grimório', racas:'Raças', fantasy:'Fantasy', artes_marciais:'Artes Marciais', psiquismo:'Psiquismo', supers:'Supers', cyberpunk:'Cyberpunk', viagem_espacial:'Viagem Espacial', ultra_tech:'Ultra-Tech', fantasy_folk:'Fantasy Folk'};
 function bookOf(def){ if (!def) return 'basico'; if (def.src) return def.src === 'GR' ? 'grimorio' : def.src === 'MG' ? 'magia' : def.src === 'Fantasy' ? 'fantasy' : 'magia'; return def.plugin ? def.plugin.split('|')[0] : 'basico'; }
 function bookLabel(def){ const p = def && def.plugin ? def.plugin.split('|') : null; return p ? p.map(x => BOOK_SHORT[x]).join(' / ') : (def && def.src ? (def.src === 'GR' ? 'Grimório' : def.src === 'MG' ? 'Magia' : def.src) : 'MB'); }
 
@@ -29,7 +30,7 @@ function newProfile(){
     points:100, disLimit:-40, quirkLimit:5, nhCap:0, attrMax:0, wealth:1000, restrictions:'',
     advMode:'forbid', advList:[], disMode:'forbid', disList:[], skillForbid:[], spellForbid:[], weaponForbid:[],
     rules:{}, houseRules:'', creationGuide:'', equipmentNotes:'', magicNotes:'', extraInfo:'',
-    books:{basico:true, magia:false, grimorio:false, racas:false, fantasy:false, artes_marciais:false, psiquismo:false, supers:false, cyberpunk:false, viagem_espacial:false, ultra_tech:false}, customBooks:[], races:null };
+    books:{basico:true, magia:false, grimorio:false, racas:false, fantasy:false, artes_marciais:false, psiquismo:false, supers:false, cyberpunk:false, viagem_espacial:false, ultra_tech:false, fantasy_folk:false}, customBooks:[], races:null };
 }
 let campaignProfile = null;
 try { campaignProfile = JSON.parse(localStorage.getItem(CAMPAIGN_KEY)) || null; } catch (e) { campaignProfile = null; }
@@ -87,7 +88,7 @@ function applyProfile(P){
     else if (S.plugins[b.k]) {
       const has = (b.k === 'magia' && S.spells.length) || (b.k === 'grimorio' && S.spells.some(x => (findSpell(x.n) || {}).src === 'GR')) || (b.k === 'racas' && S.race.k !== 'humano')
         || [...S.advantages, ...S.disadvantages, ...S.skills].some(t => { const d = findTrait(t.k) || findSkill(t.n); return d && d.plugin && d.plugin.split('|').includes(b.k); })
-        || (b.k === 'artes_marciais' && (S.maneuvers || []).length) || (b.k === 'psiquismo' && (S.powers || []).some(p => findPsiPower(p.k))) || (b.k === 'supers' && (S.powers || []).some(p => !findPsiPower(p.k))) || (b.k === 'cyberpunk' && (S.cyber || []).some(c => onlyBook(cyberBooks(findCyber(c.k)), 'cyberpunk', S))) || (b.k === 'viagem_espacial' && bookInUse(S, 'viagem_espacial')) || (b.k === 'ultra_tech' && bookInUse(S, 'ultra_tech'));
+        || (b.k === 'artes_marciais' && (S.maneuvers || []).length) || (b.k === 'psiquismo' && (S.powers || []).some(p => findPsiPower(p.k))) || (b.k === 'supers' && (S.powers || []).some(p => !findPsiPower(p.k))) || (b.k === 'cyberpunk' && (S.cyber || []).some(c => onlyBook(cyberBooks(findCyber(c.k)), 'cyberpunk', S))) || (b.k === 'viagem_espacial' && bookInUse(S, 'viagem_espacial')) || (b.k === 'ultra_tech' && bookInUse(S, 'ultra_tech')) || (b.k === 'fantasy_folk' && (DB.races.find(r => r.k === S.race.k) || {}).plugin === 'fantasy_folk');
       if (has) kept.push(b.n); else S.plugins[b.k] = false;
     }
   }
@@ -207,7 +208,7 @@ function renderProfileEditor(){
       <h4>Referências personalizadas</h4><p class="hint">Livros que não estão no sistema entram só como referência para os jogadores; nenhum conteúdo é criado a partir deles.</p>
       <div class="cbooks">${P.customBooks.map((b, i) => `<div class="cbook"><input type="text" data-cbook="${i}" data-f="name" value="${esc(b.name)}" placeholder="Nome do livro" aria-label="Nome do livro"><input type="text" data-cbook="${i}" data-f="desc" value="${esc(b.desc)}" placeholder="Descrição ou uso na campanha" aria-label="Descrição"><button type="button" class="x" data-cact="cbookdel" data-i="${i}" aria-label="Remover referência">×</button></div>`).join('')}</div>
       <button type="button" class="btn ghost" data-cact="cbookadd">Adicionar referência</button>
-      ${P.books.racas ? `<h4>Raças permitidas</h4><div class="race-allow">${DB.races.filter(r => r.k !== 'humano' && (!r.plugin || P.books[r.plugin])).map(r => `<label><input type="checkbox" data-prace="${r.k}" ${allow.includes(r.k) ? 'checked' : ''}>${esc(r.n)}</label>`).join('')}</div>` : ''}</section>
+      ${P.books.racas ? `<h4>Raças permitidas</h4><div class="race-allow">${DB.races.filter(r => r.k !== 'humano' && (!r.plugin || P.books[r.plugin]) && !(r.hideIf && P.books[r.hideIf])).map(r => `<label><input type="checkbox" data-prace="${r.k}" ${allow.includes(r.k) ? 'checked' : ''}>${esc(r.n)}</label>`).join('')}</div>` : ''}</section>
     <section class="block pf-sec"><header><h2>Criação de personagens</h2></header><div class="pf-grid">
       ${f('points', 'Pontuação inicial', 'number', 'step="5"')}${f('disLimit', 'Limite de desvantagens', 'number', 'step="5"')}${f('quirkLimit', 'Máximo de peculiaridades', 'number', 'min="0"')}${f('nhCap', 'NH máximo (0 = sem limite)', 'number', 'min="0"')}${f('attrMax', 'Atributo máximo (0 = sem limite)', 'number', 'min="0"')}${f('wealth', 'Recursos iniciais ($)', 'number', 'step="50"')}</div>
       ${f('restrictions', 'Limites ou restrições de características', 'area')}

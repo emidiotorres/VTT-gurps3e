@@ -84,7 +84,7 @@ const PsiEngine = {
       return { id: pw.id, def, lv, pct: this.modPct(pw), powerPts, points: powerPts + (sk ? sk.points : 0), skill: sk, skills, warn, sup: !!def.sup };
     });
     const unusualPsi = res.some(r => !r.sup) ? (parseInt(camp.psiUnusual, 10) || 0) : 0;
-    const supTrait = supOn && state.advantages.concat(state.disadvantages).some(a => { const d = findTrait(a.k); return d && d.sup; });
+    const supTrait = supOn && state.advantages.concat(state.disadvantages).some(a => { const d = findTrait(a.k); return d && d.sup && !a.racial; });
     const unusualSup = (res.some(r => r.sup) || supTrait) ? (parseInt(camp.supUnusual, 10) || 0) : 0;
     return { list: res, unusual: unusualPsi + unusualSup, unusualPsi, unusualSup, total: res.reduce((t, r) => t + r.points, 0) + unusualPsi + unusualSup };
   }

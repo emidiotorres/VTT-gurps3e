@@ -34,7 +34,7 @@ function defaultState(){
     armor: { cabeca:0, tronco:1, bracos:0, pernas:0, maos:0, pes:2 },
     shield: 0, weapons: [], items: [], spells: [],
     race: { k:'humano', off:[], gm:0 },
-    plugins: { magia:false, grimorio:false, racas:false, fantasy:false, artes_marciais:false, psiquismo:false, supers:false, cyberpunk:false, viagem_espacial:false, ultra_tech:false }
+    plugins: { magia:false, grimorio:false, racas:false, fantasy:false, artes_marciais:false, psiquismo:false, supers:false, cyberpunk:false, viagem_espacial:false, ultra_tech:false, fantasy_folk:false }
   };
 }
 function migrate(s){
@@ -342,13 +342,13 @@ function renderSettings(){
     : `<div class="camp-link"><span>Recebeu um arquivo do Mestre? Ele preenche estas configurações e os livros da campanha.</span><button type="button" class="btn" data-cact="import">📥 Importar Configurações da Campanha</button></div>`;
   $('optRules').innerHTML = head + `<fieldset class="opt-fs" ${locked ? 'disabled' : ''}>` + '<div class="opt-groups">' + OPT_RULES.map(g => {
     const active = !g.plugin || PluginsManager.isActive(S, g.plugin);
-    const plugName = (g.plugin || '').split('|').map(x => ({magia:'GURPS Magia', racas:'Raças', fantasy:'GURPS Fantasy', artes_marciais:'GURPS Artes Marciais', psiquismo:'GURPS Psiquismo', supers:'GURPS Supers', cyberpunk:'GURPS Cyberpunk', viagem_espacial:'GURPS Viagem Espacial', ultra_tech:'GURPS Ultra-Tech'})[x]).join(' ou ');
+    const plugName = (g.plugin || '').split('|').map(x => ({magia:'GURPS Magia', racas:'Raças', fantasy:'GURPS Fantasy', artes_marciais:'GURPS Artes Marciais', psiquismo:'GURPS Psiquismo', supers:'GURPS Supers', cyberpunk:'GURPS Cyberpunk', viagem_espacial:'GURPS Viagem Espacial', ultra_tech:'GURPS Ultra-Tech', fantasy_folk:'GURPS Fantasy Folk'})[x]).join(' ou ');
     return `<div class="opt-group ${g.plugin === 'fantasy' ? 'opt-wide' : ''}"><h3>${esc(g.g)}</h3>${!active ? `<p class="hint">Ligue o suplemento ${esc(plugName)} para ajustar estas regras.</p>` : (g.intro ? `<p class="hint">${esc(g.intro)}</p>` : '') + (g.plugin === 'fantasy' ? '<div class="opt-items">' : '') + g.items.map((it, idx) => (g.plugin === 'fantasy' && it.consult && !g.items[idx - 1].consult ? '</div>' : '') + (() => {
       if (it.consult === 'types') return `<details class="consult"><summary>${esc(it.l)}</summary><p class="hint">Sugestões do livro, sem custo nem efeito na ficha. Fantasy, págs. 116–119.</p>${DB.fantasyTypes.map(t => `<div class="ctype"><b>${esc(t.n)}</b><span><i>Vantagens:</i> ${esc(t.a)}.</span><span><i>Desvantagens:</i> ${esc(t.d)}.</span><span><i>Perícias:</i> ${esc(t.s)}.</span></div>`).join('')}</details>`;
       if (it.consult === 'langs') return `<details class="consult"><summary>${esc(it.l)}</summary><p class="hint">Para consulta: o idioma continua sendo digitado na perícia Língua. Fantasy, pág. 11.</p><table><thead><tr><th>Língua</th><th>Dificuldade</th><th>Observação</th></tr></thead><tbody>${DB.yrthLanguages.map(l => `<tr><td>${esc(l.n)}</td><td>${esc(l.d)}</td><td>${esc(l.o)}</td></tr>`).join('')}</tbody></table></details>`;
       if (it.sel) return `<label class="opt-sel">${esc(it.l)}<select data-optsel="${it.k}">${it.sel.map(([v, l]) => `<option value="${v}" ${c[it.k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><small>${esc(it.d)}</small></label>`;
       if (it.races) { const allow = Array.isArray(c.races) ? c.races : DB.races.map(r => r.k);
-        return `<div class="opt-sel">${esc(it.l)}<div class="race-allow">${DB.races.filter(r => r.k !== 'humano' && (!r.plugin || PluginsManager.isActive(S, r.plugin))).map(r => `<label><input type="checkbox" data-raceallow="${r.k}" ${allow.includes(r.k) ? 'checked' : ''}>${esc(r.n)}</label>`).join('')}</div><small>${esc(it.d)}</small></div>`; }
+        return `<div class="opt-sel">${esc(it.l)}<div class="race-allow">${DB.races.filter(r => r.k !== 'humano' && (!r.plugin || PluginsManager.isActive(S, r.plugin)) && !(r.hideIf && PluginsManager.isActive(S, r.hideIf))).map(r => `<label><input type="checkbox" data-raceallow="${r.k}" ${allow.includes(r.k) ? 'checked' : ''}>${esc(r.n)}</label>`).join('')}</div><small>${esc(it.d)}</small></div>`; }
       return `<label class="opt"><input type="checkbox" data-opt="${it.k}" ${c[it.k] !== false && c[it.k] ? 'checked' : ''}><span>${esc(it.l)}</span><small>${esc(it.d)}</small></label>`;
     })()).join('')}</div>`;
   }).join('') + '</div></fieldset>';
@@ -643,6 +643,7 @@ function togglePlugin(k, on){
     if (k === 'magia' && S.spells.length) { toast('Remova as mágicas do grimório antes de desligar o Magia.'); renderPlugins(); return; }
     if (k === 'grimorio' && S.spells.some(x => (findSpell(x.n) || {}).src === 'GR')) { toast('Há mágicas do Grimório na ficha. Remova-as antes de desligar.'); renderPlugins(); return; }
     if (k === 'fantasy' && ((DB.races.find(r => r.k === S.race.k) || {}).plugin === 'fantasy' || S.weapons.some(w => (findWeapon(w.k) || {}).plugin === 'fantasy') || (DB.shields[S.shield || 0][6] === 'fantasy'))) { toast('Há raça, arma ou capa do Fantasy na ficha. Remova antes de desligar.'); renderPlugins(); return; }
+    if (k === 'fantasy_folk' && (DB.races.find(r => r.k === S.race.k) || {}).plugin === 'fantasy_folk') { toast('Há raça do Fantasy Folk na ficha. Troque a raça antes de desligar.'); renderPlugins(); return; }
     if (k === 'racas' && S.race.k !== 'humano') { toast('Volte a raça para Humano antes de desligar as raças.'); renderPlugins(); return; }
     const plug = [...S.advantages, ...S.disadvantages, ...S.skills].filter(t => { const d = findTrait(t.k) || findSkill(t.n); return d && d.plugin && d.plugin.split('|').includes(k) && !d.plugin.split('|').some(x => x !== k && PluginsManager.isActive(S, x)); });
     if (k === 'artes_marciais' && (S.maneuvers || []).length) plug.push(1);
