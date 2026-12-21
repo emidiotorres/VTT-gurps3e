@@ -2,7 +2,7 @@
 
 Uso:  python3 ferramentas/montar_pacote_teste.py destino.zip
 """
-import os, shutil, sys, tempfile, zipfile
+import base64, os, re, shutil, sys, tempfile, zipfile
 sys.path.insert(0, os.path.dirname(__file__))
 from gerar_dados_offline import gerar
 
@@ -16,6 +16,23 @@ LEIA = """COMO TESTAR (2 passos)
 O app abre no navegador, igual ao site. As fichas ficam salvas só neste navegador.
 """
 
+def embutir_imagens(base):
+    """Aberto do computador (file://), o navegador não usa PNG como máscara (mask-image).
+    No pacote, os desenhos de js/icons.js e a logo de css/effects.css entram embutidos no próprio arquivo."""
+    def dado(caminho):
+        with open(os.path.join(base, caminho), 'rb') as f:
+            return 'data:image/png;base64,' + base64.b64encode(f.read()).decode('ascii')
+    trocas = {
+        'js/icons.js': (r"'(assets/[\w/.-]+\.png)'", lambda m: "'" + dado(m.group(1)) + "'"),
+        'css/effects.css': (r'url\("\.\./(assets/[\w/.-]+\.png)"\)', lambda m: 'url(' + dado(m.group(1)) + ')'),
+    }
+    for arq, (padrao, troca) in trocas.items():
+        p = os.path.join(base, arq)
+        with open(p, encoding='utf-8') as f:
+            texto = f.read()
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(re.sub(padrao, troca, texto))
+
 def montar(destino):
     nome = 'VTT-gurps3e-teste'
     with tempfile.TemporaryDirectory() as tmp:
@@ -25,6 +42,7 @@ def montar(destino):
             src = os.path.join(RAIZ, it)
             (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, os.path.join(base, it))
         gerar(os.path.join(base, 'data'))
+        embutir_imagens(base)
         with open(os.path.join(base, 'COMO-TESTAR.txt'), 'w', encoding='utf-8') as f:
             f.write(LEIA)
         with zipfile.ZipFile(destino, 'w', zipfile.ZIP_DEFLATED) as z:

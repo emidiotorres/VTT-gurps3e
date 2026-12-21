@@ -102,46 +102,6 @@ function mesaPlayer(){
     </div>
     ${dice}</div>`;
 }
-function initOrder(chars){
-  return chars.map(c => { try { const o = sheetView(c.sheet).out; return { c, sp: o.speed, dx: o.final.DX }; } catch (e) { return { c, sp: 0, dx: 0 }; } })
-    .filter(x => !x.c.track.out).sort((a, b) => b.sp - a.sp || b.dx - a.dx);
-}
-function mesaMaster(){
-  const S = sessionState, M = mesaState(), chars = S.master.chars;
-  const order = initOrder(chars);
-  if (M.turn && !order.some(x => x.c.id === M.turn)) M.turn = order.length ? order[0].c.id : null;
-  const cards = chars.map(c => {
-    let v; try { v = sheetView(c.sheet); } catch (e) { return `<article class="mcard gm-card"><p class="warnline">Não foi possível ler a ficha de ${esc(sheetName(c.sheet))}.</p></article>`; }
-    const o = v.out, t = c.track, who = sheetName(c.sheet);
-    if (t.pv === null) t.pv = o.pv; if (t.pf === null) t.pf = o.pf;
-    const top = o.skills.filter(s => !(s.def && s.def.lang)).sort((a, b) => (b.nh || 0) - (a.nh || 0)).slice(0, 6);
-    return `<article class="mcard gm-card ${t.out ? 'out' : ''} ${M.turn === c.id ? 'turn' : ''}">
-      ${heroHtml(v.st, v, `<div class="init" title="Velocidade Básica: ordem de ação"><span>Vel.</span><b>${o.speed.toLocaleString('pt-BR', {maximumFractionDigits:2})}</b></div>`)}
-      ${attrsHtml(o, who)}
-      ${trackerHtml('pv', t.pv, o.pv, 'm', c.id, pvNote(t.pv, o.pv, o.final.HT))}${trackerHtml('pf', t.pf, o.pf, 'm', c.id, pfNote(t.pf))}
-      ${defsHtml(o, who, true)}
-      <div style="margin-top:8px">${attacksHtml(o, who, 3)}</div>
-      <details class="pc-more"><summary>Perícias e mágicas</summary><div class="m-list">${top.concat(o.spells.slice(0, 6)).map(s => `<button type="button" class="m-skill rollable"${rT(s.name, s.cast ?? s.nh, who)}><span>${esc(s.name)}</span><b>${s.cast ?? s.nhText ?? s.nh}</b></button>`).join('')}</div></details>
-      ${condsHtml(t, 'm', c.id)}
-      <div class="gm-foot"><button type="button" class="btn" data-mact="consult" data-id="${c.id}">📖 Ficha</button>
-        <button type="button" class="btn ghost" data-mact="out" data-id="${c.id}">${t.out ? 'Voltar ao combate' : 'Fora do combate'}</button>
-        <button type="button" class="btn ghost" data-mact="mremove" data-id="${c.id}">Remover</button></div>
-    </article>`;
-  }).join('');
-  return `<div class="mesa gm">
-    <div>
-      <div class="gm-bar"><button type="button" class="btn primary" data-mact="mimport">📥 Importar fichas (JSON)</button><button type="button" class="btn" data-mact="madd">＋ Adicionar a ficha aberta</button>
-        <span class="hint">PV, PF e condições ficam salvos neste navegador. Use Exportar mesa para guardar em arquivo.</span></div>
-      <div class="gm-grid">${cards || '<div class="mcard m-empty" style="grid-column:1/-1"><b>Nenhum personagem na mesa</b>Importe os JSON dos jogadores ou adicione a ficha aberta no criador.</div>'}</div>
-    </div>
-    <div class="dice-col">
-      <div class="mcard"><h3>Ordem de ação <small>Velocidade, depois DX</small></h3>
-        <ol class="order">${order.map(x => `<li class="${M.turn === x.c.id ? 'turn' : ''}" data-mact="turn" data-id="${x.c.id}"><span>${esc(sheetName(x.c.sheet))}</span><small>${x.sp.toLocaleString('pt-BR', {maximumFractionDigits:2})}</small></li>`).join('') || '<li class="empty">Ninguém em combate.</li>'}</ol>
-        <div class="m-facts"><button type="button" class="btn" data-mact="next">Próximo turno ▸</button><button type="button" class="btn ghost" data-mact="endturn">Encerrar combate</button></div></div>
-      <div class="mcard dice-panel"><h3>Dados</h3><div id="mesaDice"></div></div>
-      <div class="mcard"><h3>Notas do Mestre</h3><textarea class="m-notes" data-mnote="master" rows="5" placeholder="NPCs, segredos, ganchos…">${esc(S.master.notes || '')}</textarea></div>
-    </div></div>`;
-}
 function mesaRefresh(){ saveSession(); renderMesa(); }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-mact]'); if (!b || !$('mesaView').contains(b)) return;
@@ -192,12 +152,6 @@ setView = function(view){
 };
 updatePortrait();
 
-/* ---------- Aba Campanha: só as configurações do Mestre ---------- */
-renderSession = function(){
-  $('sessionView').innerHTML = `<div class="sess-head"><h2>Configurações da Campanha</h2>
-      <span class="hint">Regras, livros e limites da mesa. Exporte o arquivo e envie aos jogadores: eles importam em “Configurações de jogo” na ficha.</span></div>
-    <div class="p-panel camp-panel">${renderProfileEditor()}</div>`;
-};
 
 
 /* ==========================================================================
