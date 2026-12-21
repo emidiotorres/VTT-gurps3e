@@ -1,6 +1,6 @@
 # VTT GURPS 3ª Edição
 
-Ficha e mesa virtual para GURPS 3e (versão 1.15).
+Ficha e mesa virtual para GURPS 3e (versão 1.16).
 
 Site: https://emidiotorres.github.io/VTT-gurps3e/
 

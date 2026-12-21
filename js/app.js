@@ -7,7 +7,7 @@
    Aberto direto do computador (file://), o navegador não deixa ler os .json;
    nesse caso usamos data/dados-offline.js, se ele existir (vem no pacote de teste).
    ========================================================================== */
-const VERSAO = '1.15';
+const VERSAO = '1.16';
 const DB = {};
 (function(){
   /* arquivo de dados → nome no DB. Os arquivos com vários grupos (null) entram com os nomes de dentro. */

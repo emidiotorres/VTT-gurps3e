@@ -105,7 +105,7 @@ const DiceTray = {
     return { r, eff, cls, txt };
   },
   damage(expr, label, type, who){
-    const p = this.parse(expr); if (!p) { toast('Não entendi o dano ' + expr + '.'); return; }
+    const p = this.parse(expr); if (!p) { toast(expr === '—' ? 'Dano especial: veja a nota da criatura e o livro.' : 'Não entendi o dano ' + expr + '.'); return; }
     const v = this.rollN(p.n), sum = v.reduce((a, b) => a + b, 0);
     const min = type ? (/cont/.test(type) ? 0 : 1) : 0;
     const total = Math.max(min, sum + p.mod);

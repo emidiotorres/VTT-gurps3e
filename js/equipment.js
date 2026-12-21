@@ -113,7 +113,8 @@ const PluginsManager = {
     {k:'supers', n:'GURPS Supers', ready:true},
     {k:'cyberpunk', n:'GURPS Cyberpunk', ready:true},
     {k:'viagem_espacial', n:'GURPS Viagem Espacial', ready:true},
-    {k:'ultra_tech', n:'GURPS Ultra-Tech', ready:true}
+    {k:'ultra_tech', n:'GURPS Ultra-Tech', ready:true},
+    {k:'fantasy_folk', n:'GURPS Fantasy Folk', ready:true}
   ],
   isActive(state, k){ if (k && k.includes('|')) return k.split('|').some(x => this.isActive(state, x)); const p = this.registry.find(x => x.k === k); if (!p) return false; if (p.fixed) return true; return !!(p.ready && state.plugins[k] && (!p.requires || this.isActive(state, p.requires))); }
 };
