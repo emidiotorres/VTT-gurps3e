@@ -72,6 +72,14 @@ python3 ferramentas/montar_pacote_teste.py VTT-gurps3e-teste.zip
 
 Depois é só descompactar e abrir o `index.html`.
 
+Para pôr uma versão de teste no ar sem mexer no site, copie o app para a pasta `teste/` do `main`:
+
+```
+python3 ferramentas/publicar_teste.py teste
+```
+
+Ela abre em `…/VTT-gurps3e/teste/`, com um selo "Versão de teste", e guarda tudo no navegador com nomes próprios (não mistura com o site).
+
 ## Fichas na nuvem (opcional)
 
 Com login por e-mail e senha, as fichas ficam salvas no Supabase e abrem em qualquer aparelho.
