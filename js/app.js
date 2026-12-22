@@ -14,7 +14,7 @@ const DB = {};
   const DADOS = { advantages:'advantages', disadvantages:'disadvantages', skills:'skillsRaw', spells:'spellsRaw',
                   equipment:null, powers:null, cyberware:null, fantasy:null };
   const SCRIPTS = ['database', 'attributes', 'skills', 'equipment', 'magic', 'races', 'campaign', 'character', 'session',
-                   'theme', 'dice', 'combat', 'inventory', 'effects', 'icons', 'home', 'papel', 'controle', 'cloud'];
+                   'theme', 'dice', 'combat', 'inventory', 'effects', 'icons', 'home', 'papel', 'controle', 'cloud', 'convite', 'mesa-viva'];
   const raiz = document.documentElement;
   raiz.style.visibility = 'hidden'; // esconde a página até tudo carregar (evita piscar sem tema)
   const mostrar = () => { raiz.style.visibility = ''; };

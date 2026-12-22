@@ -224,13 +224,18 @@ function renderProfileEditor(){
         <div>${f('magicNotes', 'Orientações sobre magia e habilidades especiais', 'area')}${f('extraInfo', 'Informações adicionais para os jogadores', 'area')}</div></div></section>
   </div>`;
 }
+/* O que os jogadores recebem (arquivo exportado ou campanha na nuvem): NPCs, mapas e sessões ficam só com o Mestre */
+function profileForPlayers(P){
+  const dc = defaultState().campaign;
+  OPT_RULES.forEach(g => g.items.forEach(it => { if (it.k && !it.races && !it.consult && P.rules[it.k] === undefined) P.rules[it.k] = dc[it.k]; }));
+  const out = JSON.parse(JSON.stringify(P)); delete out._exported; delete out.npcs; delete out.mapas; delete out.sessoes;
+  return out;
+}
 function exportProfile(){
   const P = masterProfile();
   if (!P.name.trim()) { toast('Dê um nome à campanha antes de exportar.'); const el = document.querySelector('[data-pf="name"]'); if (el) el.focus(); return; }
   P.version = (P.version || 0) + (P._exported ? 1 : 0); P._exported = true; P.updated = new Date().toISOString();
-  const dc = defaultState().campaign;
-  OPT_RULES.forEach(g => g.items.forEach(it => { if (it.k && !it.races && !it.consult && P.rules[it.k] === undefined) P.rules[it.k] = dc[it.k]; }));
-  const out = Object.assign({}, P); delete out._exported; delete out.npcs; delete out.mapas; delete out.sessoes; // NPCs, mapas e sessões são só do Mestre: não vão para os jogadores
+  const out = profileForPlayers(P);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}));
   a.download = `campanha-${norm(P.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-v${P.version}.json`;

@@ -41,7 +41,9 @@ VTT-gurps3e/
 │   ├── home.js         tela inicial e fundo animado
 │   ├── papel.js        papel (Jogador ou Mestre), NPCs e mapas da campanha
 │   ├── controle.js     tela da Campanha: guias e controle de sessões
-│   └── cloud.js        nuvem (Supabase)
+│   ├── cloud.js        nuvem (Supabase): conta e fichas
+│   ├── convite.js      campanha na nuvem (Mestre) e convite por link (Jogador)
+│   └── mesa-viva.js    mesa ao vivo (Realtime) e tela da TV
 ├── data/
 │   ├── advantages.json     vantagens
 │   ├── disadvantages.json  desvantagens
@@ -53,7 +55,7 @@ VTT-gurps3e/
 │   └── fantasy.json        tipos de personagem e línguas de Yrth
 ├── ROADMAP.md          funções planejadas
 ├── ferramentas/        scripts de apoio (pacote de teste)
-└── supabase/           tabela da nuvem
+└── supabase/           tabelas da nuvem (fichas; campanhas, convites e mesa ao vivo)
 ```
 
 A ordem dos arquivos de `js/` importa: cada um usa o que os anteriores criaram.
@@ -81,6 +83,17 @@ Sem login, o app funciona como antes, salvando só no navegador.
    Essas duas são públicas. Nunca coloque a chave secret / service_role no site.
 
 Enquanto `CLOUD_CFG` estiver vazio, os botões de nuvem não aparecem.
+
+## Campanhas na nuvem, convite e mesa ao vivo (em teste, 1.17-teste)
+
+1. Rode `supabase/campanhas.sql` no SQL Editor (depois do `personagens.sql`).
+2. Em Realtime → Settings, desligue "Allow public access": assim só o Mestre e quem entrou pelo convite entram no canal da mesa.
+
+Como funciona:
+- **Mestre**: em Campanha → Personagens e NPCs, "Salvar a campanha na nuvem". A campanha inteira (configurações, NPCs, mapas, sessões) vai para a conta dele, e as mudanças seguintes vão sozinhas. Aparece o código do convite, o link, Copiar, WhatsApp, Trocar código e Fechar convites.
+- **Jogador**: abre o link `?convite=CODIGO`, entra com a conta e escolhe uma ficha da nuvem (ou a ficha aberta, que sobe para a nuvem). Cada entrada leva um personagem. As regras da campanha (o mesmo conteúdo do arquivo exportado) chegam sozinhas à ficha, e voltam a ser conferidas a cada vez que ele abre o app.
+- **Mesa ao vivo**: o navegador do Mestre manda na mesa. Os jogadores pedem para mover o próprio token e para mudar PV, PF e condições do próprio personagem; o Mestre confere, aplica e repassa o estado. Inimigos e NPCs chegam aos jogadores só com o PV em palavras (ileso, ferido, muito ferido, quase caindo, morrendo, caído, morto). Tokens que o Mestre esconde não são enviados. As rolagens aparecem para todos; o Mestre pode rolar escondido. Se o Mestre sair, a mesa fica parada até ele voltar.
+- **Tela da TV**: `?tv=1` (botão "📺 Tela da TV" na Mesa) abre só o mapa, sem botões, para a mesa presencial.
 
 ## Planejado
 

@@ -12,7 +12,7 @@ está no documento "Fluxo Jogador, Mestre e Mesa" do projeto. As etapas, em resu
 - [x] Etapa 1: limpeza do que era redundante (código antigo da Mesa, ícones repetidos, arquivo de itens à parte, dois roteiros).
 - [ ] Etapa 2: escolha "Sou Jogador" / "Sou Mestre" no Início e barra do topo pelo papel (em teste, versão 1.17-teste); falta a Mesa abrir no Tabuleiro.
 - [ ] Etapa 3: a Campanha guarda NPCs e mapas (em teste: NPC criado na Ficha; mapa com imagem e grade, aberto no Tabuleiro).
-- [ ] Etapa 4: mesa na nuvem e convite por link; tabuleiro ao vivo em todas as telas.
+- [ ] Etapa 4: mesa na nuvem e convite por link; tabuleiro ao vivo em todas as telas (em teste, 1.17-teste: campanha na nuvem, convite, mesa ao vivo e tela da TV; falta testar com o Supabase de verdade).
 - [ ] Etapa 5: painel inicial e ficha em abas, conforme o teste mostrar. (Controle de sessões: em teste na tela da Campanha.)
 
 Os itens abaixo esperam o teste.
@@ -26,8 +26,8 @@ Os itens abaixo esperam o teste.
 
 Pedidas para depois que o site e as fichas na nuvem estiverem funcionando.
 
-- [ ] Mesas na nuvem: salvar o estado da Mesa e do modo Mestre (PV, PF, condições, ordem de ação, anotações) junto das fichas.
-- [ ] Configurações da mesa na nuvem: regras da campanha, livros ligados e arsenal salvos na conta do Mestre.
+- [ ] Mesas na nuvem: salvar o estado da Mesa e do modo Mestre (PV, PF, condições, ordem de ação, anotações) junto das fichas. (Em teste: o tabuleiro ao vivo fica na tabela mesas.)
+- [ ] Configurações da mesa na nuvem: regras da campanha, livros ligados e arsenal salvos na conta do Mestre. (Em teste: campanha na nuvem.)
 - [x] Bestiário do GURPS: GURPS Bestiary e GURPS Fantasy Bestiary no bestiário do Mestre.
 - [ ] Tabuleiro com efeitos visíveis: condições nas fichas dos personagens e áreas de mágicas (domo, círculo de efeito e similares) desenhadas no mapa.
 

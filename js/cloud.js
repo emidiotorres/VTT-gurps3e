@@ -28,21 +28,27 @@ const Cloud = (function(){
   function load(){
     if (sb) return Promise.resolve(sb);
     if (loading) return loading;
+    if (window.supabase && window.supabase.createClient) { criar(); return Promise.resolve(sb); } // biblioteca já presente (testes)
     loading = new Promise((res, rej) => {
       const s = document.createElement('script');
       s.src = LIB; s.integrity = LIB_SRI; s.crossOrigin = 'anonymous';
       s.onload = () => {
-        try {
-          sb = window.supabase.createClient(CLOUD_CFG.url, CLOUD_CFG.key, { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit' } });
-          sb.auth.onAuthStateChange((ev, session) => setTimeout(() => onAuth(ev, session), 0));
-          offline = false; res(sb);
-        } catch (e) { loading = null; rej(e); }
+        try { criar(); res(sb); } catch (e) { loading = null; rej(e); }
       };
       s.onerror = () => { loading = null; s.remove(); offline = true; paint(); rej(new Error('offline')); };
       document.head.appendChild(s);
     });
     return loading;
   }
+
+  function criar(){
+    sb = window.supabase.createClient(CLOUD_CFG.url, CLOUD_CFG.key, { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit' } });
+    sb.auth.onAuthStateChange((ev, session) => setTimeout(() => onAuth(ev, session), 0));
+    offline = false;
+  }
+  /* Outras partes do app (campanha na nuvem, convite, mesa ao vivo) querem saber quando a conta muda */
+  const ouvintes = [];
+  const avisar = () => ouvintes.forEach(f => { try { f(user); } catch (e) { console.error(e); } });
 
   function onAuth(ev, session){
     const before = user ? user.id : null;
@@ -57,6 +63,7 @@ const Cloud = (function(){
     }
     if (!user) { list = null; if (mode === 'account') mode = 'login'; }
     paint();
+    if ((user ? user.id : null) !== before) avisar();
   }
 
   /* ---------- Banco de dados ---------- */
@@ -106,7 +113,7 @@ const Cloud = (function(){
 
   async function saveCurrent(){
     if (!user) { mode = 'login'; msg = { t:'Entre (ou crie uma conta) para guardar a ficha na nuvem.' }; open(); return; }
-    if (link && characterState === linkedObj) { if (await push()) toast('Ficha salva na nuvem.'); return; }
+    if (link && characterState === linkedObj) { if (await push()) toast('Ficha salva na nuvem.'); return link && link.id; }
     busy = true; paintStatus();
     const at = new Date().toISOString();
     const { data, error } = await sb.from(TABLE).insert({ nome: characterState.meta.nome || '', dados: characterState, atualizado_em: at }).select('id,nome,atualizado_em').single();
@@ -116,7 +123,7 @@ const Cloud = (function(){
     synced = JSON.stringify(characterState);
     if (list) list.unshift(data);
     toast(`${characterState.meta.nome || 'Ficha'} salva na nuvem. As próximas mudanças vão sozinhas.`);
-    paint();
+    paint(); return data.id;
   }
 
   async function openRow(id, silent){
@@ -282,5 +289,9 @@ const Cloud = (function(){
   }
   paintStatus();
   if (hasSession() || hp.get('access_token')) load().catch(() => {});
-  return { open, saveCurrent, push, get user(){ return user; }, get link(){ return link; } };
+  async function fichas(){ if (!user) return []; await refreshList(); return list || []; }
+  const ligada = () => link && characterState === linkedObj ? link.id : null;
+  function onUser(f){ ouvintes.push(f); }
+  return { open, saveCurrent, push, openRow, fichas, ligada, onUser, client: load, hasSession,
+    get user(){ return user; }, get link(){ return link; } };
 })();
