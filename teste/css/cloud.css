@@ -1,0 +1,61 @@
+/* Nuvem: janela de login e fichas salvas no Supabase */
+:is(#cloudDialog,#nuvemDialog){ width:min(560px,94vw); max-height:88vh; overflow:auto; padding:0; border:1px solid var(--line-strong); border-top:3px solid var(--accent); border-radius:var(--radius); background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
+:is(#cloudDialog,#nuvemDialog)::backdrop{ background:rgba(0,0,0,.55); }
+:is(#cloudDialog,#nuvemDialog) .cl-body{ padding:14px 16px 16px; display:grid; gap:10px; }
+:is(#cloudDialog,#nuvemDialog) label{ display:grid; gap:3px; font-size:13px; color:var(--muted); }
+:is(#cloudDialog,#nuvemDialog) input{ min-height:var(--tap); padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; font-size:15px; }
+:is(#cloudDialog,#nuvemDialog) .cl-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+:is(#cloudDialog,#nuvemDialog) .cl-link{ background:none; border:0; padding:0; color:var(--accent); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; }
+:is(#cloudDialog,#nuvemDialog) .cl-msg{ margin:0; padding:8px 10px; border-radius:6px; background:var(--surface-2); border:1px solid var(--line); font-size:13.5px; }
+:is(#cloudDialog,#nuvemDialog) .cl-msg.err{ border-color:#b4473a; }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list li{ display:flex; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list li.on{ border-color:var(--accent); }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list .cl-nm{ flex:1; min-width:0; }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list .cl-nm b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list .cl-nm small{ color:var(--muted); }
+:is(#cloudDialog,#nuvemDialog) ul.cl-list .btn{ min-height:32px; font-size:13px; padding:3px 10px; }
+#cloudBtn{ min-height:34px; padding:3px 10px; font-size:13px; white-space:nowrap; }
+@media (max-width:860px){ .appbar-inner .brand{ order:-2; flex:1 0 auto; } #cloudBtn{ order:-1; } .appbar-inner .theme-pick{ flex:1 1 40%; } }
+@media print{ #cloudDialog, #cloudBtn, #btnCloud{ display:none !important; } }
+
+/* ---------- Campanha na nuvem e convite (v1.17-teste) ---------- */
+#nuvemDialog .nv-h3, .nv-conv .nv-h3{ margin:6px 0 0; font-family:var(--title); color:var(--accent); font-size:16px; }
+#nuvemDialog .dlg-head h2 small{ font-size:.7em; color:var(--muted); font-family:inherit; }
+#nuvemDialog .nv-ops{ display:grid; gap:6px; }
+#nuvemDialog label.nv-op{ display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); color:var(--ink); cursor:pointer; font-size:14px; }
+#nuvemDialog label.nv-op:has(input:checked){ border-color:var(--accent); }
+#nuvemDialog label.nv-op input{ min-height:0; width:18px; height:18px; accent-color:var(--accent); }
+#nuvemDialog label.nv-op span{ display:grid; } #nuvemDialog label.nv-op small{ color:var(--muted); }
+.nv-estado{ margin-left:auto; min-height:34px; font-size:13px; white-space:nowrap; }
+.nv-code{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:4px 0 8px; }
+.nv-code > div{ display:grid; } .nv-code small{ color:var(--muted); font-size:12px; }
+.nv-code b{ font-family:var(--title); font-size:28px; letter-spacing:.18em; color:var(--accent); }
+.nv-code input{ flex:1 1 240px; min-height:var(--tap); padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; font-size:13.5px; }
+.nv-conv .cl-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.nv-on{ color:#3fae5a; font-weight:600; } .nv-off{ color:var(--muted); }
+
+/* ---------- Mesa ao vivo ---------- */
+.mv-barra{ display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; margin:0 0 12px; padding:8px 12px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:var(--radius); background:var(--surface); font-size:13.5px; }
+.mv-barra .mv-st{ flex:1 1 260px; } .mv-barra .mv-ult{ flex:1 1 220px; color:var(--muted); font-size:13px; }
+.mv-barra .mv-acoes{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.mv-barra .mv-esc{ display:flex; gap:5px; align-items:center; font-size:13px; cursor:pointer; }
+.mv-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; background:#3fae5a; box-shadow:0 0 0 3px rgba(63,174,90,.2); vertical-align:middle; margin-right:2px; }
+.mv-dot.wait{ background:#f2b233; box-shadow:0 0 0 3px rgba(242,178,51,.2); } .mv-dot.off{ background:#e53935; box-shadow:0 0 0 3px rgba(229,57,53,.2); }
+.mv-board .token.meu{ box-shadow:0 0 0 3px #4aa8ff, 0 2px 8px rgba(0,0,0,.5); cursor:grab; }
+.mv-board .token:not(.meu){ cursor:pointer; }
+.mv-pal{ position:absolute; left:50%; bottom:-36px; transform:translateX(-50%); padding:0 5px; border-radius:4px; font-size:10.5px; font-weight:700; white-space:nowrap; background:#2b2b2b; color:#fff; pointer-events:none; }
+.mv-estado .mv-pal{ position:static; transform:none; font-size:13px; padding:2px 8px; }
+.mv-pal.ok{ background:#2e7d32; } .mv-pal.mid{ background:#b7791f; } .mv-pal.low{ background:#c0392b; } .mv-pal.zero{ background:#5a1d16; }
+.mv-vez{ font-size:14px; }
+#mvRolagens .history i{ font-style:normal; color:var(--accent); }
+#ttMap .token.oculto{ opacity:.45; outline:2px dashed var(--muted); outline-offset:2px; }
+.mv-ocultar{ margin:6px 0; }
+/* Tela da TV: só o mapa */
+body[data-tv="1"] > *:not(#mesaView):not(dialog):not(#toast){ display:none !important; }
+body[data-tv="1"] #mesaView{ display:block !important; padding:8px; margin:0; max-width:none; }
+body[data-tv="1"] #mesaView .mesa-head, body[data-tv="1"] .mv-barra{ display:none !important; }
+.mv-tv-wrap .map-wrap{ max-height:none; overflow:hidden; border:0; }
+.mv-tv-wrap .map{ transform-origin:0 0; }
+.mv-tv-vez{ position:fixed; left:50%; bottom:14px; transform:translateX(-50%); padding:8px 18px; border-radius:999px; background:rgba(0,0,0,.72); color:#fff; font-size:22px; font-family:var(--title); }
+.hc-convite{ display:block; margin:16px auto 0; min-height:var(--tap); }

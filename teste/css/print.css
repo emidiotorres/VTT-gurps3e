@@ -1,0 +1,30 @@
+/* Impressão da ficha (só vale na hora de imprimir) */
+@page{ size:A4; margin:10mm; }
+:root{ padding:0; }
+body{ background:#fff !important; color:#000 !important; font-size:10pt; padding:0 !important; }
+body::before{ display:none; }
+.appbar,#homeView,#fxScene,.masthead,.toolbar,details.campaign,.ledger,main,.tabs,.toast,.views,#sessionView,#mesaView,#sheetDialog,#campaignBanner,.fab-dice,#diceDialog,#combatDialog,#castDialog{ display:none !important; }
+#printSheet{ display:block !important; font-family:var(--sans); color:#000; }
+.ps-page{ page-break-after:always; break-after:page; }
+.ps-page:last-child{ page-break-after:auto; break-after:auto; }
+.ps-head{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2pt solid #000; padding-bottom:4pt; margin-bottom:6pt; }
+.ps-head h1{ font-family:var(--serif); font-size:20pt; margin:0; }
+.ps-head .meta{ font-size:9pt; text-align:right; }
+.ps-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8pt 14pt; }
+.ps-box{ border:1pt solid #000; padding:4pt 6pt; page-break-inside:avoid; break-inside:avoid; margin-bottom:6pt; }
+.ps-box h2{ font-family:var(--serif); font-size:11pt; margin:0 0 3pt; border-bottom:.5pt solid #000; padding-bottom:2pt; }
+.ps-box table{ width:100%; border-collapse:collapse; font-size:9pt; page-break-inside:avoid; break-inside:avoid; }
+.ps-box th{ text-align:left; font-size:8pt; border-bottom:.75pt solid #000; padding:1.5pt 3pt; color:#000; }
+.ps-box td{ border-bottom:.25pt solid #888; padding:1.5pt 3pt; }
+.ps-box td.num, .ps-box th.num{ text-align:right; }
+.ps-attrs{ display:grid; grid-template-columns:repeat(4,1fr); gap:4pt; }
+.ps-attrs div{ border:1pt solid #000; text-align:center; padding:3pt; }
+.ps-attrs b{ font-family:var(--serif); font-size:18pt; display:block; }
+.ps-attrs span{ font-size:8pt; }
+.ps-defs{ display:grid; grid-template-columns:repeat(4,1fr); gap:4pt; }
+.ps-defs div{ border:1pt solid #000; text-align:center; padding:3pt; }
+.ps-defs b{ font-size:15pt; font-family:var(--serif); display:block; }
+.ps-defs span{ font-size:8pt; }
+.ps-cur td{ font-weight:700; background:#e8e8e8 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.ps-total{ font-size:10pt; display:flex; justify-content:space-between; border-top:1pt solid #000; padding-top:3pt; margin-top:3pt; }
+.ps-notes{ min-height:30pt; font-size:9pt; white-space:pre-wrap; }
