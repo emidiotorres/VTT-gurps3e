@@ -43,7 +43,9 @@ VTT-gurps3e/
 │   ├── controle.js     tela da Campanha: guias e controle de sessões
 │   ├── cloud.js        nuvem (Supabase): conta e fichas
 │   ├── convite.js      campanha na nuvem (Mestre) e convite por link (Jogador)
-│   └── mesa-viva.js    mesa ao vivo (Realtime) e tela da TV
+│   ├── mesa-viva.js    mesa ao vivo (Realtime) e tela da TV
+│   ├── mesa-centro.js  Mesa com o Tabuleiro no centro e o painel do papel ao lado
+│   └── painel.js       painel do Início (personagens, campanhas, continuar a sessão)
 ├── data/
 │   ├── advantages.json     vantagens
 │   ├── disadvantages.json  desvantagens
@@ -91,6 +93,11 @@ Sem login, o app funciona como antes, salvando só no navegador.
    Essas duas são públicas. Nunca coloque a chave secret / service_role no site.
 
 Enquanto `CLOUD_CFG` estiver vazio, os botões de nuvem não aparecem.
+
+## Mesa no Tabuleiro e painel inicial (em teste, 1.18-teste)
+
+- **Mesa**: abre direto no Tabuleiro. Ao lado (no celular, embaixo do mapa) fica um painel pelo papel: o Jogador vê a ficha resumida (PV, PF, condições, defesas, ataques e atributos, com rolagem); o Mestre vê os NPCs e os mapas da campanha, para pôr na mesa sem sair do tabuleiro. As outras guias viram "Ficha completa" e "Painel do Mestre".
+- **Início**: abaixo dos cartões de papel, o Jogador vê os personagens (o aberto e os da nuvem) e a campanha; o Mestre vê as campanhas (a aberta e as da nuvem) e "Continuar a última sessão", que reabre a Mesa no mesmo mapa e na mesma vez.
 
 ## Campanhas na nuvem, convite e mesa ao vivo (em teste, 1.17-teste)
 

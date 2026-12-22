@@ -59,3 +59,27 @@ body[data-tv="1"] #mesaView .mesa-head, body[data-tv="1"] .mv-barra{ display:non
 .mv-tv-wrap .map{ transform-origin:0 0; }
 .mv-tv-vez{ position:fixed; left:50%; bottom:14px; transform:translateX(-50%); padding:8px 18px; border-radius:999px; background:rgba(0,0,0,.72); color:#fff; font-size:22px; font-family:var(--title); }
 .hc-convite{ display:block; margin:16px auto 0; min-height:var(--tap); }
+
+/* ---------- Mesa com o Tabuleiro no centro (v1.18-teste) ---------- */
+.mc-col .mc-painel h4{ margin:10px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.mc-col .mc-painel .tracker{ margin-bottom:8px; }
+.mc-col .mc-painel .m-attrs{ grid-template-columns:repeat(4,1fr); }
+.mc-col .mc-painel .atk td{ padding:4px 2px; }
+.mc-lista{ list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.mc-lista li{ display:flex; gap:8px; align-items:center; justify-content:space-between; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); font-size:13.5px; }
+.mc-lista li.on{ border-color:var(--accent); } .mc-lista small{ color:var(--muted); }
+.mc-lista .btn.sm{ min-height:28px; padding:2px 10px; font-size:12.5px; }
+@media (max-width:900px){ .mesa.tt .dice-col.mc-col{ order:2; } }
+
+/* ---------- Painel inicial (v1.18-teste) ---------- */
+.painel-ini{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; width:min(980px,100%); margin:22px auto 0; text-align:left; position:relative; z-index:2; }
+.painel-ini[hidden]{ display:none; }
+.painel-ini .pi-col{ padding:14px 16px; border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:var(--radius); background:color-mix(in srgb, var(--surface) 92%, transparent); }
+.painel-ini h2{ margin:0 0 10px; font-family:var(--title); color:var(--accent); font-size:17px; }
+.pi-lista{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.pi-lista li{ display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); }
+.pi-lista li.on{ border-color:var(--accent); }
+.pi-lista li > span{ flex:1; min-width:0; display:grid; } .pi-lista small{ color:var(--muted); font-size:12.5px; }
+.pi-lista .btn{ min-height:34px; font-size:13px; padding:3px 12px; white-space:nowrap; }
+.pi-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.pi-cont{ display:grid; gap:10px; } .pi-cont > div{ display:grid; gap:2px; } .pi-cont small{ color:var(--muted); } .pi-cont span{ color:var(--muted); font-size:13.5px; }
