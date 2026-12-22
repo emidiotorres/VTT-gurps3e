@@ -314,6 +314,7 @@ const Nuvem = (function(){
   return {
     get campanhaMestre(){ return ligadaAqui() ? cn.id : null; },
     get campanhaJogador(){ return cj && user() && cj.user === user().id ? cj : null; },
-    pintarMembros, atualizarRegras,
+    pintarMembros, atualizarRegras, abrirCampanha,
+    async listarCampanhas(){ if (!user()) return []; const c = await sb(), { data } = await c.from('campanhas').select('id,nome,atualizado_em').order('atualizado_em', { ascending:false }); return data || []; },
   };
 })();
