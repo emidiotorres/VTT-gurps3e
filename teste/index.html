@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script>/* Versão de teste: guarda tudo com nomes próprios, sem misturar com o site */
+(function(){ var P = 'teste:', S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
+  S.getItem = function(n){ return g.call(this, P + n); };
+  S.setItem = function(n, v){ return s.call(this, P + n, v); };
+  S.removeItem = function(n){ return r.call(this, P + n); };
+})();</script>
+<style>.selo-teste{ position:fixed; left:8px; bottom:8px; z-index:9999; padding:3px 9px; border-radius:999px; background:#b7791f; color:#fff; font:700 11px/1.6 system-ui,sans-serif; letter-spacing:.04em; pointer-events:none; opacity:.92; }
+body[data-tv="1"] .selo-teste{ display:none; }</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VTT GURPS 3e</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,700;1,400&family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/character.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/combat.css">
+<link rel="stylesheet" href="css/effects.css">
+<link rel="stylesheet" href="css/print.css" media="print">
+<link rel="stylesheet" href="css/cloud.css">
+<script src="js/app.js"></script>
+</head>
+<body data-view="inicio">
+<div class="selo-teste" aria-hidden="true">VERSÃO DE TESTE</div>
+<header class="appbar"><div class="appbar-inner">
+  <div class="brand" title="Início"><span class="brand-logo" role="img" aria-label="VTT GURPS 3ª edição"><span class="bl-front"></span><span class="bl-shine"></span></span><h1 class="visually-hidden">VTT GURPS 3ª edição</h1></div>
+  <nav class="views" aria-label="Seções">
+    <button type="button" data-view-btn="inicio" aria-selected="true">🏠 Início</button>
+    <button type="button" data-view-btn="ficha" aria-selected="false">📜 Ficha</button>
+    <button type="button" data-view-btn="mesa" aria-selected="false">🎲 Mesa<span class="lg"> de Jogo</span></button>
+    <button type="button" data-view-btn="sessao" aria-selected="false">⚜ Campanha</button>
+  </nav>
+  <button type="button" class="papel-chip" id="papelChip" hidden title="Trocar de papel no Início"></button>
+  <label class="theme-pick">Tema <select id="themeSel" aria-label="Tema visual"><option value="grimorio">Grimório sombrio</option><option value="pergaminho">Pergaminho refinado</option><option value="neon">Neon (cyberpunk)</option><option value="pedra">Pedra e aço</option></select></label>
+  <label class="theme-pick">Efeitos <select id="fxSel" aria-label="Efeitos visuais e animações"><option value="full">3D completo</option><option value="soft">Só transições</option><option value="off">Desligados</option></select></label>
+</div></header>
+
+<section id="homeView" aria-label="Início">
+  <div class="home-scene">
+    <div class="home-dice" id="homeDice" aria-hidden="true"></div>
+    <div class="home-hero">
+      <!-- LOGO "VTT GURPS 3ª" (v1.14, antes v1.9): a imagem fica em --logo (máscara); a cor vem do tema e a profundidade das camadas -->
+      <div class="home-logo has-logo" id="homeLogo" role="img" aria-label="VTT GURPS 3ª edição">
+        <div class="logo3d"><span class="l3 l-depth" style="--i:8"></span><span class="l3 l-depth" style="--i:7"></span><span class="l3 l-depth" style="--i:6"></span><span class="l3 l-depth" style="--i:5"></span><span class="l3 l-depth" style="--i:4"></span><span class="l3 l-depth" style="--i:3"></span><span class="l3 l-depth" style="--i:2"></span><span class="l3 l-depth" style="--i:1"></span><span class="l3 l-front"></span><span class="l3 l-shine"></span></div>
+      </div>
+      <p class="logo-note">Espaço reservado para a logo</p>
+      <h1 class="home-title visually-hidden">VTT GURPS 3E</h1>
+      <p class="home-sub">3ª edição · personagens, mesa de jogo e campanha</p>
+    </div>
+    <p class="home-ask">Como você vai jogar hoje?</p>
+    <div class="home-cards papel-cards">
+      <button type="button" class="home-card" data-papel-card="jogador"><span class="hc-gem"><i>✦</i></span><b>Sou Jogador</b><span class="hc-desc">Monte a sua ficha e jogue na mesa: PV, PF, testes e dados. Não precisa de regras do Mestre para começar.<span class="hc-cont" id="homeChar"></span></span><span class="hc-go">Abrir a ficha →</span></button>
+      <button type="button" class="home-card" data-papel-card="mestre"><span class="hc-gem"><i>⚜</i></span><b>Sou Mestre</b><span class="hc-desc">Prepare a campanha (regras, livros e arsenal) e conduza a mesa com bestiário, ordem de ação e tabuleiro.</span><span class="hc-go">Abrir a campanha →</span></button>
+    </div>
+    <div class="home-quick"><button type="button" class="btn" data-home="import">📥 Importar ficha (.json)</button></div>
+  </div>
+</section>
+
+<div class="npc-bar" id="npcBar" hidden></div>
+<div class="masthead">
+  <div class="portrait empty" id="portrait" aria-label="Foto do personagem"></div>
+  <input type="file" id="photoInput" accept="image/*" class="visually-hidden" tabindex="-1">
+  <div class="id-wrap">
+<div class="identity">
+      <div class="f-nome"><label for="nome">Nome do personagem</label><input id="nome" data-meta="nome" autocomplete="off"></div>
+      <div><label for="jogador">Jogador</label><input id="jogador" data-meta="jogador" autocomplete="off"></div>
+      <div id="racaField"><label for="raca">Raça</label><input id="raca" data-meta="raca" autocomplete="off"></div>
+      <div><label for="idade">Idade</label><input id="idade" data-meta="idade" inputmode="numeric" autocomplete="off"></div>
+    </div>
+  
+<div class="toolbar">
+    <div class="actions">
+      <button class="btn primary" id="btnSave" type="button">💾 Salvar Local</button>
+      <button class="btn" id="btnExport" type="button">📤 Exportar JSON</button>
+      <button class="btn" id="btnImport" type="button">📥 Importar JSON</button>
+      <button class="btn" id="btnPrint" type="button">🖨️ Imprimir Ficha</button>
+      <button class="btn ghost" id="btnNew" type="button">Novo personagem</button>
+      <input type="file" id="fileImport" accept="application/json,.json" class="visually-hidden" tabindex="-1">
+    </div>
+    <div class="plugins" id="plugins" aria-label="Suplementos"></div>
+  </div>
+  
+  </div>
+</div>
+
+<details class="campaign" id="campaignBox">
+  <summary>Configurações de jogo</summary>
+  <div class="campaign-grid">
+    <div class="field"><label for="cPoints">Pontos da campanha</label><input id="cPoints" type="number" data-camp="points" step="5"></div>
+    <div class="field"><label for="cDis">Teto de desvantagens</label><input id="cDis" type="number" data-camp="disLimit" step="5"></div>
+    <div class="field"><label for="cQuirk">Máximo de peculiaridades</label><input id="cQuirk" type="number" data-camp="quirkLimit" min="0" max="10"></div>
+    <div class="field"><label for="cCap">NH máximo (0 = sem limite)</label><input id="cCap" type="number" data-camp="nhCap" min="0"></div>
+    <div class="field"><label for="cWealth">Recursos iniciais médios ($)</label><input id="cWealth" type="number" data-camp="wealth" step="50"></div>
+  </div>
+  <div id="optRules"></div>
+</details>
+
+<div class="ledger" role="status" aria-live="polite">
+  <div class="ledger-inner">
+    <div class="ledger-total"><span class="big" id="lgSpent">0</span><span class="of">de <span id="lgTotal">100</span> pontos gastos</span></div>
+    <div class="ledger-parts">
+      <span>Atributos <b id="lgAttrs">0</b></span>
+      <span>Vantagens <b id="lgAdv">0</b></span>
+      <span id="lgDisWrap">Desvantagens <b id="lgDis">0</b></span>
+      <span id="lgQuirkWrap">Peculiaridades <b id="lgQuirk">0</b></span>
+      <span>Perícias <b id="lgSkills">0</b></span>
+      <span id="lgSpellsWrap">Magias <b id="lgSpells">0</b></span>
+      <span id="lgPowWrap" hidden>Poderes <b id="lgPow">0</b></span>
+      <span id="lgCybWrap" hidden>Cyberware <b id="lgCyb">0</b></span>
+      <span id="lgRaceWrap" style="color:var(--race)">Raça <b id="lgRace">0</b></span>
+    </div>
+    <div class="ledger-left" id="lgLeftWrap"><span>Saldo</span><span class="big" id="lgLeft">100</span></div>
+  </div>
+</div>
+
+<div id="campaignBanner" hidden></div>
+<main>
+  <!-- Coluna A: atributos e defesas -->
+  <div class="col col-a active" id="tab-a" role="tabpanel" aria-labelledby="t-a">
+    <section class="block" aria-labelledby="h-race" id="raceBlock" hidden>
+      <header><h2 id="h-race">Raça</h2><span class="sum"><span id="sumRace">0</span> pts</span></header>
+      <div id="raceBody"></div>
+    </section>
+    <section class="block" aria-labelledby="h-attrs">
+      <header><h2 id="h-attrs">Atributos</h2><span class="sum"><span id="sumAttrs">0</span> pts</span></header>
+      <div class="attrs" id="attrs"></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-sec">
+      <header><h2 id="h-sec">Características secundárias</h2></header>
+      <div class="stats">
+        <div class="stat"><span>Pontos de Vida</span><b id="oPV"></b></div>
+        <div class="stat"><span>Fadiga</span><b id="oPF"></b></div>
+        <div class="stat"><span>Velocidade Básica</span><b id="oSpeed"></b></div>
+        <div class="stat"><span>Deslocamento</span><b id="oMove"></b></div>
+        <div class="stat"><span>Vontade</span><b id="oWill"></b></div>
+        <div class="stat"><span>Visão</span><b id="oVis"></b></div>
+        <div class="stat"><span>Audição</span><b id="oAud"></b></div>
+        <div class="stat"><span>Olfato/Paladar</span><b id="oOlf"></b></div>
+      </div>
+      <div class="dmg">
+        <div><span>Dano básico GDP</span><b id="oGDP"></b></div>
+        <div><span>Dano básico BAL</span><b id="oBAL"></b></div>
+      </div>
+      <p class="hint" id="moveHint"></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-def">
+      <header><h2 id="h-def">Defesas ativas</h2><span class="sum">DP total <b id="oDP">0</b></span></header>
+      <div class="defenses">
+        <div class="def"><span>Esquiva</span><b id="oDodge"></b><small id="oDodgeN"></small></div>
+        <div class="def"><span>Aparar</span><b id="oParry"></b><small id="oParryN"></small></div>
+        <div class="def"><span>Bloqueio</span><b id="oBlock"></b><small id="oBlockN"></small></div>
+      </div>
+      <p class="hint">A DP vem da armadura do tronco somada à do escudo. Reflexos em Combate soma +1 às três defesas.</p>
+    </section>
+
+    <section class="block" aria-labelledby="h-enc">
+      <header><h2 id="h-enc">Carga</h2><span class="sum"><b id="oWeight">0</b> kg</span></header>
+      <div class="scroll"><table><thead><tr><th>Nível</th><th class="num">Até (kg)</th><th class="num">Deslocamento</th><th class="num">Esquiva</th></tr></thead><tbody id="encBody"></tbody></table></div>
+      <p class="warnline" id="encWarn" hidden></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-desc">
+      <header><h2 id="h-desc">Descrição</h2></header>
+      <div class="campaign-grid" style="grid-template-columns:1fr 1fr; padding:0">
+        <div class="field"><label for="altura">Altura</label><input id="altura" data-meta="altura"></div>
+        <div class="field"><label for="peso">Peso</label><input id="peso" data-meta="peso"></div>
+      </div>
+      <div class="field" style="margin-top:8px"><label for="aparencia">Aparência</label><input id="aparencia" data-meta="aparencia"></div>
+      <div class="field" style="margin-top:8px"><label for="historia">Histórico e anotações</label><textarea id="historia" data-meta="historia" rows="4"></textarea></div>
+    </section>
+  </div>
+
+  <!-- Coluna B: vantagens, desvantagens, peculiaridades, perícias -->
+  <div class="col col-b" id="tab-b" role="tabpanel" aria-labelledby="t-b">
+    <section class="block" aria-labelledby="h-adv">
+      <header><h2 id="h-adv">Vantagens</h2><span class="sum"><span id="sumAdv">0</span> pts</span></header>
+      <div class="search" data-search="adv">
+        <label class="visually-hidden" for="sAdv">Buscar vantagem</label>
+        <input id="sAdv" type="search" placeholder="Buscar vantagem para adicionar" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rAdv">
+        <ul class="results" id="rAdv" role="listbox" hidden></ul>
+      </div>
+      <div class="rows" id="advList"></div>
+      <p class="warnline" id="yrthWarn" hidden></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-dis">
+      <header><h2 id="h-dis">Desvantagens</h2><span class="sum"><span id="sumDis">0</span> pts, teto <span id="disCap"></span></span></header>
+      <div class="search" data-search="dis">
+        <label class="visually-hidden" for="sDis">Buscar desvantagem</label>
+        <input id="sDis" type="search" placeholder="Buscar desvantagem para adicionar" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rDis">
+        <ul class="results" id="rDis" role="listbox" hidden></ul>
+      </div>
+      <div class="rows" id="disList"></div>
+      <p class="warnline" id="disWarn" hidden></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-quirk">
+      <header><h2 id="h-quirk">Peculiaridades</h2><span class="sum">−1 pt cada, até <span id="quirkCap">5</span></span></header>
+      <div id="quirkList"></div>
+      <button class="btn ghost" type="button" id="addQuirk" style="margin-top:6px">Adicionar peculiaridade</button>
+      <p class="warnline" id="quirkWarn" hidden></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-skills">
+      <header><h2 id="h-skills">Perícias</h2><span class="sum"><span id="sumSkills">0</span> pts</span></header>
+      <div class="search" data-search="skill">
+        <label class="visually-hidden" for="sSkill">Buscar perícia</label>
+        <input id="sSkill" type="search" placeholder="Buscar perícia para adicionar" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rSkill">
+        <ul class="results" id="rSkill" role="listbox" hidden></ul>
+      </div>
+      <div class="rows" id="skillList"></div>
+      <p class="hint">Use − e + para gastar pontos. O NH segue a tabela da pág. 44 conforme o tipo e a dificuldade.</p>
+    </section>
+
+    <section class="block" aria-labelledby="h-man" id="manBlock" hidden>
+      <header><h2 id="h-man">Manobras</h2><span class="sum">Artes Marciais, pág. 42</span></header>
+      <div class="rows" id="manList"></div>
+      <button class="btn ghost" type="button" data-act="man-add" style="margin-top:6px">Adicionar manobra</button>
+      <p class="hint">Custo acima do pré-definido: Média ½, 1, 2, 4; Difícil 1, 2, 4, 6; depois +2 por nível. Os pontos entram no total de perícias.</p>
+    </section>
+
+    <section class="block" aria-labelledby="h-pow" id="powBlock" hidden>
+      <header><h2 id="h-pow">Poderes</h2><span class="sum"><span id="sumPowers">0</span> pts</span></header>
+      <div class="pow-add"><label class="visually-hidden" for="powSel">Poder</label><select id="powSel"></select>
+        <button class="btn ghost" type="button" data-act="pw-add">Adicionar poder</button></div>
+      <div class="rows" id="powList"></div>
+      <datalist id="psiModList"></datalist><datalist id="supModList"></datalist>
+      <p class="hint" id="powHint">Custo = Potência × custo por nível, com ampliações e limitações somadas (desconto máximo −75%, arredonde para cima).</p>
+    </section>
+
+    <section class="block" aria-labelledby="h-cyb" id="cybBlock" hidden>
+      <header><h2 id="h-cyb">Cyberware</h2><span class="sum"><span id="sumCyb">0</span> pts · <span id="sumCybMoney">$0</span></span></header>
+      <div class="pow-add"><label class="visually-hidden" for="cybSel">Implante</label><select id="cybSel"></select>
+        <button class="btn ghost" type="button" data-act="cy-add">Adicionar implante</button></div>
+      <div class="rows" id="cybList"></div>
+      <p class="hint" id="cybHint">A instalação não está incluída nestes preços: $20.000 por parte ($30.000 olhos); recuperação de duas semanas a um mês. Cyberpunk, págs. 30–31.</p>
+    </section>
+
+    <section class="block" aria-labelledby="h-spells" id="spellBlock" hidden>
+      <header><h2 id="h-spells">Grimório</h2><span class="sum"><span id="sumSpells">0</span> pts</span></header>
+      <div class="am-box" id="amBox"></div>
+      <div class="search" data-search="spell">
+        <label class="visually-hidden" for="sSpell">Buscar mágica</label>
+        <input id="sSpell" type="search" placeholder="Buscar mágica por nome ou escola" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rSpell">
+        <ul class="results" id="rSpell" role="listbox" hidden></ul>
+      </div>
+      <div class="rows" id="spellList"></div>
+      <p class="hint">Mágicas são Mentais/Difíceis (Muito Difíceis quando marcadas com *). Só entram na ficha com os pré-requisitos cumpridos; o “ou” do livro é respeitado.</p>
+    </section>
+  </div>
+
+  <!-- Coluna C: equipamento e combate -->
+  <div class="col col-c" id="tab-c" role="tabpanel" aria-labelledby="t-c">
+    <section class="block" aria-labelledby="h-armor">
+      <header><h2 id="h-armor">Armadura</h2><span class="sum">RD inclui Rijeza</span></header>
+      <div class="armor-grid" id="armorGrid"></div>
+      <h3>Escudo</h3>
+      <div class="armor-grid" id="shieldGrid"></div>
+      <p class="warnline" id="ironWarn" hidden></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-weap">
+      <header><h2 id="h-weap">Armas</h2></header>
+      <div class="search" data-search="weapon">
+        <label class="visually-hidden" for="sWeap">Buscar arma</label>
+        <input id="sWeap" type="search" placeholder="Buscar arma de mão ou de longo alcance" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rWeap">
+        <ul class="results" id="rWeap" role="listbox" hidden></ul>
+      </div>
+      <div class="cb-warn" id="techWarn" hidden></div>
+      <div id="weaponList"></div>
+      <p class="hint">Os preços da tabela são de armas de qualidade <b>boa</b>. Mude a qualidade de cada arma para aplicar o custo, o dano e o alcance do Módulo Básico, pág. 74.</p>
+      <h3>Combate desarmado</h3>
+      <div class="scroll"><table><thead><tr><th>Ataque</th><th class="num">NH</th><th>Dano</th></tr></thead><tbody id="unarmedBody"></tbody></table></div>
+    </section>
+
+    <section class="block items" aria-labelledby="h-items">
+      <header><h2 id="h-items">Equipamentos</h2></header>
+      <div class="item hd" aria-hidden="true"><span title="Carregando">✓</span><span>Item</span><span>Qtd</span><span>kg</span><span>$</span><span></span></div>
+      <div id="itemList"></div>
+      <button class="btn ghost" type="button" id="addItem" style="margin-top:6px">Adicionar item</button>
+      <p class="hint">Desmarque o item que fica guardado: ele sai da carga, mas continua no custo.</p>
+      <div class="money">
+        <span>Recursos iniciais <b id="oMoney">$0</b></span>
+        <span>Gasto <b id="oCost">$0</b></span>
+        <span>Sobra <b id="oMoneyLeft">$0</b></span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Seções da ficha">
+  <button role="tab" id="t-a" aria-controls="tab-a" aria-selected="true" data-tab="a">Atributos</button>
+  <button role="tab" id="t-b" aria-controls="tab-b" aria-selected="false" data-tab="b">Vantagens e perícias</button>
+  <button role="tab" id="t-c" aria-controls="tab-c" aria-selected="false" data-tab="c">Equipamento e combate</button>
+</nav>
+
+<section id="sessionView" aria-label="Acompanhamento de Sessão"></section>
+<section id="mesaView" aria-label="Mesa de Jogo"></section>
+<button type="button" class="fab-dice" id="fabDice" aria-label="Abrir os dados" title="Rolar dados">🎲</button>
+<dialog id="diceDialog" aria-label="Dados"><div class="dlg-x"><h2>Dados</h2><button type="button" class="x" id="diceClose" aria-label="Fechar">×</button></div><div id="diceHolder"><div id="diceTray"></div></div></dialog>
+<dialog id="castDialog" aria-label="Lançar mágica"><div class="dlg-x"><h2>✦ Lançar mágica</h2><button type="button" class="x" data-castact="close" aria-label="Fechar">×</button></div><div id="castBody"></div><div id="castTray"></div></dialog>
+<dialog id="sheetDialog" aria-label="Consulta rápida da ficha"></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printSheet"></div>
+<!-- ==========================================================================
+     NUVEM (v1.15): login por e-mail e fichas salvas no Supabase. É opcional:
+     sem login (ou sem internet) o app continua salvando só no navegador.
+     ========================================================================== -->
+<dialog id="cloudDialog" aria-label="Fichas na nuvem"></dialog>
+<dialog id="nuvemDialog" aria-label="Campanha na nuvem"></dialog>
+</body>
+</html>
