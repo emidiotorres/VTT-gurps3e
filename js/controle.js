@@ -80,7 +80,7 @@
           <label>Pontos<input type="number" class="ctl-n" data-ctlrec="${esc(n)}" data-f="pts" value="${esc(r.pts ?? '')}" min="0"></label>
           <label class="ctl-itens">Itens<input data-ctlrec="${esc(n)}" data-f="itens" value="${esc(r.itens || '')}" placeholder="Ex.: Escudo do templário (DP 3)"></label></div>`; }).join('')}</div>` : '<p class="hint">Marque os presentes no Resumo.</p>'}
         <h4>Tesouro do grupo (ainda sem dono)</h4><textarea data-ctlf="tesouro" rows="3" placeholder="Ex.: 84 moedas de prata, chave de bronze">${esc(s.tesouro)}</textarea>
-        <p class="hint">Por enquanto, cada jogador soma na própria ficha o que ganhou. Com a campanha na nuvem, isso poderá ir sozinho.</p>`;
+        <p class="hint">Quando a sessão for encerrada, os pontos e os itens aparecem na ficha de cada jogador, com a marca "Sessão ${s.n}", para ele aceitar. Vão pela campanha na nuvem ou no arquivo da campanha.</p>`;
     }
     if (k === 'notas') return `<p class="hint">🔒 Só você vê. Não vai para os jogadores.</p><textarea data-ctlf="notas" rows="8" placeholder="Segredos, pistas, o que vai acontecer…">${esc(s.notas)}</textarea>`;
     return `${s.preparar.length ? `<ul class="ctl-prep">${s.preparar.map(p => `<li><label class="ctl-ck"><input type="checkbox" data-ctlprep="${p.id}" ${p.done ? 'checked' : ''}> <span>${esc(p.text)}</span></label><button type="button" class="x" data-ctl="prepdel" data-pid="${p.id}" aria-label="Apagar">×</button></li>`).join('')}</ul>` : ''}

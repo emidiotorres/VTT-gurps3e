@@ -44,7 +44,9 @@ VTT-gurps3e/
 │   ├── cloud.js        nuvem (Supabase): conta e fichas
 │   ├── convite.js      campanha na nuvem (Mestre) e convite por link (Jogador)
 │   ├── mesa-viva.js    mesa ao vivo (Realtime) e tela da TV
-│   ├── mesa-centro.js  Mesa com o Tabuleiro no centro e o painel do papel ao lado
+│   ├── efeitos-mapa.js áreas de mágica, névoa e ícones de condição no tabuleiro
+│   ├── recompensas.js  recompensas das sessões chegando à ficha do jogador
+│   ├── mesa-centro.js  Mesa com o Tabuleiro no centro (palco com gaveta de guias)
 │   └── painel.js       painel do Início (personagens, campanhas, continuar a sessão)
 ├── data/
 │   ├── advantages.json     vantagens
@@ -93,6 +95,14 @@ Sem login, o app funciona como antes, salvando só no navegador.
    Essas duas são públicas. Nunca coloque a chave secret / service_role no site.
 
 Enquanto `CLOUD_CFG` estiver vazio, os botões de nuvem não aparecem.
+
+## Palco da Mesa, efeitos, névoa e recompensas (em teste, 1.19-teste)
+
+- **Palco**: o Tabuleiro ocupa a tela como um tampo de mesa. As ferramentas flutuam no alto do mapa e a ordem de ação vira uma fila de retratos embaixo. À direita (no celular, embaixo) fica uma gaveta com guias (Personagem, Seleção, Campanha, Rolagens) e os dados sempre à mão.
+- **Áreas de mágica**: ferramenta ✨ Área, em círculo (raio em hexes) ou linha, com cor e nome. Jogadores na mesa ao vivo também desenham as deles (até 6); o Mestre vê e pode apagar.
+- **Névoa**: ferramenta 🌫 Névoa. Ligada, os jogadores só veem os hexes revelados; o Mestre pinta com pincel de 1, 7 ou 19 hexes, ou revela e cobre tudo. Inimigos na névoa não são enviados aos jogadores.
+- **Ícones de condição** nos tokens (Atordoado, Caído, Sangrando…), também nos inimigos que os jogadores veem.
+- **Recompensas**: ao encerrar a sessão, os pontos e itens de Recompensas vão aos jogadores com as regras (nuvem ou arquivo da campanha). O jogador aceita na ficha, no Início ou na Mesa: os pontos entram na Evolução e no total, os itens no equipamento. Mudar as regras da campanha não apaga mais os pontos ganhos.
 
 ## Mesa no Tabuleiro e painel inicial (em teste, 1.18-teste)
 

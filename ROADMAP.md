@@ -13,6 +13,7 @@ está no documento "Fluxo Jogador, Mestre e Mesa" do projeto. As etapas, em resu
 - [ ] Etapa 2: escolha "Sou Jogador" / "Sou Mestre" no Início e barra do topo pelo papel (em teste). A Mesa abre no Tabuleiro, com o painel do papel ao lado (em teste, 1.18-teste).
 - [ ] Etapa 3: a Campanha guarda NPCs e mapas (em teste: NPC criado na Ficha; mapa com imagem e grade, aberto no Tabuleiro).
 - [ ] Etapa 4: mesa na nuvem e convite por link; tabuleiro ao vivo em todas as telas (em teste, 1.17-teste: campanha na nuvem, convite, mesa ao vivo e tela da TV; falta testar com o Supabase de verdade).
+- [ ] Recompensas na ficha, áreas de mágica, névoa e o palco da Mesa (em teste, 1.19-teste).
 - [ ] Etapa 5: painel inicial (em teste, 1.18-teste: personagens, campanhas e "Continuar a última sessão") e ficha em abas, conforme o teste mostrar. (Controle de sessões: em teste na tela da Campanha.)
 
 Os itens abaixo esperam o teste.
