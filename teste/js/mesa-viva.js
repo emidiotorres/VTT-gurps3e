@@ -58,8 +58,10 @@ const MesaViva = (function(){
         .on('broadcast', { event: 'fundo' }, () => { if (a.como !== 'mestre') buscarFundo(); })
         .on('broadcast', { event: 'pedido' }, ({ payload }) => { if (a.como === 'mestre') aplicarPedido(payload); })
         .on('broadcast', { event: 'oi' }, () => { if (a.como === 'mestre') enviarEstado(true); })
+        .on('broadcast', { event: 'ficha' }, () => { if (a.como === 'mestre') Nuvem.carregarMembros(); })        // um jogador enviou a ficha
+        .on('broadcast', { event: 'resposta' }, () => { if (a.como === 'jogador') Nuvem.atualizarRegras(); }) // o Mestre aprovou ou devolveu
         .on('broadcast', { event: 'rolagem' }, ({ payload }) => novaRolagem(payload, false))
-        .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (Nuvem.pintarMembros) Nuvem.pintarMembros(); })
+        .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (a.como === 'mestre') Nuvem.presenca(online()); })
         .subscribe(async status => {
           if (canal !== ch) return;
           if (status === 'SUBSCRIBED') {
@@ -235,14 +237,14 @@ const MesaViva = (function(){
       const others = s.tokens.filter(t => t.key !== selT.key).map(t => ({ t, d: TT.gap(selT, selT.hx || 1, t, t.hx || 1) })).sort((a, b) => a.d - b.d);
       return `<div class="mcard tt-sel"><h3>${esc(selT.nome)} <small>${selT.npc ? 'inimigo' : selT.dono === uidMeu ? 'seu personagem' : 'personagem'} · Desl. ${selT.desl}</small></h3>
         ${selT.npc ? `<p class="mv-estado"><b class="mv-pal ${COR_PALAVRA[selT.palavra]}">${esc(selT.palavra)}</b></p>` : `<p class="mv-estado">PV <b>${selT.pv}</b> / ${selT.pvMax}${selT.pfMax ? ` · PF <b>${selT.pf}</b> / ${selT.pfMax}` : ''}${(selT.conds || []).length ? ' · ' + esc(selT.conds.join(', ')) : ''}</p>`}
-        ${selT.dono === uidMeu ? '<p class="hint">Arraste o seu token para mover. O PV, a PF e as condições mudam na guia Jogador.</p>' : ''}
+        ${selT.dono === uidMeu ? '<p class="hint">Arraste o seu token para mover. O PV, a PF e as condições mudam na guia Personagem.</p>' : ''}
         ${others.length ? `<h4>Distâncias</h4><ul class="tt-dist">${others.map(({ t, d }) => `<li><span>${esc(t.nome)}</span><b>${d} hex</b><small>${d <= 1 ? 'corpo a corpo' : 'dist. ' + TT.fmtMod(TT.rangeMod(d))}</small></li>`).join('')}</ul>` : ''}</div>`;
     })() : '<div class="mcard tt-sel m-empty"><b>Clique num token</b>para ver o estado e as distâncias.</div>';
     return `<div class="mesa tt mv-board"><div class="tt-main">
         <div class="tt-bar">${m ? ef.sw : ''}<span class="mv-vez">${vez ? `Vez de <b>${esc(vez.nome)}</b>` : 'Fora de combate'}</span>
           <span class="tt-zoom"><button type="button" class="btn ghost" data-mv="zoom" data-v="-1" aria-label="Diminuir zoom">−</button><b>${Math.round(zoom * 100)}%</b><button type="button" class="btn ghost" data-mv="zoom" data-v="1" aria-label="Aumentar zoom">+</button></span></div>
         ${m ? ef.opts : ''}${mapa}
-        <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre levar a ficha para a mesa.'} Os inimigos mostram o estado em palavras.</p></div>
+        <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre aprovar a sua ficha.'} Os inimigos mostram o estado em palavras.</p></div>
       <div class="dice-col">${card}${ordem}<div class="mcard dice-panel"><h3>Dados <small>todos veem as suas rolagens</small></h3><div id="mesaDice"></div></div>${rolagensHtml()}</div></div>`;
   }
   // arrastar o próprio token
@@ -366,6 +368,7 @@ const MesaViva = (function(){
   }
   if (Cloud.user) setTimeout(religar, 0);
 
-  return { religar, online, palavraPV, redesenhar, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; },
+  return { religar, avisar(evento){ if (!canal || !conectado) return; canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
+      canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() }); } /* o nome do personagem pode ter mudado */, online, palavraPV, redesenhar, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; },
     pedirArea(p){ const m = meu(); if (m) pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();

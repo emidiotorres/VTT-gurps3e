@@ -1,11 +1,12 @@
 "use strict";
 /* Campanha na nuvem (Mestre) e convite por link (Jogador). Precisa do supabase/campanhas.sql rodado no Supabase.
    Mestre: guarda a campanha inteira na conta dele e envia as mudanças sozinho. Gera o código do convite.
-   Jogador: abre o link ?convite=CODIGO, entra com a conta e escolhe UMA ficha da nuvem. Recebe as regras da campanha sozinho. */
+   Jogador: abre o link ?convite=CODIGO, entra com a conta e já está na mesa, com UM personagem: cria a ficha ali mesmo ou usa uma pronta.
+   O envio da ficha ao Mestre e a aprovação ficam em entrada.js. As regras da campanha chegam sozinhas. */
 const Nuvem = (function(){
   if (typeof Cloud === 'undefined' || !Cloud) return null;
   const CN_KEY = 'gurps3e.campanha.nuvem';   // Mestre: { id, at, user, dirty, codigo, aberto }
-  const CJ_KEY = 'gurps3e.campanha.jogador'; // Jogador: { id, nome, mestre, ficha, hash, user }
+  const CJ_KEY = 'gurps3e.campanha.jogador'; // Jogador: { id, nome, mestre, ficha, hash, user, resp }
   const SITE = 'https://emidiotorres.github.io/VTT-gurps3e/';
   const ler = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
   const gravar = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} };
@@ -15,19 +16,24 @@ const Nuvem = (function(){
   let cn = ler(CN_KEY), cj = ler(CJ_KEY);
   let ocupado = false, timer = null, enviado = null, membros = null, membrosDe = null;
   const user = () => Cloud.user;
+  const EN = () => (typeof Entrada !== 'undefined' && Entrada) || null; // vem depois (entrada.js)
   const MV = () => (typeof MesaViva !== 'undefined' && MesaViva) || null; // MesaViva vem depois (mesa-viva.js)
   const sb = () => Cloud.client();
   const dlg = $('nuvemDialog');
   const abrirDlg = (titulo, corpo) => {
+    dlg.dataset.tela = '';
     dlg.innerHTML = `<div class="dlg-head"><h2>${titulo}</h2><button type="button" class="x" data-nv="fechar" aria-label="Fechar">×</button></div><div class="cl-body">${corpo}</div>`;
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
   };
   const fecharDlg = () => { if (dlg.open) dlg.close(); };
+  dlg.addEventListener('close', () => { dlg.dataset.tela = ''; });
   const precisaEntrar = texto => { toast(texto); Cloud.open(); };
 
   /* ================= Mestre: campanha na nuvem ================= */
   const dadosJson = () => JSON.stringify(masterProfile());
-  function regras(){ const r = profileForPlayers(masterProfile()); const s = JSON.stringify(r); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; r._hash = String(h); return r; }
+  function regras(){ const r = profileForPlayers(masterProfile()); const s = JSON.stringify(r); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; r._hash = String(h);
+    r._fichas = masterProfile().fichas || {}; // respostas do Mestre às fichas enviadas; fora do _hash, porque não são regras
+    return r; }
   const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O e 1/I, que se confundem
   const novoCodigo = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); return [...a].map(x => LETRAS[x % LETRAS.length]).join(''); };
   const linkConvite = c => (location.protocol === 'file:' ? SITE : location.origin + location.pathname) + '?convite=' + c;
@@ -36,7 +42,8 @@ const Nuvem = (function(){
   async function salvarCampanha(){
     if (!user()) { precisaEntrar('Entre na sua conta para guardar a campanha na nuvem.'); return; }
     if (ligadaAqui()) { await enviar(true); return; }
-    const P = masterProfile(); if (!P.name.trim()) { toast('Dê um nome à campanha (em Configurações) antes de salvar na nuvem.'); return; }
+    const P = masterProfile(), campo = dlg.open && dlg.querySelector('[data-nvnome]'); if (campo && campo.value.trim()) P.name = campo.value.trim();
+    if (!P.name.trim()) { if (dlg.dataset.tela === 'jogadores') { toast('Dê um nome à campanha.'); if (campo) campo.focus(); } else menuJogadores(); return; }
     ocupado = true; pintar();
     const c = await sb(); let r = null;
     for (let i = 0; i < 4; i++) { // o código pode, raramente, já existir: tenta outro
@@ -110,22 +117,37 @@ const Nuvem = (function(){
     const ids = data.map(m => m.ficha_id).filter(Boolean);
     let fichas = [];
     if (ids.length) { const r = await c.from('personagens').select('id,nome,dados,atualizado_em').in('id', ids); fichas = r.data || []; }
-    membros = data.map(m => Object.assign({}, m, { ficha: fichas.find(f => f.id === m.ficha_id) || null })); membrosDe = id;
-    pintarMembros();
+    membros = data.map(m => { const f = fichas.find(x => x.id === m.ficha_id) || null; // o nome escrito na ficha vale mais que o do e-mail
+      return Object.assign({}, m, { ficha: f, nome: (f && f.dados && f.dados.meta && f.dados.meta.jogador) || m.nome }); }); membrosDe = id;
+    pintarMembros(); if (EN()) EN().chegaram();
+  }
+  // alguém entrou na mesa e ainda não está na lista: lê de novo
+  function presenca(on){
+    if (membros && membrosDe === (cn && cn.id) && [...on].every(u => u === (user() || {}).id || membros.some(m => m.user_id === u))) pintarMembros(); else carregarMembros();
   }
   function membrosHtml(erro){
     if (erro) return `<p class="cl-msg err">${esc(erro)}</p>`;
     if (!membros || membrosDe !== (cn && cn.id)) return '<p class="hint">Carregando os jogadores…</p>';
     if (!membros.length) return '<p class="hint">Ninguém entrou ainda. Mande o link para os jogadores.</p>';
-    const on = MV() ? MV().online() : new Set();
-    return `<div class="ars-lib">${membros.map(m => { const f = m.ficha, nm = f ? (f.nome || 'Personagem sem nome') : 'Ficha apagada', naMesa = sessionState.master.chars.some(x => x.membro === m.user_id);
-      return `<div class="ars-row"><span class="ars-k pc">PJ</span><div><b>${esc(nm)}</b><small>${esc(m.nome ? 'Jogador: ' + m.nome + ' · ' : '')}${on.has(m.user_id) ? '<span class="nv-on">● online agora</span>' : esc(haQuanto(m.visto_em))}${naMesa ? ' · na mesa' : ''}</small></div>
-        <span class="ars-btns">${f ? `<button type="button" class="btn" data-nv="mesa" data-u="${esc(m.user_id)}">🎲 ${naMesa ? 'Atualizar na mesa' : 'Levar à mesa'}</button><button type="button" class="btn ghost" data-nv="ver" data-u="${esc(m.user_id)}">📖 Ficha</button>` : ''}<button type="button" class="btn ghost" data-nv="tirar" data-u="${esc(m.user_id)}">Tirar da campanha</button></span></div>`; }).join('')}</div>`;
+    if (EN()) return EN().membrosHtml(membros, MV() ? MV().online() : new Set(), haQuanto);
+    return '';
   }
-  function pintarMembros(erro){ const el = $('nvMembros'); if (el) el.innerHTML = membrosHtml(erro); }
+  function pintarMembros(erro){
+    if (document.activeElement && document.activeElement.matches('[data-ennota]')) return; // o Mestre está escrevendo o motivo
+    document.querySelectorAll('.nv-membros').forEach(el => { el.innerHTML = membrosHtml(erro); });
+    if (EN()) EN().pintarMestre();
+  }
+  /* a janela "Jogadores", aberta pelo botão da Mesa: convite, quem entrou e as fichas para aprovar */
+  function menuJogadores(){
+    const antes = dlg.querySelector('[data-nvnome]'), nome = antes ? antes.value : '';
+    abrirDlg('👥 Jogadores', conviteHtml()); dlg.dataset.tela = 'jogadores';
+    const n = dlg.querySelector('[data-nvnome]'); if (n && nome) n.value = nome;
+    if (ligadaAqui()) carregarMembros();
+  }
   function levarAMesa(uidJ){
     const m = (membros || []).find(x => x.user_id === uidJ); if (!m || !m.ficha) return;
     const sheet = JSON.parse(JSON.stringify(m.ficha.dados)), chars = sessionState.master.chars, ja = chars.find(x => x.membro === uidJ);
+    delete sheet.envio;
     if (ja) { ja.sheet = sheet; ja.ficha = m.ficha_id; ja.track.charName = sheetName(sheet); toast(`${sheetName(sheet)} atualizado na mesa com a ficha da nuvem.`); }
     else { chars.push({ id: uid(), sheet, track: newTrack(sheetName(sheet), m.nome), addedAt: Date.now(), membro: uidJ, ficha: m.ficha_id }); toast(`${sheetName(sheet)} entrou na mesa.`); }
     saveSession(); redesenhar();
@@ -133,22 +155,25 @@ const Nuvem = (function(){
   async function tirar(uidJ){
     const c = await sb(), { error } = await c.from('membros').delete().eq('campanha_id', cn.id).eq('user_id', uidJ);
     if (error) { toast('Não consegui tirar: ' + error.message); return; }
-    membros = (membros || []).filter(x => x.user_id !== uidJ); pintarMembros(); toast('Jogador fora da campanha. Para voltar, ele entra de novo pelo link.');
+    membros = (membros || []).filter(x => x.user_id !== uidJ);
+    if (masterProfile().fichas) { delete masterProfile().fichas[uidJ]; saveSession(); }
+    pintarMembros(); toast('Jogador fora da campanha. Para voltar, ele entra de novo pelo link.');
   }
   function conviteHtml(){
     if (!user()) return `<section class="block pf-sec nv-conv"><header><h2>Convidar jogadores</h2></header>
-      <p class="hint">Para convidar por link, entre na sua conta e salve a campanha na nuvem. Os jogadores entram com a conta deles e escolhem uma ficha.</p>
+      <p class="hint">Entre na sua conta para criar o link do convite. Os jogadores abrem o link, criam a ficha na mesa e mandam para você aprovar.</p>
       <div class="cl-row"><button type="button" class="btn primary" data-nv="entrar">☁ Entrar na conta</button></div></section>`;
     if (!ligadaAqui()) return `<section class="block pf-sec nv-conv"><header><h2>Convidar jogadores</h2></header>
-      <p class="hint">Salve a campanha na nuvem para gerar o link do convite. Ela continua salva aqui também, e as mudanças vão sozinhas.</p>
-      <div class="cl-row"><button type="button" class="btn primary" data-nv="salvar">☁ Salvar a campanha na nuvem</button><button type="button" class="btn ghost" data-nv="menu">Abrir uma da nuvem</button></div></section>`;
+      <p class="hint">Um clique cria o link. A campanha fica guardada na sua conta, e as mudanças vão sozinhas.</p>
+      ${masterProfile().name.trim() ? '' : '<label>Nome da campanha<input data-nvnome maxlength="80" placeholder="Ex.: A Cripta do Barão"></label>'}
+      <div class="cl-row"><button type="button" class="btn primary" data-nv="salvar">🔗 Criar o link do convite</button><button type="button" class="btn ghost" data-nv="menu">Abrir uma campanha da nuvem</button></div></section>`;
     const L = linkConvite(cn.codigo), zap = 'https://wa.me/?text=' + encodeURIComponent(`Entre na campanha ${masterProfile().name || ''} no VTT GURPS 3e: ${L}`);
     return `<section class="block pf-sec nv-conv"><header><h2>Convidar jogadores</h2><span class="sum">${cn.aberto ? '<span class="nv-on">● Convites abertos</span>' : '<span class="nv-off">Convites fechados</span>'}</span></header>
       <div class="nv-code"><div><small>Código</small><b>${esc(cn.codigo)}</b></div><input readonly value="${esc(L)}" aria-label="Link do convite" onfocus="this.select()"></div>
       <div class="cl-row"><button type="button" class="btn primary" data-nv="copiar">📋 Copiar link</button><a class="btn" href="${esc(zap)}" target="_blank" rel="noopener">Mandar no WhatsApp</a>
         <button type="button" class="btn ghost" data-nv="trocar">Trocar código</button><button type="button" class="btn ghost" data-nv="aberto">${cn.aberto ? 'Fechar convites' : 'Abrir convites'}</button></div>
-      <p class="hint">Cada jogador entra com a conta dele e uma ficha. Para trocar de personagem, tire o jogador e peça que ele entre de novo pelo link.</p>
-      <h3 class="nv-h3">Na campanha</h3><div id="nvMembros">${membrosHtml()}</div></section>`;
+      <p class="hint">O jogador abre o link, cria a ficha na mesa e manda para você. Cada entrada vale um personagem.</p>
+      <h3 class="nv-h3">Na campanha</h3><div class="nv-membros">${membrosHtml()}</div></section>`;
   }
   function estadoTexto(){
     if (!user()) return '☁ Entrar para salvar na nuvem';
@@ -157,7 +182,7 @@ const Nuvem = (function(){
     return cn.dirty ? '☁ Na nuvem •' : '☁ Na nuvem';
   }
   function pintar(){ const b = $('nvEstado'); if (b) { b.textContent = estadoTexto(); b.title = ligadaAqui() ? `Salva na nuvem ${quando(cn.at)}. Clique para ver suas campanhas.` : 'Guardar esta campanha na sua conta, para abrir em qualquer aparelho e convidar jogadores'; } }
-  function redesenhar(){ if (document.body.dataset.view === 'sessao') renderSession(); else pintar(); }
+  function redesenhar(){ if (dlg.open && dlg.dataset.tela === 'jogadores') menuJogadores(); if (EN()) EN().pintarMestre(); if (document.body.dataset.view === 'sessao') renderSession(); else pintar(); }
 
   const _rs = renderSession;
   renderSession = function(){
@@ -173,14 +198,15 @@ const Nuvem = (function(){
 
   /* ================= Jogador: entrar pelo convite ================= */
   const PEND_KEY = 'gurps3e.convite.pendente'; // o convite espera enquanto o jogador monta a ficha
-  let codigoPendente = null; try { codigoPendente = sessionStorage.getItem(PEND_KEY); } catch (e) {}
-  const pendente = c => { codigoPendente = c || null; try { if (c) sessionStorage.setItem(PEND_KEY, c); else sessionStorage.removeItem(PEND_KEY); } catch (e) {} fillHomeJogador(); };
+  let codigoPendente = null; // no localStorage: a confirmação do e-mail abre em outra aba
+  try { const p = JSON.parse(localStorage.getItem(PEND_KEY)); if (p && Date.now() - p.t < 7 * 864e5) codigoPendente = p.c; } catch (e) {}
+  const pendente = c => { codigoPendente = c || null; try { if (c) localStorage.setItem(PEND_KEY, JSON.stringify({ c, t: Date.now() })); else localStorage.removeItem(PEND_KEY); } catch (e) {} fillHomeJogador(); };
   async function abrirConvite(){
     const codigo = codigoPendente; if (!codigo) return;
     if (!user()) {
       abrirDlg('✦ Convite para uma campanha', `<p>Você recebeu um convite para entrar numa campanha (código <b>${esc(codigo)}</b>).</p>
-        <p class="hint" style="margin:0">Para entrar, use a sua conta, a mesma das fichas na nuvem. Se ainda não tem, crie uma: leva um minuto.</p>
-        <div class="cl-row"><button type="button" class="btn primary" data-nv="entrar">☁ Entrar ou criar conta</button><button type="button" class="btn ghost" data-nv="fechar">Agora não</button></div>`);
+        <p class="hint" style="margin:0">Crie uma conta com e-mail e senha. Depois você já entra na mesa e monta o personagem lá.</p>
+        <div class="cl-row"><button type="button" class="btn primary" data-nv="criarconta">Criar conta</button><button type="button" class="btn" data-nv="entrar">Já tenho conta</button><button type="button" class="btn ghost" data-nv="fechar">Agora não</button></div>`);
       return;
     }
     abrirDlg('✦ Convite para uma campanha', '<p class="hint">Conferindo o convite…</p>');
@@ -192,35 +218,47 @@ const Nuvem = (function(){
     if (v.ja_membro) { pendente(null); await irParaCampanha(v.id); return; }
     if (!v.aberto) { abrirDlg(titulo, '<p class="cl-msg err">O Mestre fechou os convites dessa campanha. Peça para ele abrir de novo.</p>'); return; }
     const L = await Cloud.fichas(), lig = Cloud.ligada(), aberta = (characterState.meta.nome || '').trim();
-    const ops = L.map((f, i) => `<label class="nv-op"><input type="radio" name="nvFicha" value="${esc(f.id)}" ${(lig ? f.id === lig : i === 0) ? 'checked' : ''}><span><b>${esc(f.nome || 'Personagem sem nome')}</b><small>salva ${esc(quando(f.atualizado_em))}${f.id === lig ? ' · aberta agora' : ''}</small></span></label>`).join('');
-    const opAberta = aberta && !lig ? `<label class="nv-op"><input type="radio" name="nvFicha" value="aberta" ${L.length ? '' : 'checked'}><span><b>${esc(aberta)}</b><small>a ficha aberta agora neste navegador · vai para a nuvem</small></span></label>` : '';
-    abrirDlg(titulo, (ops || opAberta) ? `<p class="hint" style="margin:0">Escolha o personagem que vai jogar. Cada entrada leva <b>um</b> personagem; para trocar depois, fale com o Mestre.</p>
-        <div class="nv-ops">${opAberta}${ops}</div>
-        <div class="cl-row"><button type="button" class="btn primary" data-nv="juntar">Entrar na campanha</button><button type="button" class="btn ghost" data-nv="fechar">Agora não</button></div>`
-      : `<p>Você ainda não tem uma ficha.</p><p class="hint">Monte o personagem na Ficha. Quando terminar, toque em "Entrar na campanha" no Início: o convite fica esperando.</p>
-        <div class="cl-row"><button type="button" class="btn primary" data-nv="montar">Montar a ficha agora</button></div>`);
+    const ops = L.map((f, i) => `<label class="nv-op"><input type="radio" name="nvFicha" value="${esc(f.id)}" ${(lig ? f.id === lig : i === 0 && !(aberta && !lig)) ? 'checked' : ''}><span><b>${esc(f.nome || 'Personagem sem nome')}</b><small>salva ${esc(quando(f.atualizado_em))}${f.id === lig ? ' · aberta agora' : ''}</small></span></label>`).join('');
+    const opAberta = aberta && !lig ? `<label class="nv-op"><input type="radio" name="nvFicha" value="aberta" checked><span><b>${esc(aberta)}</b><small>a ficha aberta agora neste navegador · vai para a nuvem</small></span></label>` : '';
+    abrirDlg(titulo, `<button type="button" class="btn primary en-novo" data-nv="juntarnova">✦ Criar o meu personagem na mesa</button>
+      <p class="hint" style="margin:0">As regras da campanha já vêm prontas na ficha. Quando terminar, você manda para o Mestre aprovar.</p>
+      ${ops || opAberta ? `<details class="en-pronta"><summary>Já tenho uma ficha pronta</summary><div class="nv-ops">${opAberta}${ops}</div>
+        <div class="cl-row"><button type="button" class="btn" data-nv="juntar">Entrar e enviar esta ficha ao Mestre</button></div></details>` : ''}
+      <p class="hint" style="margin:0">Tem a ficha em arquivo JSON? Entre com "Criar o meu personagem" e use "Importar JSON" na ficha.</p>`);
   }
   const ERROS = { convite_invalido:'Esse convite não existe mais. Peça um link novo ao Mestre.', convite_fechado:'O Mestre fechou os convites dessa campanha.', ja_membro:'Você já está nessa campanha.',
     ficha_invalida:'Essa ficha não está na sua conta.', sou_mestre:'Essa campanha é sua.', sem_login:'Entre na sua conta primeiro.' };
-  async function juntar(){
-    const sel = dlg.querySelector('input[name="nvFicha"]:checked'); if (!sel) return;
-    const btn = dlg.querySelector('[data-nv="juntar"]'); if (btn) btn.disabled = true;
-    let ficha = sel.value;
-    if (ficha === 'aberta') { ficha = await Cloud.saveCurrent(); if (!ficha) { if (btn) btn.disabled = false; return; } }
+  /* Entrar com um personagem novo: a ficha que estava aberta vai para a nuvem, para não se perder, e uma em branco entra na mesa */
+  async function fichaEmBranco(){
+    if ((characterState.meta.nome || '').trim() && !(await Cloud.saveCurrent())) return null;
+    const jog = characterState.meta.jogador || '';
+    characterState = defaultState(); characterState.meta.jogador = jog;
+    renderStatic(); updateCharacterSheet(); saveLocal(false);
+    return Cloud.saveCurrent();
+  }
+  async function juntar(nova){
+    const sel = dlg.querySelector('input[name="nvFicha"]:checked'); if (!nova && !sel) return;
+    const btns = dlg.querySelectorAll('[data-nv="juntar"],[data-nv="juntarnova"]'), trava = v => btns.forEach(b => { b.disabled = v; });
+    trava(true);
+    const ficha = nova ? await fichaEmBranco() : sel.value === 'aberta' ? await Cloud.saveCurrent() : sel.value;
+    if (!ficha) { trava(false); return; }
     const c = await sb(), r = await c.rpc('entrar_na_campanha', { codigo: codigoPendente, ficha });
-    if (r.error) { const k = Object.keys(ERROS).find(x => (r.error.message || '').includes(x)); toast(k ? ERROS[k] : 'Não consegui entrar: ' + r.error.message); if (btn) btn.disabled = false; return; }
+    if (r.error) { const k = Object.keys(ERROS).find(x => (r.error.message || '').includes(x)); toast(k ? ERROS[k] : 'Não consegui entrar: ' + r.error.message); trava(false); return; }
     pendente(null);
-    await irParaCampanha(r.data, ficha, true);
+    await irParaCampanha(r.data, ficha, nova ? 'nova' : 'pronta');
   }
   async function irParaCampanha(id, ficha, novo){
     const c = await sb(), r = await c.rpc('minhas_campanhas'), m = (r.data || []).find(x => x.id === id) || {};
     if (!ficha) ficha = m.ficha_id;
-    cj = { id, nome: m.nome || '', mestre: m.mestre || '', ficha, hash: null, user: user().id }; gravar(CJ_KEY, cj);
+    cj = { id, nome: m.nome || '', mestre: m.mestre || '', ficha, hash: null, user: user().id, resp: null }; gravar(CJ_KEY, cj);
     if (ficha && Cloud.ligada() !== ficha) await Cloud.openRow(ficha, true);
     await atualizarRegras();
     fecharDlg(); fillHomeJogador();
     if (MV()) MV().religar();
-    toast(novo ? `Você entrou em ${cj.nome}. As regras da campanha já estão na sua ficha.` : `Você já está em ${cj.nome}.`);
+    if (!cj) return;
+    if (novo === 'nova') { setView('ficha'); toast(`Você entrou em ${cj.nome}. Monte o personagem e envie ao Mestre.`); return; }
+    mesaState().mode = 'mapa'; saveSession();
+    if (novo === 'pronta' && EN()) await EN().enviar(); else toast(`Você está em ${cj.nome}.`);
     setView('mesa');
   }
   async function atualizarRegras(){
@@ -231,8 +269,10 @@ const Nuvem = (function(){
       const nome = cj.nome; cj = null; gravar(CJ_KEY, null); fillHomeJogador(); if (MV()) MV().religar();
       toast(`Você não está mais na campanha ${nome}. A ficha continua com você.`); return;
     }
+    const resp = (r.data._fichas || {})[user().id] || null, mudou = JSON.stringify(resp) !== JSON.stringify(cj.resp || null);
+    if (mudou) { cj.resp = resp; gravar(CJ_KEY, cj); if (EN()) EN().respondeu(resp); }
     if (r.data._hash && r.data._hash === cj.hash) return;
-    const P = Object.assign(newProfile(), r.data); delete P._hash;
+    const P = Object.assign(newProfile(), r.data); delete P._hash; delete P._fichas;
     campaignProfile = P; saveProfile(); applyProfile(P); renderStatic(); updateCharacterSheet(); saveLocal(false);
     const primeira = !cj.hash; cj.hash = r.data._hash || null; gravar(CJ_KEY, cj);
     if (!primeira) toast(`O Mestre mudou as regras de ${P.name || 'campanha'}. A ficha já está com as novas.`);
@@ -249,12 +289,15 @@ const Nuvem = (function(){
   }
 
   /* ---------- Eventos ---------- */
+  let voltarJogadores = false; // o Mestre abriu a conta a partir da janela Jogadores: volta para ela depois de entrar
   dlg.addEventListener('click', e => { if (e.target === dlg) fecharDlg(); });
   document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-nv]'); if (!b) return;
     const a = b.dataset.nv;
     if (a === 'fechar') fecharDlg();
-    else if (a === 'entrar') { fecharDlg(); Cloud.open(); }
+    else if (a === 'entrar') { voltarJogadores = dlg.dataset.tela === 'jogadores'; fecharDlg(); Cloud.open('login'); }
+    else if (a === 'criarconta') { fecharDlg(); Cloud.open('signup'); }
+    else if (a === 'jogadores') menuJogadores();
     else if (a === 'salvar') salvarCampanha();
     else if (a === 'menu') menuCampanhas();
     else if (a === 'abrir') abrirCampanha(b.dataset.id);
@@ -265,8 +308,8 @@ const Nuvem = (function(){
     else if (a === 'mesa') levarAMesa(b.dataset.u);
     else if (a === 'ver') { const m = (membros || []).find(x => x.user_id === b.dataset.u); if (m && m.ficha) openSheetDialog(m.ficha.dados); }
     else if (a === 'tirar') { if (!armed(b, 'Confirmar: tirar')) return; tirar(b.dataset.u); }
-    else if (a === 'juntar') juntar();
-    else if (a === 'montar') { fecharDlg(); setView('ficha'); }
+    else if (a === 'juntar') juntar(false);
+    else if (a === 'juntarnova') juntar(true);
     else if (a === 'convite') abrirConvite();
   });
   // abrir a guia Personagens recarrega a lista de jogadores
@@ -294,6 +337,8 @@ const Nuvem = (function(){
     }
     if (u && cj) { atualizarRegras(); sb().then(c => c.rpc('marcar_visto', { campanha: cj.id })).catch(() => {}); }
     if (u && codigoPendente) { const cd = $('cloudDialog'); if (cd && cd.open) cd.close(); abrirConvite(); }
+    if (u && voltarJogadores) { voltarJogadores = false; const cd = $('cloudDialog'); if (cd && cd.open) cd.close(); menuJogadores(); }
+    if (u && ligadaAqui()) carregarMembros();
     redesenhar(); fillHomeJogador();
   });
 
@@ -315,7 +360,11 @@ const Nuvem = (function(){
     get campanhaMestre(){ return ligadaAqui() ? cn.id : null; },
     get campanhaJogador(){ return cj && user() && cj.user === user().id ? cj : null; },
     versaoRegras(){ return ligadaAqui() ? cn.at : null; },
-    pintarMembros, atualizarRegras, abrirCampanha,
+    carregarMembros, presenca, atualizarRegras, levarAMesa,
+    get membros(){ return membros && ligadaAqui() && membrosDe === cn.id ? membros : []; },
+    get convitePendente(){ return codigoPendente; },
+    usarCodigo(c){ c = String(c || '').trim().toUpperCase(); const m = c.match(/CONVITE=([A-Z0-9]+)/); if (m) c = m[1]; if (c) { pendente(c); abrirConvite(); } },
+    async enviarJa(){ for (let i = 0; i < 20 && ocupado; i++) await new Promise(ok => setTimeout(ok, 300)); clearTimeout(timer); return enviar(); }, abrirCampanha,
     async listarCampanhas(){ if (!user()) return []; const c = await sb(), { data } = await c.from('campanhas').select('id,nome,atualizado_em').order('atualizado_em', { ascending:false }); return data || []; },
   };
 })();

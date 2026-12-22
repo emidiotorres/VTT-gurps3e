@@ -228,7 +228,7 @@ function renderProfileEditor(){
 function profileForPlayers(P){
   const dc = defaultState().campaign;
   OPT_RULES.forEach(g => g.items.forEach(it => { if (it.k && !it.races && !it.consult && P.rules[it.k] === undefined) P.rules[it.k] = dc[it.k]; }));
-  const out = JSON.parse(JSON.stringify(P)); delete out._exported; delete out.npcs; delete out.mapas; delete out.sessoes;
+  const out = JSON.parse(JSON.stringify(P)); delete out._exported; delete out.npcs; delete out.mapas; delete out.sessoes; delete out.fichas;
   return out;
 }
 function exportProfile(){

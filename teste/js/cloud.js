@@ -157,6 +157,7 @@ const Cloud = (function(){
   const ERR = m => /invalid login/i.test(m) ? 'E-mail ou senha incorretos.'
     : /not confirmed/i.test(m) ? 'Falta confirmar o e-mail: abra a mensagem que enviamos e clique no link.'
     : /at least|should be|weak/i.test(m) ? 'A senha precisa ter pelo menos 6 caracteres.'
+    : /not authorized/i.test(m) ? 'O servidor não conseguiu mandar o e-mail de confirmação para esse endereço. Avise o Mestre: é um ajuste no Supabase dele.'
     : /rate limit|too many|security purposes/i.test(m) ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'
     : /fetch|network/i.test(m) ? 'Sem conexão com a nuvem. Verifique a internet.'
     : m;
@@ -170,7 +171,7 @@ const Cloud = (function(){
       else if (mode === 'signup') {
         if (pass !== String(f.get('senha2') || '')) { msg = { t:'As duas senhas não são iguais.', err:true }; return; }
         r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: BACK } });
-        if (!r.error && !r.data.session) { mode = 'login'; msg = { t:`Pronto! Enviamos um e-mail para ${email}. Abra a mensagem e clique no link para confirmar; depois é só entrar aqui.` }; return; }
+        if (!r.error && !r.data.session) { mode = 'login'; msg = { t:`Pronto! Enviamos um e-mail para ${email}. Abra a mensagem e clique no link para confirmar; depois é só entrar aqui.${typeof Nuvem !== 'undefined' && Nuvem && Nuvem.convitePendente ? ' Se o convite não aparecer sozinho, abra de novo o link que o Mestre mandou.' : ''}` }; return; }
       }
       else if (mode === 'reset') {
         r = await sb.auth.resetPasswordForEmail(email, { redirectTo: BACK });
@@ -231,7 +232,8 @@ const Cloud = (function(){
     dlg.innerHTML = `<div class="dlg-head"><h2>${title}</h2><button type="button" class="x" data-cl="close" aria-label="Fechar">×</button></div><div class="cl-body">${body()}</div>`;
     dlg.querySelectorAll('input[name]').forEach(i => { if (keep[i.name]) i.value = keep[i.name]; });
   }
-  function open(){
+  function open(m){
+    if (typeof m === 'string' && !user) { mode = m; msg = null; }
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
     paint();
     if (!sb) load().then(paint, paint);
@@ -291,7 +293,9 @@ const Cloud = (function(){
   if (hasSession() || hp.get('access_token')) load().catch(() => {});
   async function fichas(){ if (!user) return []; await refreshList(); return list || []; }
   const ligada = () => link && characterState === linkedObj ? link.id : null;
+  /* a ficha aberta agora passa a ser o conteúdo de uma ficha que já existe na nuvem (ex.: JSON importado para a mesa) */
+  function adotar(id){ link = { id, at: new Date().toISOString(), user: user.id, dirty:true }; linkedObj = characterState; saveLink(); return push(true); }
   function onUser(f){ ouvintes.push(f); }
-  return { open, saveCurrent, push, openRow, fichas, ligada, onUser, client: load, hasSession,
+  return { open, saveCurrent, push, adotar, openRow, fichas, ligada, onUser, client: load, hasSession,
     get user(){ return user; }, get link(){ return link; } };
 })();
