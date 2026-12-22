@@ -301,3 +301,58 @@ body[data-papel="mestre"] .views [data-view-btn="mesa"]{ order:1; } /* Mestre: C
 .map-nome{ font:inherit; font-weight:700; color:var(--ink); background:transparent; border:1px solid transparent; border-radius:6px; padding:2px 6px; margin-left:-6px; width:100%; max-width:320px; }
 .map-nome:hover, .map-nome:focus{ border-color:var(--line-strong); background:var(--input); }
 .map-row small{ display:block; }
+/* Tela da Campanha: cabeçalho, guias e controle de sessões */
+.ctl-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:8px 20px; padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:14px; }
+.ctl-head small{ color:var(--muted); }
+.ctl-head h2{ margin:2px 0 0; font-family:var(--title); color:var(--accent); font-size:clamp(24px,3vw,32px); }
+.ctl-gm{ color:var(--ink-soft); }
+.ctl-tabs{ display:flex; flex-wrap:wrap; margin-bottom:16px; width:max-content; max-width:100%; }
+.ctl-panel[hidden]{ display:none; }
+.ctl-panel > .block + .block{ margin-top:16px; }
+.ctl-now{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 24px; margin-bottom:16px; border-color:var(--accent); }
+.ctl-now small{ color:var(--accent); font-weight:700; }
+.ctl-now h3{ margin:2px 0; }
+.ctl-now.m-empty{ border-color:var(--line-strong); }
+.ctl-now.ctl-fecha{ display:block; }
+.ctl-stats{ display:flex; gap:22px; }
+.ctl-stats span{ display:block; font-size:12px; color:var(--muted); }
+.ctl-stats b{ font-size:22px; font-family:var(--serif); }
+.ctl-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+.ctl-fecha .ctl-btns{ margin-top:12px; justify-content:flex-end; }
+.ctl-ck{ display:flex; gap:8px; align-items:center; margin:6px 0; }
+.ctl-n{ width:64px; }
+.ctl-cols{ display:grid; grid-template-columns:minmax(220px,300px) minmax(0,1fr); gap:16px; align-items:start; }
+@media (max-width:860px){ .ctl-cols{ grid-template-columns:1fr; } }
+.ctl-hist h3{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.ctl-hist ol{ list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.ctl-hist li button{ width:100%; display:flex; gap:10px; align-items:center; text-align:left; padding:8px; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+.ctl-hist li button:hover{ border-color:var(--line-strong); }
+.ctl-hist li button.on{ border-color:var(--accent); background:var(--accent-soft); }
+.ctl-hist small{ display:block; color:var(--muted); font-size:12px; }
+.ctl-num{ flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--primary); color:var(--primary-ink); font-weight:700; font-family:var(--serif); }
+.ctl-num.big{ width:44px; height:44px; font-size:20px; }
+.ctl-det-head{ display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+.ctl-det-head > div{ flex:1; }
+.ctl-det-head h3{ margin:0; }
+.ctl-det-head small{ color:var(--muted); }
+.ctl-subs{ display:flex; flex-wrap:wrap; margin-bottom:12px; width:max-content; max-width:100%; }
+.ctl-subs button{ font-size:13px; }
+.ctl-sub textarea, .ctl-sub input:not([type=checkbox]){ width:100%; }
+.ctl-sub h4{ margin:14px 0 6px; }
+.ctl-grid{ display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:10px; }
+.ctl-grid label, .ctl-rec label{ display:grid; gap:4px; font-size:13px; color:var(--muted); }
+.ctl-pres{ display:flex; flex-wrap:wrap; gap:4px 18px; }
+.ctl-reg, .ctl-prep{ list-style:none; margin:0 0 10px; padding:0; display:grid; gap:2px; }
+.ctl-reg li, .ctl-prep li{ display:flex; gap:12px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); }
+.ctl-reg time{ flex:none; width:44px; color:var(--accent); font-weight:700; }
+.ctl-reg span, .ctl-prep label{ flex:1; }
+.ctl-reg em{ color:var(--muted); font-size:12px; margin-left:6px; }
+.ctl-add{ display:flex; gap:8px; }
+.ctl-rec .ars-row{ grid-template-columns:minmax(0,1fr) 90px minmax(0,2fr); }
+.ctl-tab{ width:100%; border-collapse:collapse; }
+.ctl-tab th, .ctl-tab td{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+.ctl-tab tr.npc td{ color:var(--ink-soft); }
+.ars-k.pc{ background:var(--accent); color:var(--surface); }
+.btn.sm{ min-height:28px; padding:2px 10px; font-size:13px; }
+.ctl-tabs, .ctl-subs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+.ctl-tabs button, .ctl-subs button{ flex:none; white-space:nowrap; }

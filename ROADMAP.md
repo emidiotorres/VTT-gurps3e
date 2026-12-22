@@ -13,7 +13,7 @@ está no documento "Fluxo Jogador, Mestre e Mesa" do projeto. As etapas, em resu
 - [ ] Etapa 2: escolha "Sou Jogador" / "Sou Mestre" no Início e barra do topo pelo papel (em teste, versão 1.17-teste); falta a Mesa abrir no Tabuleiro.
 - [ ] Etapa 3: a Campanha guarda NPCs e mapas (em teste: NPC criado na Ficha; mapa com imagem e grade, aberto no Tabuleiro).
 - [ ] Etapa 4: mesa na nuvem e convite por link; tabuleiro ao vivo em todas as telas.
-- [ ] Etapa 5: painel inicial, controle de sessões e ficha em abas, conforme o teste mostrar.
+- [ ] Etapa 5: painel inicial e ficha em abas, conforme o teste mostrar. (Controle de sessões: em teste na tela da Campanha.)
 
 Os itens abaixo esperam o teste.
 

@@ -230,7 +230,7 @@ function exportProfile(){
   P.version = (P.version || 0) + (P._exported ? 1 : 0); P._exported = true; P.updated = new Date().toISOString();
   const dc = defaultState().campaign;
   OPT_RULES.forEach(g => g.items.forEach(it => { if (it.k && !it.races && !it.consult && P.rules[it.k] === undefined) P.rules[it.k] = dc[it.k]; }));
-  const out = Object.assign({}, P); delete out._exported; delete out.npcs; delete out.mapas; // NPCs e mapas são só do Mestre: não vão para os jogadores
+  const out = Object.assign({}, P); delete out._exported; delete out.npcs; delete out.mapas; delete out.sessoes; // NPCs, mapas e sessões são só do Mestre: não vão para os jogadores
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}));
   a.download = `campanha-${norm(P.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-v${P.version}.json`;
