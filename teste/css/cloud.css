@@ -83,3 +83,18 @@ body[data-tv="1"] #mesaView .mesa-head, body[data-tv="1"] .mv-barra{ display:non
 .pi-lista .btn{ min-height:34px; font-size:13px; padding:3px 12px; white-space:nowrap; }
 .pi-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
 .pi-cont{ display:grid; gap:10px; } .pi-cont > div{ display:grid; gap:2px; } .pi-cont small{ color:var(--muted); } .pi-cont span{ color:var(--muted); font-size:13.5px; }
+
+/* ---------- Entrada na mesa: enviar e aprovar a ficha (v1.20-teste) ---------- */
+body:not([data-view="ficha"]) #entradaBar{ display:none; }
+.en-bar{ font-size:14px; } .en-bar q{ font-style:italic; } .en-bar small{ color:var(--muted); }
+.en-bar.na-mesa{ position:static; max-width:none; margin:0 0 10px; padding:8px 14px; }
+.en-jogadores{ min-height:36px; font-size:13.5px; } .mesa-head h2 + .en-jogadores{ order:0; }
+.en-n{ display:inline-grid; place-items:center; min-width:20px; height:20px; margin-left:4px; padding:0 5px; border-radius:999px; background:#c0392b; color:#fff; font-style:normal; font-size:12px; font-weight:700; }
+.en-pend{ color:var(--accent); } .en-acima{ color:#e0604f; font-weight:700; }
+.en-row{ border-color:var(--accent) !important; }
+.en-nota{ flex:1 1 100%; grid-column:1 / -1; display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; } .en-nota input{ flex:1 1 220px; }
+#nuvemDialog .nv-conv{ border:0; padding:0; margin:0; background:none; box-shadow:none; } #nuvemDialog .nv-conv > header{ display:flex; } 
+#nuvemDialog .nv-membros .ars-row{ flex-wrap:wrap; }
+#nuvemDialog .en-novo{ min-height:52px; font-size:16px; }
+#nuvemDialog .en-pronta summary{ cursor:pointer; padding:6px 0; color:var(--accent); } #nuvemDialog .en-pronta .cl-row{ margin-top:8px; }
+.pi-codigo{ display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; } .pi-codigo input{ flex:1 1 150px; min-height:var(--tap); padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; text-transform:uppercase; }

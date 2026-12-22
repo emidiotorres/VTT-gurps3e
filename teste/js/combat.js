@@ -1396,7 +1396,7 @@ const TT = {
   list(){
     const S = sessionState, out = [];
     S.master.chars.forEach(c => { try { out.push(cbFromSheet(c.sheet, 'm', c.id, c.track)); } catch (e) {} });
-    if (!out.length) { const sh = playerSheet(); if (sh) { try { out.push(cbFromSheet(sh, 'p', 'me', playerTrack())); } catch (e) {} } }
+    if (!out.length && papel !== 'mestre') { const sh = playerSheet(); if (sh) { try { out.push(cbFromSheet(sh, 'p', 'me', playerTrack())); } catch (e) {} } }
     mesaNpcs().forEach(n => out.push(cbFromNpc(n)));
     return out;
   },

@@ -28,7 +28,7 @@
     const t = playerTrack ? (() => { try { return playerTrack(); } catch (e) { return null; } })() : null;
     return `<div class="pi-col"><h2>Seus personagens</h2>${typeof Recompensas !== 'undefined' ? Recompensas.html(true) : ''}${aberta || outras ? `<ul class="pi-lista">${aberta}${outras}</ul>` : '<p class="hint">Nenhum personagem ainda. Toque em "Sou Jogador" para montar a ficha.</p>'}${nuvemTxt}
         <div class="pi-btns"><button type="button" class="btn ghost" data-pi="nova">＋ Nova ficha</button></div></div>
-      <div class="pi-col"><h2>Mesa</h2>${cj ? `<p>Campanha <b>${esc(cj.nome || '')}</b>${cj.mestre ? ' · Mestre ' + esc(cj.mestre) : ''}. A mesa ao vivo abre com o Tabuleiro.</p>` : '<p class="hint">Sem campanha. Para entrar numa, abra o link de convite que o Mestre mandar. Dá para jogar mesmo assim, com a ficha livre.</p>'}
+      <div class="pi-col"><h2>Mesa</h2>${cj ? `<p>Campanha <b>${esc(cj.nome || '')}</b>${cj.mestre ? ' · Mestre ' + esc(cj.mestre) : ''}. A mesa ao vivo abre com o Tabuleiro.</p>` : '<p class="hint">Sem campanha. Abra o link que o Mestre mandou ou digite o código. Dá para jogar mesmo assim, com a ficha livre.</p>' + (temNv ? '<form class="pi-codigo" data-picodigo><input name="codigo" aria-label="Código do convite" placeholder="Código do convite" autocomplete="off" required><button class="btn">Entrar</button></form>' : '')}
         ${m.nome ? `<div class="pi-btns"><button type="button" class="btn primary" data-pi="mesa">▶ ${cj ? 'Entrar na mesa' : 'Ir para a mesa'}</button></div>` : ''}${t && t.pv !== null && m.nome ? `<p class="hint">Última sessão: PV ${t.pv}${t.pf !== null ? ', PF ' + t.pf : ''}${(t.entries || []).length ? ', ' + esc(t.entries.map(e => e.text).join(', ')) : ''}.</p>` : ''}</div>`;
   }
   function mestreHtml(){
@@ -68,6 +68,7 @@
     else if (a === 'campanha') setView('sessao');
     else if (a === 'abrircamp') { nuvemDe = null; Nuvem.abrirCampanha(b.dataset.id).then(() => { if (document.body.dataset.view === 'inicio') pintar(); }); }
   });
+  box.addEventListener('submit', ev => { const f = ev.target.closest('[data-picodigo]'); if (!f) return; ev.preventDefault(); Nuvem.usarCodigo(f.codigo.value); });
   const _sv = setView;
   setView = function(v){ _sv(v); if (v === 'inicio') pintar(); };
   document.querySelectorAll('[data-papel-card]').forEach(c => c.addEventListener('click', () => { nuvemDe = null; setTimeout(pintar, 0); }));
