@@ -9,6 +9,8 @@ const MesaViva = (function(){
   const TV = new URLSearchParams(location.search).get('tv') === '1';
   let canal = null, alvoAtual = null, conectado = false, erro = null, presentes = {};
   let ultimo = null, fundoEnviado = undefined, fotosEnviadas = null, bancoTimer = null, envioTimer = null, bancoAt = 0;
+  let rvVisto = null, rvTimer = null, rvAt = 0;
+  const EF = () => typeof Efeitos !== 'undefined' ? Efeitos : null;
   let snap = null, fundo = null, fundoId = null, fotos = {}, rolagens = [], escondido = false, sel = null, zoom = 1;
   const user = () => Cloud.user;
   const nomeMeu = () => alvoAtual && alvoAtual.como === 'mestre' ? (masterProfile().gm || 'Mestre') : alvoAtual && alvoAtual.como === 'tv' ? 'Tela da TV' : sheetName(characterState);
@@ -92,15 +94,17 @@ const MesaViva = (function(){
     list.forEach(x => {
       const p = G.tokens[x.key]; if (!p || p.oculto) return;
       const c = x.scope === 'm' ? chars.find(y => y.id === x.id) : null, npc = x.kind === 'npc' || !!(c && c.npc);
+      if (npc && EF() && EF().escondidoNaNevoa(G, p, TT.hexOf(x, G))) return; // inimigo na névoa: os jogadores não sabem que está lá
       const pv = x.track.pv ?? x.pvMax, conds = (x.track.entries || []).map(e => e.text);
       const t = { key: x.key, nome: x.name, ini: initials(x.name), npc, hx: TT.hexOf(x, G), c: p.c, r: p.r, dono: (c && c.membro) || null, fora: !!x.track.out, desl: x.move,
-        palavra: palavraPV(pv, x.pvMax, x.ht, x.track.out, conds) };
+        palavra: palavraPV(pv, x.pvMax, x.ht, x.track.out, conds), conds };
       if (!npc) { Object.assign(t, { pv, pvMax: x.pvMax, pf: x.track.pf ?? x.pfMax, pfMax: x.pfMax, conds }); if (x.foto) fts[x.key] = x.foto; }
       out.push(t);
     });
     const vis = new Set(out.map(t => t.key));
-    return { estado: { campanha: masterProfile().name || '', mapa: { cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, fundo: idDoFundo(G.bg) },
-      vez: vis.has(M.turn) ? M.turn : null, ordem: initOrder().filter(o => vis.has(o.c.id)).map(o => ({ key: o.c.id, nome: o.name })), tokens: out }, fotos: fts };
+    return { estado: Object.assign({ campanha: masterProfile().name || '', mapa: { cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, fundo: idDoFundo(G.bg) },
+      vez: vis.has(M.turn) ? M.turn : null, ordem: initOrder().filter(o => vis.has(o.c.id)).map(o => ({ key: o.c.id, nome: o.name })), tokens: out,
+      rv: Nuvem.versaoRegras ? Nuvem.versaoRegras() : null }, EF() ? EF().estado(G) : {}), fotos: fts };
   }
   function enviarEstado(forcar){
     if (!canal || !conectado || !alvoAtual || alvoAtual.como !== 'mestre') return;
@@ -145,6 +149,8 @@ const MesaViva = (function(){
           return v || { id: uid(), kind: k.pol === 'pos' ? 'efeito' : 'condicao', pol: k.pol === 'pos' ? 'pos' : 'neg', text: txt, note: '' }; }).filter(e => e.text);
       }
       t.updated = Date.now();
+    } else if (p.t === 'area') {
+      if (!EF() || !EF().pedidoArea(p, G)) { enviarEstado(true); return; }
     } else return;
     const arrastando = document.querySelector('#ttMap .token.dragging');
     if (document.body.dataset.view === 'mesa' && !arrastando) { if (mesaState().mode === 'mapa') ttRender(); else mesaRefresh(); }
@@ -157,6 +163,8 @@ const MesaViva = (function(){
     if (snap && e.t && snap.t && e.t < snap.t) return;
     snap = e;
     if (e.mapa.fundo !== fundoId) buscarFundo();
+    // o Mestre mudou a campanha (regras ou recompensas): busca de novo, no máximo a cada 15 s
+    if (e.rv && e.rv !== rvVisto && alvoAtual && alvoAtual.como === 'jogador') { rvVisto = e.rv; clearTimeout(rvTimer); rvTimer = setTimeout(() => Nuvem.atualizarRegras(), Date.now() - rvAt > 15000 ? 300 : 15000); rvAt = Date.now(); }
     sincronizarMeu(); redesenhar();
   }
   async function carregarDoBanco(){
@@ -211,14 +219,15 @@ const MesaViva = (function(){
       const pct = !t.npc && t.pvMax > 0 ? Math.max(0, Math.min(100, t.pv / t.pvMax * 100)) : 0;
       return `<div class="token ${t.npc ? 'npc' : ''} ${t.dono && t.dono === uidMeu ? 'meu' : ''} ${selT && selT.key === t.key ? 'sel' : ''} ${s.vez === t.key ? 'turn' : ''} ${t.fora ? 'out' : ''}" data-mvtk="${esc(t.key)}"
         style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${tk}px;height:${tk}px;margin:${-tk / 2}px 0 0 ${-tk / 2}px" title="${esc(t.nome)} · ${esc(t.npc ? t.palavra : `PV ${t.pv}/${t.pvMax}`)}">
-        ${foto ? `<img src="${esc(foto)}" alt="">` : `<span>${esc(t.ini)}</span>`}<em>${esc(t.nome)}</em>
+        ${foto ? `<img src="${esc(foto)}" alt="">` : `<span>${esc(t.ini)}</span>`}<em>${esc(t.nome)}</em>${EF() ? EF().icones(t.conds) : ''}
         ${t.npc ? `<b class="mv-pal ${cor}">${esc(t.palavra)}</b>` : `<div class="tbar"><i style="width:${pct}%;${pct <= 34 ? 'background:#e53935' : pct <= 67 ? 'background:#f2b233' : ''}"></i></div>`}</div>`;
     }).join('');
     const foots = s.tokens.filter(t => t.hx > 1).map(t => `<path d="${TT.foot(t, t.hx).map(h => TT.hexD(h, G.size)).join('')}" class="tt-foot ${t.npc ? 'npc' : ''}"/>`).join('');
     const vez = s.ordem.find(o => o.key === s.vez);
-    const mapa = `<div class="map-wrap" id="mvWrap"><div class="map" id="mvMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${zoom})">
+    const ef = EF() && !TV ? EF().barraJogador(s, uidMeu) : { sw: '', opts: '' };
+    const mapa = `<div class="map-wrap" id="mvWrap"><div class="map ${EF() && EF().jogFerr === 'area' ? 'ef-pintando' : ''}" id="mvMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${zoom})">
         ${fundo && fundoId === s.mapa.fundo ? `<img class="tt-bg" src="${esc(fundo)}" alt="" style="width:${dim.w}px;height:${dim.h}px">` : ''}
-        <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${s.mapa.fundo ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>${foots}
+        <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${s.mapa.fundo ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>${foots}${EF() ? EF().svgJogador(s, G) : ''}
           <path id="mvHi" fill="rgba(255,215,0,.28)" stroke="#ffd700" stroke-width="2"/></svg>${tokens}<div class="drag-tip" id="mvTip" hidden></div></div></div>`;
     if (TV) return `<div class="mv-tv-wrap">${mapa}<div class="mv-tv-vez">${vez ? `Vez de <b>${esc(vez.nome)}</b>` : esc(s.campanha || '')}</div></div>`;
     const ordem = `<div class="mcard"><h3>Ordem de ação</h3><ol class="order">${s.ordem.map(o => `<li class="${s.vez === o.key ? 'turn' : ''} ${(s.tokens.find(t => t.key === o.key) || {}).npc ? 'npc' : ''}"><span>${esc(o.nome)}</span></li>`).join('') || '<li class="empty">Ninguém em combate.</li>'}</ol></div>`;
@@ -230,9 +239,9 @@ const MesaViva = (function(){
         ${others.length ? `<h4>Distâncias</h4><ul class="tt-dist">${others.map(({ t, d }) => `<li><span>${esc(t.nome)}</span><b>${d} hex</b><small>${d <= 1 ? 'corpo a corpo' : 'dist. ' + TT.fmtMod(TT.rangeMod(d))}</small></li>`).join('')}</ul>` : ''}</div>`;
     })() : '<div class="mcard tt-sel m-empty"><b>Clique num token</b>para ver o estado e as distâncias.</div>';
     return `<div class="mesa tt mv-board"><div class="tt-main">
-        <div class="tt-bar"><span class="mv-vez">${vez ? `Vez de <b>${esc(vez.nome)}</b>` : 'Fora de combate'}</span>
+        <div class="tt-bar">${m ? ef.sw : ''}<span class="mv-vez">${vez ? `Vez de <b>${esc(vez.nome)}</b>` : 'Fora de combate'}</span>
           <span class="tt-zoom"><button type="button" class="btn ghost" data-mv="zoom" data-v="-1" aria-label="Diminuir zoom">−</button><b>${Math.round(zoom * 100)}%</b><button type="button" class="btn ghost" data-mv="zoom" data-v="1" aria-label="Aumentar zoom">+</button></span></div>
-        ${mapa}
+        ${m ? ef.opts : ''}${mapa}
         <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre levar a ficha para a mesa.'} Os inimigos mostram o estado em palavras.</p></div>
       <div class="dice-col">${card}${ordem}<div class="mcard dice-panel"><h3>Dados <small>todos veem as suas rolagens</small></h3><div id="mesaDice"></div></div>${rolagensHtml()}</div></div>`;
   }
@@ -357,5 +366,6 @@ const MesaViva = (function(){
   }
   if (Cloud.user) setTimeout(religar, 0);
 
-  return { religar, online, palavraPV, get conectado(){ return conectado; } };
+  return { religar, online, palavraPV, redesenhar, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; },
+    pedirArea(p){ const m = meu(); if (m) pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();
