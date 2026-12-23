@@ -26,6 +26,7 @@ const RACE_ICONS = {
 /* id do título do bloco → imagem. Bloco sem desenho continua com o caractere. */
 const BLOCK_ICONS = {
   'h-race':'assets/icons/bloco-raca.png',
+  'h-attrs':'assets/icons/bloco-atributos.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
