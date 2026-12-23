@@ -38,6 +38,7 @@ const BLOCK_ICONS = {
   'h-armor':'assets/icons/bloco-armadura.png',
   'h-quirk':'assets/icons/bloco-peculiaridades.png',
   'h-skills':'assets/icons/bloco-pericias.png',
+  'h-man':'assets/icons/bloco-manobras.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
