@@ -57,16 +57,20 @@
   --focus:#ff3ea8; --shadow:0 10px 28px rgba(0,0,0,.6),0 0 18px rgba(47,230,255,.06); --shadow-sm:0 2px 8px rgba(0,0,0,.5);
   --frame:linear-gradient(180deg,rgba(47,230,255,.6),rgba(255,62,168,.15));
   --die-face:#0f1022; --die-edge:#2fe6ff; --die-pip:#2fe6ff; --die-pip-red:#ff3ea8;
-  --title:"Orbitron","Inter",system-ui,sans-serif; --serif:"Inter",system-ui,sans-serif; --num:"Inter",system-ui,sans-serif;
+  --title:"Oxanium",system-ui,sans-serif; --serif:"Exo 2",system-ui,sans-serif; --num:"Exo 2",system-ui,sans-serif; --sans:"Exo 2",system-ui,sans-serif;
+  --title-case:uppercase; --title-space:.08em; --title-weight:700; --title-k:1;
   color-scheme:dark;
 }
 :root[data-theme="neon"] .brand h1{ text-shadow:0 0 8px rgba(47,230,255,.55),0 0 22px rgba(255,62,168,.25); }
 :root[data-theme="neon"] .block header h2{ text-shadow:0 0 6px rgba(47,230,255,.35); }
 :root{
   font-variant-numeric:lining-nums;
-  --serif:"Alegreya","EB Garamond",Georgia,"Palatino Linotype",Palatino,serif;
-  --title:"Cinzel","Trajan Pro","Alegreya",Georgia,serif; --num:"Alegreya",Georgia,serif;
-  --sans:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  /* fontes: --title títulos · --serif textos de leitura · --num números · --sans interface (o tema neon troca todas) */
+  --serif:"Spectral","EB Garamond",Georgia,"Palatino Linotype",Palatino,serif;
+  --title:"Marcellus SC","Trajan Pro",Georgia,serif; --num:"Spectral",Georgia,serif;
+  /* títulos de bloco: a Marcellus SC já tem versaletes e um só peso, então não usa caixa alta nem negrito; --title-k ajusta o tamanho */
+  --title-case:none; --title-space:.05em; --title-weight:400; --title-k:1.18;
+  --sans:"Mulish","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
   --tap:36px; --radius:8px; --maxw:1520px;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
