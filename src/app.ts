@@ -7,14 +7,14 @@
    Aberto direto do computador (file://), o navegador não deixa ler os .json;
    nesse caso usamos data/dados-offline.js, se ele existir (vem no pacote de teste).
    ========================================================================== */
-const VERSAO = '1.20';
+const VERSAO = '1.20.1';
 const DB = {} as BancoDeDados;
 (function(){
   /* arquivo de dados → nome no DB. Os arquivos com vários grupos (null) entram com os nomes de dentro. */
   const DADOS = { advantages:'advantages', disadvantages:'disadvantages', skills:'skillsRaw', spells:'spellsRaw',
                   equipment:null, powers:null, cyberware:null, fantasy:null };
   const SCRIPTS = ['database', 'attributes', 'skills', 'equipment', 'magic', 'races', 'campaign', 'character', 'session',
-                   'theme', 'dice', 'combat', 'inventory', 'effects', 'icons', 'home', 'papel', 'controle', 'cloud', 'convite', 'mesa-viva', 'entrada', 'efeitos-mapa', 'recompensas', 'mesa-centro', 'painel'];
+                   'theme', 'dados3d', 'dice', 'combat', 'inventory', 'effects', 'icons', 'home', 'papel', 'controle', 'cloud', 'convite', 'mesa-viva', 'entrada', 'efeitos-mapa', 'recompensas', 'mesa-centro', 'painel'];
   const raiz = document.documentElement;
   raiz.style.visibility = 'hidden'; // esconde a página até tudo carregar (evita piscar sem tema)
   const mostrar = () => { raiz.style.visibility = ''; };

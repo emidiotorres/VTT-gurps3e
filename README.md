@@ -1,6 +1,6 @@
 # VTT GURPS 3ª Edição
 
-Ficha e mesa virtual para GURPS 3e (versão 1.20).
+Ficha e mesa virtual para GURPS 3e (versão 1.20.1).
 
 Site: https://emidiotorres.github.io/VTT-gurps3e/
 
@@ -38,6 +38,7 @@ VTT-gurps3e/
 │   ├── character.ts    ficha: telas, salvar/abrir e impressão
 │   ├── session.ts      estado da sessão, consulta rápida da ficha e aba Campanha
 │   ├── theme.ts        tema visual e foto do personagem
+│   ├── dados3d.ts      desenho dos dados em canvas e lançamento livre na mesa
 │   ├── dice.ts         rolador de dados 3D
 │   ├── combat.ts       mesa de jogo: combate, mágicas, bestiário e tabuleiro
 │   ├── inventory.ts    arsenal: armas, armaduras e itens personalizados
