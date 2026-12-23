@@ -164,7 +164,7 @@ body[data-view="inicio"]{ padding-bottom:0; }
   transition:transform .25s, box-shadow .25s, border-color .25s; }
 .home-card:hover, .home-card:focus-visible{ border-color:var(--accent); }
 .home-card::before{ content:""; position:absolute; left:18px; right:18px; top:-1px; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); }
-.home-card b{ font-family:var(--title); font-size:21px; letter-spacing:.06em; color:var(--accent); text-transform:uppercase; }
+.home-card b{ font-family:var(--title); font-weight:var(--title-weight); font-size:calc(21px * var(--title-k)); letter-spacing:var(--title-space); text-transform:var(--title-case); color:var(--accent); }
 .hc-gem{ width:62px; height:62px; display:grid; place-items:center; font-size:30px; border-radius:16px; transform:rotate(45deg); margin:4px 0 8px 6px;
   background:radial-gradient(circle at 35% 30%,var(--primary-hi),var(--primary)); border:2px solid var(--accent); box-shadow:0 0 0 4px var(--accent-soft), 0 8px 16px rgba(0,0,0,.45); transition:transform .6s cubic-bezier(.3,1.4,.5,1); }
 .hc-gem i{ font-style:normal; transform:rotate(-45deg); }
