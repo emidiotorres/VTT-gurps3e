@@ -29,6 +29,8 @@ const BLOCK_ICONS = {
   'h-attrs':'assets/icons/bloco-atributos.png',
   'h-sec':'assets/icons/bloco-secundarias.png',
   'h-def':'assets/icons/bloco-defesas.png',
+  'h-desc':'assets/icons/bloco-descricao.png',
+  'h-dis':'assets/icons/bloco-desvantagens.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
