@@ -39,6 +39,9 @@ const BLOCK_ICONS = {
   'h-quirk':'assets/icons/bloco-peculiaridades.png',
   'h-skills':'assets/icons/bloco-pericias.png',
   'h-man':'assets/icons/bloco-manobras.png',
+  'h-pow':'assets/icons/bloco-poderes.png',
+  'h-cyb':'assets/icons/bloco-cyberware.png',
+  'h-spells':'assets/icons/bloco-grimorio.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
