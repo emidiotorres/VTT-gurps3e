@@ -28,6 +28,7 @@ const BLOCK_ICONS = {
     'h-race': 'assets/icons/bloco-raca.png',
     'h-attrs': 'assets/icons/bloco-atributos.png',
     'h-sec': 'assets/icons/bloco-secundarias.png',
+    'h-def': 'assets/icons/bloco-defesas.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
