@@ -42,6 +42,7 @@ const BLOCK_ICONS = {
     'h-pow': 'assets/icons/bloco-poderes.png',
     'h-cyb': 'assets/icons/bloco-cyberware.png',
     'h-spells': 'assets/icons/bloco-grimorio.png',
+    'h-weap': 'assets/icons/bloco-armas.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
