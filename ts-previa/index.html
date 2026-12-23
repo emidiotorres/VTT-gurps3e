@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prévia do VTT GURPS</title>
+<meta name="claude:search" content="Prévia visual de uma mesa virtual de RPG para GURPS 3ª edição, escrita em TypeScript. Tem tela inicial ilustrada, ficha de personagem em pergaminho com brasões de atributos e mapa de cripta em hexágonos com combate e dados 3D. Visual medieval em azul-petróleo, vinho e dourado.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <a class="logo" href="#inicio" aria-label="VTT GURPS 3ª edição, início"></a>
+  <nav aria-label="Telas">
+    <a href="#inicio">Início</a>
+    <a href="#ficha">Ficha</a>
+    <a href="#mesa">Mesa</a>
+  </nav>
+</header>
+<main id="tela"></main>
+<aside class="dados" aria-label="Rolagem de dados">
+  <div class="bandeja" id="bandeja" aria-hidden="true"></div>
+  <p id="resultado" role="status" aria-live="polite"><b>Toque em algo para testar</b><span>Perícias, defesas e danos rolam aqui.</span></p>
+  <button type="button" data-acao="rolar3d">Rolar 3D</button>
+</aside>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>
