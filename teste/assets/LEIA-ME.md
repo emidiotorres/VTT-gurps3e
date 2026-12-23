@@ -1,5 +1,6 @@
 # Imagens
 
+- `app/`: ícones do app instalado no celular (o de nome `mascara` tem folga para o Android recortar).
 - `images/`: a logo do app em PNG.
 - `icons/`: os desenhos das raças, dos blocos da ficha e dos cartões da tela inicial.
 
