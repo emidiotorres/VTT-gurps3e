@@ -26,23 +26,6 @@ const RACE_ICONS = {
 /* id do título do bloco → imagem. Bloco sem desenho continua com o caractere. */
 const BLOCK_ICONS = {
   'h-race':'assets/icons/bloco-raca.png',
-  'h-attrs':'assets/icons/bloco-atributos.png',
-  'h-sec':'assets/icons/bloco-secundarias.png',
-  'h-def':'assets/icons/bloco-defesas.png',
-  'h-desc':'assets/icons/bloco-descricao.png',
-  'h-dis':'assets/icons/bloco-desvantagens.png',
-  'h-adv':'assets/icons/bloco-vantagens.png',
-  'h-enc':'assets/icons/bloco-carga.png',
-  'h-ars':'assets/icons/bloco-arsenal.png',
-  'h-items':'assets/icons/bloco-equipamentos.png',
-  'h-armor':'assets/icons/bloco-armadura.png',
-  'h-quirk':'assets/icons/bloco-peculiaridades.png',
-  'h-skills':'assets/icons/bloco-pericias.png',
-  'h-man':'assets/icons/bloco-manobras.png',
-  'h-pow':'assets/icons/bloco-poderes.png',
-  'h-cyb':'assets/icons/bloco-cyberware.png',
-  'h-spells':'assets/icons/bloco-grimorio.png',
-  'h-weap':'assets/icons/bloco-armas.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
