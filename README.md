@@ -9,7 +9,9 @@ Site: https://emidiotorres.github.io/VTT-gurps3e/
 ```
 VTT-gurps3e/
 ├── index.html          a página (só o HTML; estilos e código ficam nas pastas abaixo)
+├── manifest.webmanifest  nome, ícone e cores do app instalado no celular
 ├── assets/
+│   ├── app/            ícones do app instalado no celular
 │   ├── images/         logo
 │   ├── icons/          desenhos das raças, dos blocos e da tela inicial
 │   └── sounds/         (reservada)
@@ -100,6 +102,14 @@ python3 ferramentas/publicar_teste.py teste
 ```
 
 Ela abre em `…/VTT-gurps3e/teste/`, com um selo "Versão de teste", e guarda tudo no navegador com nomes próprios (não mistura com o site).
+
+## Instalar no celular
+
+- Android (Chrome): abra o site, toque em ⋮ e em "Adicionar à tela inicial" ou "Instalar app".
+- iPhone (Safari): abra o site, toque em Compartilhar e em "Adicionar à Tela de Início".
+
+O app instalado abre sempre a versão publicada do site e precisa de internet: não há service worker, para não prender versões antigas.
+No iPhone, o app guarda os dados separado do Safari. Salve as fichas na nuvem ou em `.json` antes de instalar.
 
 ## Fichas na nuvem (opcional)
 
