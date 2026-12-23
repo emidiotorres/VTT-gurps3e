@@ -34,6 +34,7 @@ const BLOCK_ICONS = {
     'h-adv': 'assets/icons/bloco-vantagens.png',
     'h-enc': 'assets/icons/bloco-carga.png',
     'h-ars': 'assets/icons/bloco-arsenal.png',
+    'h-items': 'assets/icons/bloco-equipamentos.png',
 };
 /* data-go do cartão da tela inicial → imagem */
 const HOME_ICONS = {
