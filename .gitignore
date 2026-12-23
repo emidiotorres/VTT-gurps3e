@@ -1,3 +1,4 @@
 data/dados-offline.js
 __pycache__/
 *.zip
+node_modules/
