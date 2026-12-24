@@ -2,10 +2,9 @@
 /* ==========================================================================
    v1.7: EFEITOS 3D E TRANSIÇÕES (html[data-fx] = full | soft | off)
    ========================================================================== */
-/* Dados: miolo sólido, para não aparecerem frestas nos cantos arredondados do cubo */
-.die-core{ position:absolute; inset:4px; border-radius:6px; background:var(--die-edge); }
+/* Dados da tela inicial: faces de quina viva e miolo sólido, para o cubo ficar fechado (os da mesa são desenhados em dados3d.ts) */
+.die-core{ position:absolute; inset:1px; background:var(--die-edge); }
 .die-core.cx{ transform:rotateY(90deg); } .die-core.cy{ transform:rotateX(90deg); }
-.die-wrap.landed .die-core{ visibility:hidden; }
 
 /* Troca de visão e de guia (View Transitions; quem não tem a API recebe a classe .fx-enter) */
 html:is([data-fx="full"],[data-fx="soft"]) .appbar{ view-transition-name:fx-appbar; }
@@ -90,12 +89,10 @@ html[data-fx="full"] .vx-res.fx-heal{ animation:fx-heal .7s ease; }
 /* Mesa de dados: impacto, decisivos e resultado que vira */
 html[data-fx="full"] .tray.fx-thud{ animation:fx-thud .35s ease; }
 @keyframes fx-thud{ 30%{ transform:translateY(2px) scale(.995); } }
-html[data-fx="full"] .die-wrap.thrown .die-shadow{ animation:fx-shadow 1.15s cubic-bezier(.2,.7,.25,1) both; }
-@keyframes fx-shadow{ 0%{ opacity:.05; transform:translateZ(-30px) scale(.4); } 45%{ opacity:.5; transform:translateZ(-30px) scale(1); } 65%{ opacity:.3; transform:translateZ(-30px) scale(.8); } 100%{ opacity:.45; transform:translateZ(-30px) scale(1); } }
 html[data-fx="full"] .tray.fx-crit-fail{ animation:fx-shake .6s ease; }
 html[data-fx="full"] .tray.fx-crit-fail::after{ content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 40%, rgba(200,20,10,.55)); animation:fx-fade-out .9s ease forwards; }
 @keyframes fx-shake{ 0%,100%{ transform:none; } 10%{ transform:translate(-7px,2px) rotate(-1.2deg); } 25%{ transform:translate(6px,-2px) rotate(1deg); } 40%{ transform:translate(-5px,1px); } 55%{ transform:translate(4px,0); } 70%{ transform:translate(-2px,0); } }
-html[data-fx="full"] .tray.fx-crit-ok .face.die-flat{ box-shadow:0 0 18px 4px rgba(246,215,122,.85); }
+html[data-fx="full"] .tray.fx-crit-ok .tray-dice{ filter:drop-shadow(0 0 9px rgba(246,215,122,.95)); }
 .fx-spark{ position:absolute; left:50%; top:50%; width:7px; height:7px; margin:-3px; border-radius:50%; pointer-events:none; z-index:4;
   background:radial-gradient(circle,#fff8dc,#f6d77a 45%,rgba(214,170,85,0)); animation:fx-spark .95s cubic-bezier(.15,.7,.3,1) forwards; }
 :root[data-theme="neon"] .fx-spark{ background:radial-gradient(circle,#fff,#2fe6ff 45%,rgba(255,62,168,0)); }
@@ -164,7 +161,7 @@ body[data-view="inicio"]{ padding-bottom:0; }
   transition:transform .25s, box-shadow .25s, border-color .25s; }
 .home-card:hover, .home-card:focus-visible{ border-color:var(--accent); }
 .home-card::before{ content:""; position:absolute; left:18px; right:18px; top:-1px; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); }
-.home-card b{ font-family:var(--title); font-size:21px; letter-spacing:.06em; color:var(--accent); text-transform:uppercase; }
+.home-card b{ font-family:var(--title); font-weight:var(--title-weight); font-size:calc(21px * var(--title-k)); letter-spacing:var(--title-space); text-transform:var(--title-case); color:var(--accent); }
 .hc-gem{ width:62px; height:62px; display:grid; place-items:center; font-size:30px; border-radius:16px; transform:rotate(45deg); margin:4px 0 8px 6px;
   background:radial-gradient(circle at 35% 30%,var(--primary-hi),var(--primary)); border:2px solid var(--accent); box-shadow:0 0 0 4px var(--accent-soft), 0 8px 16px rgba(0,0,0,.45); transition:transform .6s cubic-bezier(.3,1.4,.5,1); }
 .hc-gem i{ font-style:normal; transform:rotate(-45deg); }
@@ -177,8 +174,8 @@ html[data-fx="full"] .home-card:hover .hc-gem{ transform:rotate(45deg) rotateX(3
 .home-quick{ position:relative; z-index:2; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 .home-dice{ position:absolute; inset:0; pointer-events:none; perspective:1000px; transform-style:preserve-3d; z-index:0; }
 .hd-die{ position:absolute; width:52px; height:52px; transform-style:preserve-3d; animation:hd-float var(--t,14s) ease-in-out infinite alternate; }
-.hd-die .die{ transition:none; animation:hd-rot var(--r,20s) linear infinite; }
-.hd-die .face{ backface-visibility:hidden; }
+.hd-die .die{ animation:hd-rot var(--r,20s) linear infinite; }
+.hd-die .face{ border-radius:0; border-color:transparent; background-color:var(--die-edge); background-origin:border-box; }
 @keyframes hd-float{ from{ transform:translate3d(0,0,var(--z,0px)); } to{ transform:translate3d(var(--dx,30px),var(--dy,-40px),var(--z,0px)); } }
 @keyframes hd-rot{ from{ transform:rotateX(0) rotateY(0) rotateZ(0); } to{ transform:rotateX(360deg) rotateY(720deg) rotateZ(360deg); } }
 html:not([data-fx="full"]) .logo-coin, html:not([data-fx="full"]) .logo-ring, html:not([data-fx="full"]) .hd-die, html:not([data-fx="full"]) .hd-die .die{ animation:none; }
