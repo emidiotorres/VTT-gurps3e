@@ -40,7 +40,7 @@ const Bicho = (function () {
     }
     function criar(x, nome) { const P = masterProfile(); if (!Array.isArray(P.npcs))
         P.npcs = []; let nm = nome, i = 2; while (P.npcs.some(n => n.nome === nm))
-        nm = `${nome} ${i++}`; const n = { id: uid(), nome: nm, sheet: ficha(x, nm), updated: new Date().toISOString() }; P.npcs.push(n); return n; }
+        nm = `${nome} ${i++}`; const st = ficha(x, nm); comFichaDeNpc(st, () => { }); /* livros e regras da campanha */ /* livros e regras da campanha */ const n = { id: uid(), nome: nm, sheet: st, updated: new Date().toISOString() }; P.npcs.push(n); return n; }
     const mostrar = n => { if (typeof Fichas !== 'undefined' && Fichas)
         Fichas.abrir('npc:' + n.id, true); };
     function doModelo(k) { const b = BESTIARY.find(x => x.k === k); if (!b)

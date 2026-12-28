@@ -197,6 +197,11 @@ document.addEventListener('click', ev => {
         }
         case 'out': {
             const c = S.master.chars.find(x => x.id === id);
+            if (c.reserva) {
+                delete c.reserva;
+                c.track.out = false;
+                break;
+            }
             c.track.out = !c.track.out;
             break;
         }
@@ -331,7 +336,7 @@ function combatants(includePlayer) {
             list.push(cbFromSheet(sh, 'p', 'me', playerTrack()));
     }
     else
-        S.master.chars.forEach(c => { try {
+        S.master.chars.filter(c => !c.reserva).forEach(c => { try {
             list.push(cbFromSheet(c.sheet, 'm', c.id, c.track));
         }
         catch (e) { } });
@@ -1502,7 +1507,7 @@ function mesaMaster() {
       <details class="pc-more"><summary>Perícias e mágicas</summary><div class="m-list">${top.concat(o.spells.slice(0, 6)).map(s => `<button type="button" class="m-skill rollable"${rT(s.name, s.cast ?? s.nh, who)}><span>${esc(s.name)}</span><b>${s.cast ?? s.nhText ?? s.nh}</b></button>`).join('')}</div></details>
       ${condsHtml(t, 'm', c.id)}
       <div class="gm-foot"><button type="button" class="btn" data-mact="consult" data-id="${c.id}">📖 Ficha</button>
-        <button type="button" class="btn ghost" data-mact="out" data-id="${c.id}">${t.out ? 'Voltar ao combate' : 'Fora do combate'}</button>
+        <button type="button" class="btn ghost" data-mact="out" data-id="${c.id}">${c.reserva ? 'Trazer ao tabuleiro' : t.out ? 'Voltar ao combate' : 'Fora do combate'}</button>
         <button type="button" class="btn ghost" data-mact="mremove" data-id="${c.id}">Remover</button></div></article>`;
     }).join('') + npcs.map(n => npcCardHtml(n, M)).join('');
     return `<div class="mesa gm">
@@ -1594,11 +1599,11 @@ const TT = {
     fmtMod(n) { return n > 0 ? '+' + n : n === 0 ? '0' : '−' + Math.abs(n); },
     list() {
         const S = sessionState, out = [];
-        S.master.chars.forEach(c => { try {
+        S.master.chars.filter(c => !c.reserva).forEach(c => { try {
             out.push(cbFromSheet(c.sheet, 'm', c.id, c.track));
         }
         catch (e) { } });
-        if (!out.length && papel !== 'mestre') {
+        if (!S.master.chars.length && papel !== 'mestre') {
             const sh = playerSheet();
             if (sh) {
                 try {
