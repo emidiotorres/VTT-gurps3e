@@ -1,0 +1,83 @@
+"use strict";
+/* Visual "mapa em pó de ouro" (v1.23): o fundo, os ícones de traço e a marca-d'água dos blocos. As cores e medidas ficam em css/visual.css.
+   Os textos do app continuam com os emojis: aqui cada um ganha ao lado um ícone de traço, e o CSS esconde o emoji.
+   Assim quem lê o texto do botão pelo código, ou imprime a ficha, continua vendo o mesmo de antes. */
+(function () {
+    const TRACOS = {
+        '🏠': 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6', '📜': 'M7 4h11a2 2 0 0 1 2 2v2h-4M7 4a2 2 0 0 0-2 2v11M7 4a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V6M5 17H3v1a2 2 0 0 0 2 2h6M11.500 9h2.500M11.500 13h2.500',
+        '🎲': 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', '⚜': 'M4 18h16M5 15l-1-8 5 4 3-6 3 6 5-4-1 8z',
+        '☁': 'M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.300 1.500A3.300 3.300 0 0 1 17.500 18z', '💾': 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+        '📤': 'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6', '📥': 'M12 4v11M8 11l4 4 4-4M5 14v6h14v-6', '🖨': 'M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z',
+        '📷': 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3 3 0 1 0 0 6.500a3 3 0 1 0 0-6.500', '⚙': 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100',
+        '🔥': 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z', '♥': 'M12 20C5 15 4 11.500 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 2.500-1 6-8 11z',
+        '🔒': 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', '📖': 'M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500',
+        '⚔': 'M4 4l12 12M20 4L8 16M14 18l4-4M10 18l-4-4M17 17l3 3M7 17l-3 3', '👥': 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5.500a3 3 0 0 1 0 5M17.500 14.500c2.300.8 3.500 2.700 3.500 5.500',
+        '✨': 'M12 4l1.800 6.200L20 12l-6.200 1.800L12 20l-1.800-6.200L4 12l6.200-1.800z', '⛰': 'M3 19l6-11 4 6 2-3 6 8z', '🎁': 'M4 10h16v3H4zM6 13v7h12v-7M12 10v10M12 10C8 10 7 5 9.500 5S12 10 12 10zM12 10c4 0 5-5 2.500-5S12 10 12 10z',
+        '🙈': 'M4 4l16 16M9.500 6.500A9 9 0 0 1 21 12a14 14 0 0 1-2.500 3M6.500 8A14 14 0 0 0 3 12c2 4 5.500 6 9 6a9 9 0 0 0 3-.5', '👁': 'M3 12c2-4 5.500-6 9-6s7 2 9 6c-2 4-5.500 6-9 6s-7-2-9-6zM12 9.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5',
+        '🗑': 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', '🖼': 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4', '🔗': 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', '📺': 'M4 6h16v11H4zM9 20h6',
+        '📏': 'M3 15L15 3l6 6L9 21zM7 11l2 2M10 8l3 3M13 5l2 2', '📋': 'M6 5h12v15H6zM9 3h6v4H9zM9 11h6M9 15h6', '✋': 'M7 13V7a1.500 1.500 0 0 1 3 0v4M10 11V5a1.500 1.500 0 0 1 3 0v6M13 11V6a1.500 1.500 0 0 1 3 0v6M16 11a1.500 1.500 0 0 1 3 0v3c0 4-2.500 7-6 7-3 0-4.500-1.500-6-4l-3-4c1-1.500 2.500-1 3 0',
+        '🌫': 'M4 8c2-1.500 4-1.500 6 0s4 1.500 6 0 3-1.300 4-1M4 13c2-1.500 4-1.500 6 0s4 1.500 6 0 3-1.300 4-1M4 18c2-1.500 4-1.500 6 0s4 1.500 6 0 3-1.300 4-1',
+        '🎵': 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-2.500-2.500H9M19 16a2.500 2.500 0 1 1-2.500-2.500H19'
+    };
+    const NS = 'http://www.w3.org/2000/svg';
+    const achar = new RegExp('(' + Object.keys(TRACOS).join('|') + ')\\uFE0F?', 'u');
+    /* onde não mexer: campos, desenhos, fichas do mapa e o papel dos handouts (o texto é do Mestre) */
+    const FORA = 'script,style,textarea,select,option,svg,canvas,[contenteditable],.vi-em,.race-medal,.token,.ho-texto p';
+    function trocarNoTexto(t) {
+        let resto = t, m;
+        while ((m = achar.exec(resto.data))) {
+            const emoji = resto.splitText(m.index), depois = emoji.splitText(m[0].length);
+            const s = document.createElement('span');
+            s.className = 'vi-em';
+            s.textContent = m[0];
+            const g = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+            g.setAttribute('class', 'vi-ln');
+            g.setAttribute('viewBox', '0 0 24 24');
+            g.setAttribute('aria-hidden', 'true');
+            p.setAttribute('d', TRACOS[m[1]]);
+            g.appendChild(p);
+            emoji.replaceWith(s, g);
+            resto = depois;
+        }
+    }
+    function trocar(raiz) {
+        const dono = raiz instanceof Element ? raiz : raiz.parentElement;
+        if (!dono || dono.closest(FORA))
+            return;
+        if (raiz instanceof Text) {
+            trocarNoTexto(raiz);
+            return;
+        }
+        const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), textos = [];
+        while (w.nextNode())
+            textos.push(w.currentNode);
+        textos.forEach(t => { if (achar.test(t.data) && !t.parentElement.closest(FORA))
+            trocarNoTexto(t); });
+    }
+    const enfeite = (classe) => { const i = document.createElement('i'); i.className = classe; i.setAttribute('aria-hidden', 'true'); return i; };
+    function marcaDagua(dono, origem) {
+        if (dono.querySelector(':scope > .vi-agua'))
+            return;
+        const a = enfeite('vi-agua');
+        a.style.setProperty('--gi', origem.style.getPropertyValue('--gi'));
+        dono.appendChild(a);
+    }
+    function enfeitar() {
+        document.querySelectorAll('section.block > header h2.fx-gi').forEach(h => marcaDagua(h.closest('section.block'), h));
+        document.querySelectorAll('.home-card .hc-img').forEach(i => marcaDagua(i.closest('.home-card'), i));
+        document.querySelectorAll('.block > header h2, .vx-card h3').forEach(h => { if (!h.querySelector('.vi-fio'))
+            h.insertBefore(enfeite('vi-fio'), h.querySelector('small')); });
+    }
+    const relevo = document.createElement('div');
+    relevo.className = 'vi-relevo';
+    relevo.setAttribute('aria-hidden', 'true');
+    document.body.prepend(relevo);
+    trocar(document.body);
+    enfeitar();
+    let pedido = 0;
+    new MutationObserver(ms => {
+        ms.forEach(m => m.addedNodes.forEach(trocar));
+        if (!pedido)
+            pedido = requestAnimationFrame(() => { pedido = 0; enfeitar(); });
+    }).observe(document.body, { childList: true, subtree: true });
+})();
