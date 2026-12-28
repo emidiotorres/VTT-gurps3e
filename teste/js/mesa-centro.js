@@ -10,6 +10,7 @@
     const RC = () => typeof Recompensas !== 'undefined' ? Recompensas : null;
     const HO = () => typeof Handouts !== 'undefined' ? Handouts : null;
     const BI = () => typeof Biblioteca !== 'undefined' ? Biblioteca : null;
+    const MU = () => [typeof Entregas !== 'undefined' && Entregas, typeof Calendario !== 'undefined' && Calendario, typeof MapaMundo !== 'undefined' && MapaMundo, typeof Mural !== 'undefined' && Mural].filter(Boolean); // o mundo
     const SO = () => typeof Sons !== 'undefined' ? Sons : null;
     function painelJogador() {
         const sh = playerSheet();
@@ -52,7 +53,7 @@
         const h = _mm();
         if (document.body.dataset.tv === '1')
             return h;
-        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '') + (HO() && papel ? HO().cartaoMesa() : '') + (BI() && papel ? BI().cartaoMesa() : '') + (SO() && papel === 'mestre' ? SO().cartaoMesa() : '');
+        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '') + (HO() && papel ? HO().cartaoMesa() : '') + (BI() && papel ? BI().cartaoMesa() : '') + (papel ? MU().map(m => m.cartaoMesa()).join('') : '') + (SO() && papel === 'mestre' ? SO().cartaoMesa() : '');
         return extra ? h.replace('<div class="dice-col">', `<div class="dice-col mc-col">${extra}`) : h;
     };
     /* ---------- O palco ---------- */
@@ -66,7 +67,7 @@
             return 'alvo';
         if (card.classList.contains('mc-jog'))
             return 'eu';
-        if (card.classList.contains('mc-hand') || card.classList.contains('mc-bib'))
+        if (card.classList.contains('mc-hand') || card.classList.contains('mc-bib') || card.classList.contains('mc-mundo'))
             return papel === 'mestre' ? 'camp' : 'ach';
         if (card.classList.contains('mc-som'))
             return 'som';
@@ -149,7 +150,7 @@
             ativa = tem.length ? tem[0][0] : 'alvo';
         const gav = document.createElement('div');
         gav.className = 'pl-gaveta';
-        gav.innerHTML = `<div class="pl-abas" role="tablist">${tem.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ativa}" data-pl="aba" data-v="${k}">${k === 'alvo' && selNome ? esc(selNome.slice(0, 18)) : n}${k === 'eu' && document.querySelector('.mc-jog .rc-box') ? ' <i class="pl-novo">🎁</i>' : ''}${k === 'ach' && ((HO() && HO().temNovo()) || (BI() && BI().temNovo())) ? ' <i class="pl-novo">✉</i>' : ''}</button>`).join('')}</div><div class="pl-conteudo"></div><div class="pl-dados"></div>`;
+        gav.innerHTML = `<div class="pl-abas" role="tablist">${tem.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ativa}" data-pl="aba" data-v="${k}">${k === 'alvo' && selNome ? esc(selNome.slice(0, 18)) : n}${k === 'eu' && document.querySelector('.mc-jog .rc-box') ? ' <i class="pl-novo">🎁</i>' : ''}${k === 'ach' && ((HO() && HO().temNovo()) || (BI() && BI().temNovo()) || (typeof Entregas !== 'undefined' && Entregas && Entregas.temNovo())) ? ' <i class="pl-novo">✉</i>' : ''}</button>`).join('')}</div><div class="pl-conteudo"></div><div class="pl-dados"></div>`;
         const cont = gav.querySelector('.pl-conteudo');
         tem.forEach(([k]) => { const sec = document.createElement('section'); sec.dataset.aba = k; sec.hidden = k !== ativa; grupos[k].forEach(c => sec.appendChild(c)); cont.appendChild(sec); });
         (grupos.dados || []).forEach(c => gav.querySelector('.pl-dados').appendChild(c));

@@ -1455,7 +1455,7 @@ function bestListHtml() {
     const q = BEST_F.q.trim().toLowerCase();
     const list = BESTIARY.filter(b => (!q || b.name.toLowerCase().includes(q)) && (!BEST_F.book || b.book === BEST_F.book) && (!BEST_F.cat || b.cat === BEST_F.cat) && (!BEST_F.hab || (b.hab || []).includes(BEST_F.hab))).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
     return `<p class="best-count">${list.length} de ${BESTIARY.length} criaturas</p><div class="best">${list.map(b => `<div class="best-row"><span><b>${esc(b.name)}</b><small>${esc(b.src)} · ST ${b.ST} DX ${b.DX} HT ${b.HT}${b.pv ? ' · PV ' + b.pv : ''} · Desl. ${b.move} · RD ${b.rd} · ${esc(b.attacks[0].n)} ${esc(b.attacks[0].e)}${b.hab && b.hab.length ? ` <i>· ${esc(b.hab.join(', '))}</i>` : ''}</small>${b.note ? `<small>${esc(b.note)}</small>` : ''}</span>
-      <span class="best-btns">${[1, 3].map(n => `<button type="button" class="pill" data-mact2="npcadd" data-k="${b.k}" data-n="${n}">+${n}</button>`).join('')}</span></div>`).join('') || '<p class="empty">Nenhuma criatura com esses filtros.</p>'}</div>`;
+      <span class="best-btns">${[1, 3].map(n => `<button type="button" class="pill" data-mact2="npcadd" data-k="${b.k}" data-n="${n}">+${n}</button>`).join('')}<button type="button" class="pill" data-bx="modelo" data-k="${b.k}" title="Criar um NPC da campanha a partir desta criatura">NPC</button></span></div>`).join('') || '<p class="empty">Nenhuma criatura com esses filtros.</p>'}</div>`;
 }
 document.addEventListener('input', e => { const f = e.target.closest('[data-bestf]'); if (!f)
     return; BEST_F[f.dataset.bestf] = f.value; const box = document.getElementById('bestList'); if (box)
