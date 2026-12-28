@@ -756,6 +756,25 @@ const Nuvem = (function () {
         get campanhaMestre() { return ligadaAqui() ? cn.id : null; },
         get campanhaJogador() { return cj && user() && cj.user === user().id ? cj : null; },
         versaoRegras() { return ligadaAqui() ? cn.at : null; },
+        /* outra campanha vai entrar no lugar da aberta (campanha-completa.ts). Antes: espera o envio em curso e manda o que falta da atual */
+        async antesDeTrocar(mesma) {
+            if (!ligadaAqui())
+                return true;
+            for (let i = 0; i < 20 && ocupado; i++)
+                await new Promise(ok => setTimeout(ok, 300));
+            if (ocupado)
+                return false;
+            clearTimeout(timer);
+            return mesma || dadosJson() === enviado || !!(await enviar());
+        },
+        /* depois: a mesma campanha segue ligada e vai para a nuvem; outra fica desligada, para não gravar por cima da que está lá */
+        trocou(mesma) { clearTimeout(timer); if (mesma && cn) {
+            cn.dirty = true;
+            enviado = null;
+        }
+        else
+            cn = null; gravar(CN_KEY, cn); membros = null; redesenhar(); if (MV())
+            MV().religar(); },
         aceitarConvite, carregarMembros, presenca, atualizarRegras, levarAMesa,
         get membros() { return membros && ligadaAqui() && membrosDe === cn.id ? membros : []; },
         get convitePendente() { return codigoPendente; },

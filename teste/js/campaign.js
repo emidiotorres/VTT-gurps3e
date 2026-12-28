@@ -297,6 +297,10 @@ function renderProfileEditor() {
       <button type="button" class="btn primary" data-cact="export">📤 Exportar Configurações</button>
       <button type="button" class="btn ghost" data-cact="fromsheet">Copiar das Configurações de jogo da ficha aberta</button>
       <button type="button" class="btn ghost" data-cact="newprofile">Nova campanha</button></div>
+    <section class="block pf-sec cc-sec"><header><h2>🔒 Campanha completa (só do Mestre)</h2></header>
+      <p class="hint">“Exportar Configurações”, acima, é o arquivo dos jogadores: regras, livros, limites e itens. Este aqui leva <b>tudo</b>: NPCs, ligações, sessões, mapas, Biblioteca, fichas e o tabuleiro. <b>Ele tem os seus segredos: não envie aos jogadores.</b> A lixeira, o histórico e os sons que você adicionou ficam só neste navegador.</p>
+      <div class="cc-btns"><button type="button" class="btn" data-cc="exportar">📤 Exportar campanha completa</button><button type="button" class="btn ghost" data-cc="importar">📥 Importar campanha completa</button></div>
+      <p class="hint">Importar substitui a campanha aberta. Antes de trocar, o site mostra o que há no arquivo.</p></section>
     <section class="block pf-sec"><header><h2>Identificação da campanha</h2></header><div class="pf-grid">
       ${f('name', 'Nome da campanha')}${f('gm', 'Nome do Mestre')}${f('setting', 'Cenário ou ambientação')}${f('system', 'Sistema e edição')}</div>${f('description', 'Descrição da campanha', 'area')}</section>
     <section class="block pf-sec"><header><h2>Livros e Suplementos da Campanha</h2></header>
