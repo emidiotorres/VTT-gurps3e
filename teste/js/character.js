@@ -224,7 +224,19 @@ function saveLocal(showToast) {
 }
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveLocal(false), 400); }
 let toastTimer = null;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+/* com uma janela modal aberta, o aviso vira popover para ficar por cima dela */
+function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.removeAttribute('popover');
+    if (t.showPopover && document.querySelector('dialog:modal')) {
+        t.setAttribute('popover', 'manual');
+        t.showPopover();
+    }
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.removeAttribute('popover'); t.classList.remove('show'); }, 2600);
+}
 /* ---------- Foco preservado entre re-renderizações ---------- */
 function withFocus(fn) {
     const a = document.activeElement, key = a && a.dataset ? a.dataset.fk : null;

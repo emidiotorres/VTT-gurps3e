@@ -84,7 +84,9 @@ const Handouts = (function () {
         });
     }
     const conteudo = (h) => ({ modelo: h.modelo, titulo: h.titulo || '', texto: h.texto || '', ass: h.ass || '', letra: h.letra, lacre: h.lacre, sinal: h.sinal || '', mancha: h.mancha, img: h.img || '', semente: h.semente });
-    function cifrar(h) { const f = embaralhador(), c = conteudo(h); return Object.assign(c, { titulo: f(c.titulo), texto: f(c.texto), ass: f(c.ass), cifrado: true }); }
+    /* língua inventada pelo Mestre (linguas.ts): sai com as palavras dela; as outras, com palavras sorteadas */
+    const LG = () => (typeof Linguas !== 'undefined' && Linguas) || null;
+    function cifrar(h) { const f = (LG() && LG().tradutor(h.lingua)) || embaralhador(), c = conteudo(h); return Object.assign(c, { titulo: f(c.titulo), texto: f(c.texto), ass: f(c.ass), cifrado: true }); }
     /* ================= Mestre ================= */
     const lista = () => { const P = masterProfile(); if (!Array.isArray(P.handouts))
         P.handouts = []; return P.handouts; };
@@ -141,6 +143,8 @@ const Handouts = (function () {
     }
     function linguasConhecidas() {
         const s = new Set((DB.yrthLanguages || []).map(x => x.n).filter(n => !/^Línguas/.test(n)));
+        if (LG())
+            LG().nomes().forEach(n => s.add(n));
         sessionState.master.chars.forEach(c => linguasDe(c.sheet).forEach(l => s.add(l.replace(/\s*\(.*?\)/g, '').trim())));
         return [...s].filter(Boolean).sort((a, b) => a.localeCompare(b));
     }
@@ -310,7 +314,7 @@ const Handouts = (function () {
             const c = await sb(), r = await c.from('entregas').select('id,handout,atualizado_em,titulo:conteudo->>titulo,modelo:conteudo->>modelo,cifrado:conteudo->>cifrado').eq('campanha_id', id).order('atualizado_em', { ascending: false });
             if (r.error || campanhaMinha() !== id)
                 return;
-            let L = (r.data || []).filter(a => !String(a.handout).startsWith('bib:')); // o resto é da Biblioteca (biblioteca.ts)
+            let L = (r.data || []).filter(a => !/^[a-z]{3}:/.test(String(a.handout))); // o resto é da Biblioteca (biblioteca.ts) e do mundo (entregas.ts)
             if (L.some(a => a.cifrado)) { // os que o personagem lê aparecem com o título de verdade
                 const t = await c.from('entregas_traducoes').select('entrega_id,titulo:textos->>titulo').eq('user_id', Cloud.user.id);
                 L = L.map(a => { const x = (t.data || []).find(y => y.entrega_id === a.id); return x ? Object.assign({}, a, { titulo: x.titulo }) : a; });
@@ -537,5 +541,7 @@ const Handouts = (function () {
     Cloud.onUser(() => setTimeout(carregar, 0));
     if (Cloud.user)
         setTimeout(carregar, 0);
-    return { chegou, carregar, cartaoMesa, inicioHtml, temNovo, reduzir, gravar, semTabela };
+    /* um handout novo já escrito, criado por outra parte do app (linguas.ts) */
+    function criar(x) { const h = lista(); novo('carta'); Object.assign(h[h.length - 1], x, { mudou: Date.now() }); saveSession(); }
+    return { criar, chegou, carregar, cartaoMesa, inicioHtml, temNovo, reduzir, gravar, semTabela };
 })();

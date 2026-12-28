@@ -13,6 +13,7 @@ const MesaViva = (function () {
     let rvVisto = null, rvTimer = null, rvAt = 0;
     const HO = () => typeof Handouts !== 'undefined' ? Handouts : null; // vem depois (handouts.ts)
     const BI = () => typeof Biblioteca !== 'undefined' ? Biblioteca : null; // idem (biblioteca.ts)
+    const EN = () => typeof Entregas !== 'undefined' ? Entregas : null; // idem (entregas.ts)
     const SO = () => typeof Sons !== 'undefined' ? Sons : null; // idem (sons.ts)
     const EF = () => typeof Efeitos !== 'undefined' ? Efeitos : null;
     let snap = null, fundo = null, fundoId = null, fotos = {}, rolagens = [], escondido = false, sel = null, zoom = 1;
@@ -110,6 +111,10 @@ const MesaViva = (function () {
                 HO().chegou(payload, a.como); }) // o Mestre mostrou ou recolheu um handout
                 .on('broadcast', { event: 'bib' }, ({ payload }) => { if (BI())
                 BI().chegou(payload, a.como); }) // o Mestre revelou ou escondeu uma entrada da Biblioteca
+                .on('broadcast', { event: 'mundo' }, ({ payload }) => { if (EN())
+                EN().chegou(payload, a.como); }) // mapa do mundo, calendário, mural ou livro mostrado ou escondido
+                .on('broadcast', { event: 'mural' }, ({ payload }) => { if (EN())
+                EN().doGrupo(payload, a.como); }) // alguém mexeu num mural aberto ao grupo
                 .on('broadcast', { event: 'som' }, ({ payload }) => { if (SO() && a.como !== 'mestre')
                 SO().efeitoDaMesa(payload); }) // efeito de uma vez só; o ambiente vai no estado
                 .on('broadcast', { event: 'rolagem' }, ({ payload }) => novaRolagem(payload, false))

@@ -233,7 +233,7 @@ details.consult table{ font-size:13px; }
 
 /* Abas do celular e avisos */
 .tabs{ display:none; }
-.toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--surface-hi); color:var(--ink); border:1px solid var(--accent); padding:10px 16px; border-radius:999px; font-size:14px; z-index:80; opacity:0; pointer-events:none; transition:opacity .2s; box-shadow:var(--shadow); }
+.toast{ position:fixed; left:50%; right:auto; top:auto; margin:0; overflow:visible; bottom:calc(20px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--surface-hi); color:var(--ink); border:1px solid var(--accent); padding:10px 16px; border-radius:999px; font-size:14px; z-index:80; opacity:0; pointer-events:none; transition:opacity .2s; box-shadow:var(--shadow); }
 .toast.show{ opacity:1; }
 #printSheet{ display:none; }
 
