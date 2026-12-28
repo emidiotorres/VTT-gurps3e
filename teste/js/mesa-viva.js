@@ -186,6 +186,16 @@ const MesaViva = (function () {
         bgId = 'f' + (h >>> 0).toString(36);
         return bgId;
     }
+    /* personagem fora do mapa (campo limpo): o jogador continua vendo e mudando o próprio PV, PF e condições */
+    function guardado(c) {
+        try {
+            const x = cbFromSheet(c.sheet, 'm', c.id, c.track);
+            return { key: x.key, dono: c.membro, pv: x.track.pv ?? x.pvMax, pvMax: x.pvMax, pf: x.track.pf ?? x.pfMax, pfMax: x.pfMax, conds: (x.track.entries || []).map(e => e.text) };
+        }
+        catch (e) {
+            return null;
+        }
+    }
     function montarEstado() {
         const G = TT.st(), M = mesaState(), list = TT.list().filter(x => x.scope !== 'p');
         TT.place(G, list);
@@ -210,6 +220,7 @@ const MesaViva = (function () {
         const vis = new Set(out.map(t => t.key));
         return { estado: Object.assign({ campanha: masterProfile().name || '', mapa: { cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, fundo: idDoFundo(G.bg) },
                 vez: vis.has(M.turn) ? M.turn : null, ordem: initOrder().filter(o => vis.has(o.c.id)).map(o => ({ key: o.c.id, nome: o.name })), tokens: out,
+                guardados: chars.filter(c => c.reserva && c.membro).map(guardado).filter(Boolean),
                 rv: Nuvem.versaoRegras ? Nuvem.versaoRegras() : null }, EF() ? EF().estado(G) : {}, SO() ? SO().paraMesa() : {}), fotos: fts };
     }
     function enviarEstado(forcar) {
@@ -257,7 +268,8 @@ const MesaViva = (function () {
     function aplicarPedido(p) {
         if (!p || !p.uid || !p.key)
             return;
-        const G = TT.st(), x = TT.list().find(y => y.key === p.key);
+        const G = TT.st(), fora = sessionState.master.chars.find(y => y.reserva && y.membro === p.uid);
+        const x = TT.list().find(y => y.key === p.key) || (fora && p.t !== 'mover' ? [cbFromSheet(fora.sheet, 'm', fora.id, fora.track)].find(y => y.key === p.key) : null);
         if (!x || x.scope !== 'm')
             return;
         const c = sessionState.master.chars.find(y => y.id === x.id);
@@ -360,7 +372,7 @@ const MesaViva = (function () {
         }
         catch (e) { }
     }
-    const meu = () => snap && user() ? snap.tokens.find(t => t.dono === user().id) : null;
+    const meu = () => snap && user() ? snap.tokens.concat(snap.guardados || []).find(t => t.dono === user().id) : null;
     /* o PV, PF e as condições que o Mestre tem são os que valem: a guia Jogador mostra os mesmos */
     function sincronizarMeu() {
         const m = meu();
@@ -433,7 +445,7 @@ const MesaViva = (function () {
         <div class="tt-bar">${m ? ef.sw : ''}<span class="mv-vez">${vez ? `Vez de <b>${esc(vez.nome)}</b>` : 'Fora de combate'}</span>
           <span class="tt-zoom"><button type="button" class="btn ghost" data-mv="zoom" data-v="-1" aria-label="Diminuir zoom">−</button><b>${Math.round(zoom * 100)}%</b><button type="button" class="btn ghost" data-mv="zoom" data-v="1" aria-label="Aumentar zoom">+</button></span></div>
         ${m ? ef.opts : ''}${mapa}
-        <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre aprovar a sua ficha.'} Os inimigos mostram o estado em palavras.</p></div>
+        <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m && !G.tokens[m.key] ? 'O Mestre limpou o campo: o seu personagem está guardado, com o PV e as condições.' : m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre aprovar a sua ficha.'} Os inimigos mostram o estado em palavras.</p></div>
       <div class="dice-col">${card}${ordem}<div class="mcard dice-panel"><h3>Dados <small>todos veem as suas rolagens</small></h3><div id="mesaDice"></div></div>${rolagensHtml()}</div></div>`;
     }
     // arrastar o próprio token
