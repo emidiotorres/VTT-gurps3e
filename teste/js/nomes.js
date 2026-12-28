@@ -84,7 +84,7 @@ const Nomes = (function () {
     /* ---------- Janela ---------- */
     const J = Entregas ? Entregas.janela('nomesDialog', 'Gerador de nomes') : null;
     if (!J)
-        return { gerar, abrir() { } };
+        return { gerar, abrir() { }, daRaca: () => undefined, povos: [] };
     let estilo = 'cristao', genero = '', saida = [], usar = null, editando = null;
     function pintar() {
         const G = guarda(), gr = {};
@@ -205,5 +205,6 @@ const Nomes = (function () {
         genero = ev.target.value;
     else
         return; saida = gerar(estilo, genero); pintar(); });
-    return { gerar, abrir };
+    const povos = Object.entries(ESTILOS).filter(([, e]) => !e.feito).map(([k, e]) => ({ k, n: e.n, g: e.g }));
+    return { gerar, abrir, daRaca, povos };
 })();

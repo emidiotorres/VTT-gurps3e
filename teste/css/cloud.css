@@ -317,3 +317,10 @@ body[data-tv="1"] #handoutDialog .ho-cv{ width:auto; height:auto; max-width:96vw
 
 /* limpar o campo de batalha */
 .lc-lista{ display:grid; gap:4px; } .lc-lista label{ display:flex; gap:12px; align-items:flex-start; padding:9px 12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; } .lc-lista input{ width:18px; height:18px; margin:2px 0 0; flex:none; accent-color:var(--accent); } .lc-lista small{ display:block; color:var(--muted); }
+
+/* NPC aleatório */
+#geradorDialog{ width:min(760px,calc(100vw - 16px)); } .ge-form{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+.ge-lista{ list-style:none; margin:0; padding:0; display:grid; gap:10px; } .ge-npc{ display:grid; gap:8px; padding:12px 14px; border:1px solid var(--line-strong); border-radius:12px; } .ge-npc p{ font-size:14px; line-height:1.45; } .ge-npc p i{ color:var(--muted); font-style:normal; }
+.ge-topo b{ display:block; font-family:var(--serif); font-size:18px; color:var(--accent); } .ge-topo small{ color:var(--muted); font-size:13px; } .ge-nums{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:14px; } .ge-nums span{ color:var(--muted); } .ge-nums b{ color:var(--ink); }
+.npc-pts{ display:flex; align-items:center; gap:8px; font-size:14px; margin-left:auto; } .npc-pts input{ width:84px; min-height:36px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--input); color:var(--ink); font:inherit; }
+.npc-camp > header .sum{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }

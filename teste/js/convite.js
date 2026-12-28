@@ -516,8 +516,8 @@ const Nuvem = (function () {
         setView('mesa');
     }
     async function atualizarRegras() {
-        if (!cj || !user() || cj.user !== user().id)
-            return;
+        if (!cj || !user() || cj.user !== user().id || editandoNpc())
+            return; // com um NPC aberto, a ficha na tela não é a do jogador
         const c = await sb(), r = await c.rpc('regras_da_campanha', { campanha: cj.id });
         if (r.error)
             return; // sem internet: fica com as regras que já estão aqui
@@ -539,6 +539,8 @@ const Nuvem = (function () {
                 EN().respondeu(resp);
         }
         if (r.data._hash && r.data._hash === cj.hash)
+            return;
+        if (editandoNpc())
             return;
         const P = Object.assign(newProfile(), r.data);
         delete P._hash;

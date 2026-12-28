@@ -12,6 +12,13 @@ const fmtSigned = (n) => (n > 0 ? '+' : '') + fmtPts(n);
 const fmtMoney = (n) => (n < 0 ? '−$' : '$') + Math.abs(Math.round(n)).toLocaleString('pt-BR');
 const fmtKg = (n) => (Math.round(n * 100) / 100).toLocaleString('pt-BR');
 const MAX_SKILL_STEP = 40;
+/* o Mestre está criando ou editando um NPC na Ficha (ver papel.ts) */
+const editandoNpc = () => { try {
+    return !!localStorage.getItem('gurps3e.npc.edicao');
+}
+catch (e) {
+    return false;
+} };
 function defaultState() {
     return {
         version: 1,
@@ -461,10 +468,13 @@ function renderSettings() {
     const S = characterState, c = S.campaign;
     const locked = !!(campaignProfile && c.profileId === campaignProfile.id);
     document.querySelectorAll('[data-camp]').forEach(el => { el.disabled = locked; });
-    const head = campaignProfile
-        ? `<div class="camp-link"><span>⚜ Configurações definidas pela campanha <b>${esc(campaignProfile.name || '')}</b> (versão ${campaignProfile.version}). Para mudar, peça ao Mestre uma versão nova.</span>
+    const head = editandoNpc()
+        ? `<div class="camp-link"><span>⚜ O NPC segue as configurações da campanha <b>${esc((campaignProfile || {}).name || 'sem nome')}</b>: pontos, limites, livros e regras. Para mudar, use Campanha › Configurações.</span>
+        <button type="button" class="btn" data-cact="viewdoc">📜 Ver regras</button></div>`
+        : campaignProfile
+            ? `<div class="camp-link"><span>⚜ Configurações definidas pela campanha <b>${esc(campaignProfile.name || '')}</b> (versão ${campaignProfile.version}). Para mudar, peça ao Mestre uma versão nova.</span>
         <button type="button" class="btn" data-cact="viewdoc">📜 Ver regras</button><button type="button" class="btn ghost" data-cact="import">Importar versão atualizada</button><button type="button" class="btn ghost" data-cact="unlink">Desvincular</button></div>`
-        : `<div class="camp-link"><span>Recebeu um arquivo do Mestre? Ele preenche estas configurações e os livros da campanha.</span><button type="button" class="btn" data-cact="import">📥 Importar Configurações da Campanha</button></div>`;
+            : `<div class="camp-link"><span>Recebeu um arquivo do Mestre? Ele preenche estas configurações e os livros da campanha.</span><button type="button" class="btn" data-cact="import">📥 Importar Configurações da Campanha</button></div>`;
     $('optRules').innerHTML = head + `<fieldset class="opt-fs" ${locked ? 'disabled' : ''}>` + '<div class="opt-groups">' + OPT_RULES.map(g => {
         const active = !g.plugin || PluginsManager.isActive(S, g.plugin);
         const plugName = (g.plugin || '').split('|').map(x => ({ magia: 'GURPS Magia', racas: 'Raças', fantasy: 'GURPS Fantasy', artes_marciais: 'GURPS Artes Marciais', psiquismo: 'GURPS Psiquismo', supers: 'GURPS Supers', cyberpunk: 'GURPS Cyberpunk', viagem_espacial: 'GURPS Viagem Espacial', ultra_tech: 'GURPS Ultra-Tech', fantasy_folk: 'GURPS Fantasy Folk' })[x]).join(' ou ');
@@ -1742,6 +1752,7 @@ $('fileImport').addEventListener('change', e => {
             if (!data.attrs || !data.meta)
                 throw new Error('formato');
             characterState = migrate(data);
+            regrasNoNpc();
             renderStatic();
             updateCharacterSheet();
             saveLocal(false);
@@ -1758,6 +1769,9 @@ $('btnNew').addEventListener('click', () => {
     if (!confirm('Começar uma ficha nova? A ficha atual será apagada deste navegador. Exporte antes se quiser guardá-la.'))
         return;
     characterState = defaultState();
+    if (editandoNpc())
+        characterState.meta.jogador = 'NPC';
+    regrasNoNpc();
     renderStatic();
     updateCharacterSheet();
     saveLocal(false);
