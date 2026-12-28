@@ -141,10 +141,10 @@ document.addEventListener('click', ev => {
     }
 });
 /* ---------- Arquivos ---------- */
-function pickFiles(multi, cb) {
+function pickFiles(multi, cb, aceita = 'application/json,.json') {
     const inp = document.createElement('input');
     inp.type = 'file';
-    inp.accept = 'application/json,.json';
+    inp.accept = aceita;
     inp.multiple = !!multi;
     inp.onchange = () => { if (inp.files.length)
         cb([...inp.files]); };

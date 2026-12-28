@@ -11,6 +11,7 @@ const MesaViva = (function () {
     let canal = null, alvoAtual = null, conectado = false, erro = null, presentes = {};
     let ultimo = null, fundoEnviado = undefined, fotosEnviadas = null, bancoTimer = null, envioTimer = null, bancoAt = 0;
     let rvVisto = null, rvTimer = null, rvAt = 0;
+    const HO = () => typeof Handouts !== 'undefined' ? Handouts : null; // vem depois (handouts.ts)
     const EF = () => typeof Efeitos !== 'undefined' ? Efeitos : null;
     let snap = null, fundo = null, fundoId = null, fotos = {}, rolagens = [], escondido = false, sel = null, zoom = 1;
     const user = () => Cloud.user;
@@ -101,6 +102,8 @@ const MesaViva = (function () {
                 Nuvem.carregarMembros(); }) // um jogador enviou a ficha
                 .on('broadcast', { event: 'resposta' }, () => { if (a.como === 'jogador')
                 Nuvem.atualizarRegras(); }) // o Mestre aprovou ou devolveu
+                .on('broadcast', { event: 'handout' }, ({ payload }) => { if (HO())
+                HO().chegou(payload, a.como); }) // o Mestre mostrou ou recolheu um handout
                 .on('broadcast', { event: 'rolagem' }, ({ payload }) => novaRolagem(payload, false))
                 .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (a.como === 'mestre')
                 Nuvem.presenca(online()); })
@@ -122,6 +125,8 @@ const MesaViva = (function () {
                     else {
                         await carregarDoBanco();
                         ch.send({ type: 'broadcast', event: 'oi', payload: {} });
+                        if (HO())
+                            HO().carregar();
                     }
                 }
                 else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
@@ -630,7 +635,8 @@ const MesaViva = (function () {
     }
     if (Cloud.user)
         setTimeout(religar, 0);
-    return { religar, avisar(evento) {
+    return { religar, mandar(evento, payload) { if (!canal || !conectado)
+            return false; canal.send({ type: 'broadcast', event: evento, payload }); return true; }, avisar(evento) {
             if (!canal || !conectado)
                 return;
             canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });

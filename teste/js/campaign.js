@@ -321,17 +321,14 @@ function renderProfileEditor() {
         <div>${f('magicNotes', 'Orientações sobre magia e habilidades especiais', 'area')}${f('extraInfo', 'Informações adicionais para os jogadores', 'area')}</div></div></section>
   </div>`;
 }
-/* O que os jogadores recebem (arquivo exportado ou campanha na nuvem): NPCs, mapas e sessões ficam só com o Mestre */
+/* O que os jogadores recebem (arquivo exportado ou campanha na nuvem): só as configurações e o arsenal.
+   É uma lista do que pode sair: NPCs, mapas, sessões, handouts e qualquer campo novo ficam só com o Mestre. */
+const camposDosJogadores = () => [...Object.keys(newProfile()), 'arsenal'];
 function profileForPlayers(P) {
     const dc = defaultState().campaign;
     OPT_RULES.forEach(g => g.items.forEach(it => { if (it.k && !it.races && !it.consult && P.rules[it.k] === undefined)
         P.rules[it.k] = dc[it.k]; }));
-    const out = JSON.parse(JSON.stringify(P));
-    delete out._exported;
-    delete out.npcs;
-    delete out.mapas;
-    delete out.sessoes;
-    delete out.fichas;
+    const out = JSON.parse(JSON.stringify(Object.fromEntries(camposDosJogadores().filter(k => P[k] !== undefined).map(k => [k, P[k]]))));
     return out;
 }
 function exportProfile() {
