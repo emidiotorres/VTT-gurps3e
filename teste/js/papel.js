@@ -14,6 +14,8 @@ try {
         papel = p;
 }
 catch (e) { }
+/* põe uma cópia do NPC na mesa. A cópia guarda de onde veio (npc), para acompanhar as mudanças da ficha */
+function npcNaMesa(n) { const data = JSON.parse(JSON.stringify(n.sheet)); sessionState.master.chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), 'NPC'), addedAt: Date.now(), npc: n.id }); }
 (function () {
     const chip = $('papelChip');
     function aplicarPapel() {
@@ -129,20 +131,28 @@ catch (e) { }
         const E = npcEdit();
         if (!E)
             return;
+        let salvo = null, antes = null;
         if (salvar) {
             const sheet = JSON.parse(JSON.stringify(characterState)), L = npcList(), i = L.findIndex(x => x.id === E.id);
             const item = { id: E.id || uid(), nome: sheetName(sheet), sheet, updated: new Date().toISOString() };
-            if (i >= 0)
+            if (i >= 0) {
+                antes = L[i];
                 L[i] = item;
+            }
             else
                 L.push(item);
+            salvo = item;
             saveSession();
             toast(`${item.nome} salvo nos NPCs da campanha.`);
         }
         localStorage.removeItem(NPC_EDIT_KEY);
         abrirFicha(E.backup || defaultState());
+        if (salvo && typeof Fichas !== 'undefined' && Fichas)
+            Fichas.npcSalvo(salvo, antes);
         npcBar();
         setView('sessao');
+        if (salvo && !antes && typeof Fichas !== 'undefined' && Fichas)
+            Fichas.abrir('npc:' + salvo.id, true); // acabou de nascer: onde ele aparece?
     }
     function npcSecHtml() {
         const L = npcList();
@@ -192,6 +202,8 @@ catch (e) { }
                 return;
             const P = masterProfile();
             P.npcs = npcList().filter(x => x.id !== id);
+            if (typeof Fichas !== 'undefined' && Fichas)
+                Fichas.soltarTudo('npc:' + id);
             saveSession();
             renderSession();
         }
@@ -199,8 +211,7 @@ catch (e) { }
             const n = npcList().find(x => x.id === id);
             if (!n)
                 return;
-            const data = JSON.parse(JSON.stringify(n.sheet));
-            sessionState.master.chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), 'NPC'), addedAt: Date.now(), npc: n.id });
+            npcNaMesa(n);
             saveSession();
             toast(`${n.nome} entrou na mesa (guia Mestre).`);
         }
@@ -266,7 +277,7 @@ catch (e) { }
             return;
         }
         const L = mapList(), i = L.findIndex(x => x.id === G.campMap && x.bg === G.bg), old = i >= 0 ? L[i] : null; // imagem trocada = mapa novo
-        const m = { id: old ? old.id : uid(), nome: old ? old.nome : 'Mapa ' + (L.length + 1), bg: G.bg, cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, updated: new Date().toISOString() };
+        const m = { ...(old || {}), id: old ? old.id : uid(), nome: old ? old.nome : 'Mapa ' + (L.length + 1), bg: G.bg, cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, updated: new Date().toISOString() };
         if (old)
             L[i] = m;
         else

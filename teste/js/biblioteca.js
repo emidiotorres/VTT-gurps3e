@@ -27,7 +27,7 @@ const Biblioteca = (function () {
     /* relação: [vista de A, vista de B, grupo] */
     const REL = {
         aliado: ['aliado de', 'aliado de', 'Convivência'], amigo: ['amigo de', 'amigo de', 'Convivência'], conhece: ['conhece', 'conhecido de', 'Convivência'], rival: ['rival de', 'rival de', 'Convivência'], inimigo: ['inimigo de', 'inimigo de', 'Convivência'], teme: ['teme', 'temido por', 'Convivência'], traiu: ['traiu', 'traído por', 'Convivência'], favor: ['deve um favor a', 'tem um favor a cobrar de', 'Convivência'], protege: ['protege', 'protegido por', 'Convivência'], matou: ['matou', 'morto por', 'Convivência'],
-        filho: ['filho ou filha de', 'pai ou mãe de', 'Família'], irmao: ['irmão ou irmã de', 'irmão ou irmã de', 'Família'], casal: ['casado com', 'casado com', 'Família'], amante: ['amante de', 'amante de', 'Família'], parente: ['parente de', 'parente de', 'Família'],
+        filho: ['filho ou filha de', 'pai ou mãe de', 'Família'], adotado: ['filho adotivo ou filha adotiva de', 'pai adotivo ou mãe adotiva de', 'Família'], irmao: ['irmão ou irmã de', 'irmão ou irmã de', 'Família'], casal: ['casado com', 'casado com', 'Família'], amante: ['amante de', 'amante de', 'Família'], parente: ['parente de', 'parente de', 'Família'],
         governa: ['governa', 'governado por', 'Poder'], lidera: ['lidera', 'liderado por', 'Poder'], serve: ['serve', 'servido por', 'Poder'], membro: ['membro de', 'tem como membro', 'Poder'], aprendiz: ['aprendiz de', 'mestre de', 'Poder'], vassalo: ['vassalo de', 'suserano de', 'Poder'], guerra: ['em guerra com', 'em guerra com', 'Poder'], cultua: ['cultua', 'cultuado por', 'Poder'],
         fica: ['fica em', 'contém', 'Lugar'], mora: ['mora em', 'lar de', 'Lugar'], nasceu: ['nasceu em', 'terra natal de', 'Lugar'], vizinho: ['vizinho de', 'vizinho de', 'Lugar'], sede: ['tem sede em', 'sede de', 'Lugar'], aconteceu: ['aconteceu em', 'palco de', 'Lugar'],
         dono: ['dono de', 'pertence a', 'Coisas e fatos'], procura: ['procura', 'procurado por', 'Coisas e fatos'], guarda: ['guarda', 'guardado por', 'Coisas e fatos'], criou: ['criou', 'criado por', 'Coisas e fatos'], participou: ['participou de', 'teve a participação de', 'Coisas e fatos'], causou: ['causou', 'causado por', 'Coisas e fatos'],
@@ -46,6 +46,10 @@ const Biblioteca = (function () {
     const nomeDe = (e) => e.nome.trim() || 'Sem nome';
     const nomeFora = (e) => (e.nomeJ || '').trim() || nomeDe(e); // como os jogadores conhecem
     const revelada = (e) => e.rev && e.rev.c === Nuvem.campanhaMestre ? e.rev : null;
+    /* a ficha de cada entrada: "npc:<id>" (NPC da campanha) ou "pj:<chave>" (personagem de jogador). Quem cuida das fichas é fichas.ts */
+    const FI = () => (typeof Fichas !== 'undefined' && Fichas) || null;
+    const fichaDe = (e) => e.npc ? 'npc:' + e.npc : e.pj ? 'pj:' + e.pj : '';
+    function porFicha(e, k) { e.npc = k.startsWith('npc:') ? k.slice(4) : ''; e.pj = k.startsWith('pj:') ? k.slice(3) : ''; }
     const tocar = (e) => { e.mudou = Date.now(); };
     const etiquetas = (e) => e.tags.split(',').map(t => t.trim()).filter(Boolean);
     function relDe(e) { return mundo().rel.map(r => { const lado = r.a === e.id ? 0 : r.b === e.id ? 1 : -1; if (lado < 0)
@@ -101,11 +105,12 @@ const Biblioteca = (function () {
         const T = tipoDe(e.tipo), P = masterProfile(), npc = (P.npcs || []).find(n => n.id === e.npc), mapa = (P.mapas || []).find(m => m.id === e.mapa), hand = (P.handouts || []).find(h => h.id === e.handout), f = nasFichas(e);
         const bts = [npc && `<button type="button" class="btn sm" data-npc="mesa" data-id="${esc(npc.id)}">🎲 Levar à mesa</button><button type="button" class="btn ghost sm" data-npc="editar" data-id="${esc(npc.id)}">📖 Ficha do NPC</button>`,
             mapa && `<button type="button" class="btn sm" data-mapa="abrir" data-id="${esc(mapa.id)}">⬢ Abrir ${esc(mapa.nome)}</button>`, hand && `<button type="button" class="btn sm" data-ho="entregar" data-id="${esc(hand.id)}">✉ Mostrar o handout</button>`].filter(Boolean).join('');
+        const fk = fichaDe(e), fich = FI() && fk ? FI().achar(fk) : null, extras = fich ? `${npc ? '' : `<button type="button" class="btn sm" data-fi="ver" data-k="${esc(fk)}">📖 Ficha do personagem</button>`}<button type="button" class="btn ghost sm" data-fi="abrir" data-k="${esc(fk)}">🔗 Onde a ficha aparece</button>` : '';
         return { nome: nomeDe(e), tipo: e.tipo, sub: [T.n, e.nomeJ.trim() && 'os jogadores conhecem como ' + esc(e.nomeJ), esc(e.pasta), ...etiquetas(e).map(t => '#' + esc(t))].filter(Boolean).join(' · '), img: e.img, imgSeg: !!e.seg.img,
             campos: T.c.filter(c => (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]], !!e.seg[c[0]]]),
             texto: e.texto.split(MB).map((p, i) => { const h = comAtalhos(p, n => { const x = porNome(n); return x ? x.id : ''; }); return i % 2 ? `<span class="bi-seg">${cad}${h}</span>` : h; }).join(''),
             rel: relDe(e).map(x => ({ id: x.o.id, nome: nomeDe(x.o), l: x.l, seg: !!x.r.seg, rid: x.r.id })), citam: vivas().filter(x => x !== e && nomesCitados(x.texto + x.notas).includes(chave(e.nome))).map(x => ({ id: x.id, nome: nomeDe(x) })), notas: e.notas,
-            extra: (f.length ? `<p class="bi-citam">Na ficha: ${f.join(', ')}</p>` : '') + (bts ? `<div class="cl-row">${bts}</div>` : '') };
+            extra: (f.length ? `<p class="bi-citam">Na ficha: ${f.join(', ')}</p>` : '') + (bts || extras ? `<div class="cl-row">${bts}${extras}</div>` : '') };
     }
     /* ================= Revelar ================= */
     /* todos os que vão ver "de" também conhecem "x"? */
@@ -256,7 +261,7 @@ const Biblioteca = (function () {
     }
     function editorHtml(e) {
         const T = tipoDe(e.tipo), P = masterProfile(), tranca = (k, l) => `<button type="button" class="bi-tranca" data-bi="tranca" data-k="${k}" aria-pressed="${!!e.seg[k]}" title="${e.seg[k] ? 'Segredo: os jogadores não veem' : 'Vai junto quando você revelar'}" aria-label="Segredo: ${esc(l)}">${e.seg[k] ? '🔒' : '👁'}</button>`;
-        const nota = (P.npcs || []).length && ['personagem', 'criatura'].includes(e.tipo), mapa = (P.mapas || []).length && e.tipo === 'lugar', hand = (P.handouts || []).length;
+        const fichas = FI() ? FI().todas() : [], opF = t => fichas.filter(f => f.tipo === t).map(f => `<option value="${esc(f.k)}" ${f.k === fichaDe(e) ? 'selected' : ''}>${esc(f.nome)}</option>`).join(''), mapa = (P.mapas || []).length && e.tipo === 'lugar', hand = (P.handouts || []).length;
         return `<div class="bi-form">
       <div class="ho-dois"><label>Nome<input data-bif="nome" value="${esc(e.nome)}" maxlength="80"></label><label>Tipo<select data-bif="tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${k === e.tipo ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label></div>
       <div class="ho-dois"><label>Pasta<input data-bif="pasta" value="${esc(e.pasta)}" maxlength="60" list="biPastas" placeholder="Ex.: Karthak"></label><label>Etiquetas<input data-bif="tags" value="${esc(e.tags)}" maxlength="120" placeholder="separe por vírgula"></label></div><datalist id="biPastas">${pastas().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
@@ -266,7 +271,7 @@ const Biblioteca = (function () {
       <p class="hint">O trecho entre ||barras duplas|| fica só com você. Escreva [[Nome]] para criar um atalho.</p>
       <label>Notas do Mestre (nunca aparecem para os jogadores)<textarea data-bif="notas" rows="4" maxlength="20000">${esc(e.notas)}</textarea></label>
       <label>Nome que os jogadores conhecem, se for outro<input data-bif="nomeJ" value="${esc(e.nomeJ)}" maxlength="80" placeholder="Ex.: O Encapuzado"></label>
-      ${nota ? `<label>Ficha de NPC<select data-bif="npc">${ops(P.npcs.map(n => ({ id: n.id, n: n.nome })), e.npc, 'Nenhuma')}</select></label>` : ''}${mapa ? `<label>Mapa de batalha<select data-bif="mapa">${ops(P.mapas.map(m => ({ id: m.id, n: m.nome })), e.mapa, 'Nenhum')}</select></label>` : ''}${hand ? `<label>Handout<select data-bif="handout">${ops(P.handouts.map(h => ({ id: h.id, n: h.nome || h.titulo || 'Sem nome' })), e.handout, 'Nenhum')}</select></label>` : ''}
+      ${fichas.length ? `<label>Ficha<select data-bif="ficha"><option value="">Nenhuma</option>${opF('NPC') ? `<optgroup label="NPCs da campanha">${opF('NPC')}</optgroup>` : ''}${opF('PJ') ? `<optgroup label="Personagens dos jogadores">${opF('PJ')}</optgroup>` : ''}</select></label>` : ''}${mapa ? `<label>Mapa de batalha<select data-bif="mapa">${ops(P.mapas.map(m => ({ id: m.id, n: m.nome })), e.mapa, 'Nenhum')}</select></label>` : ''}${hand ? `<label>Handout<select data-bif="handout">${ops(P.handouts.map(h => ({ id: h.id, n: h.nome || h.titulo || 'Sem nome' })), e.handout, 'Nenhum')}</select></label>` : ''}
       <div class="cl-row"><button type="button" class="btn" data-bi="img">🖼 ${e.img ? 'Trocar a imagem' : 'Pôr uma imagem'}</button>${e.img ? `${tranca('img', 'imagem')}<button type="button" class="btn ghost" data-bi="imgdel">Tirar a imagem</button>` : ''}</div></div>`;
     }
     /* as ligações escritas à mão que já existem entram na lista, para não escrever de novo */
@@ -284,10 +289,11 @@ const Biblioteca = (function () {
       <div class="bi-propria" hidden><label>Como se diz<input data-rel="la" maxlength="40" placeholder="Ex.: jurou vingança contra"></label><label>E do outro lado<input data-rel="lb" maxlength="40" placeholder="Ex.: jurado de vingança por"></label><small>Deixe o segundo vazio se for igual dos dois lados.</small></div>
       <label class="ctl-ck"><input type="checkbox" data-rel="s"> <span>Segredo</span></label><button type="button" class="btn sm primary" data-bi="relgravar">Ligar</button><button type="button" class="btn ghost sm" data-bi="${alvo ? 'relcancelar' : 'relnovo'}">Cancelar</button></div>`;
     }
+    const temFamilia = (T) => T.some(t => ['filho', 'adotado', 'casal', 'irmao'].includes(t));
     function relForm(e) {
         if (vivas().length < 2)
             return '<p class="hint">Crie outra entrada para poder ligar as duas.</p>';
-        return `<div class="cl-row">${relNovo ? '' : '<button type="button" class="btn ghost sm" data-bi="relnovo">＋ Nova ligação</button>'}${relDe(e).length ? `<button type="button" class="btn ghost sm" data-bi="teia" data-id="${esc(e.id)}">🕸 Ver na teia</button>` : ''}</div>${relNovo ? relCampos(e, null) : ''}`;
+        return `<div class="cl-row">${relNovo ? '' : '<button type="button" class="btn ghost sm" data-bi="relnovo">＋ Nova ligação</button>'}${relDe(e).length ? `<button type="button" class="btn ghost sm" data-bi="teia" data-id="${esc(e.id)}">🕸 Ver na teia</button>` : ''}${temFamilia(relDe(e).map(x => x.r.t)) || e.tipo === 'personagem' ? `<button type="button" class="btn ghost sm" data-bi="arvore" data-id="${esc(e.id)}">🌳 Família</button>` : ''}</div>${relNovo ? relCampos(e, null) : ''}`;
     }
     function gravarRel(f) {
         const v = k => f.querySelector(`[data-rel="${k}"]`), [t, l] = v('t').value.split(':'), e = porId(f.dataset.de), x = porId(v('c').value);
@@ -338,31 +344,92 @@ const Biblioteca = (function () {
     function teiaDoMestre() {
         const V = vivas().filter(e => !soRevelado || revelada(e)), ids = new Set(V.map(e => e.id));
         const R = mundo().rel.filter(r => ids.has(r.a) && ids.has(r.b) && (!soRevelado || (!r.seg && (conhecida(porId(r.a), revelada(porId(r.b)).para) || conhecida(porId(r.b), revelada(porId(r.a)).para)))));
-        const elos = R.map(r => { const N = nomesRel(r); return { a: r.a, b: r.b, l: N[0], v: N[1], g: N[2], seg: !!r.seg }; }), ja = new Set(elos.map(e => parCom(e.a, e.b)));
+        const elos = R.map(r => { const N = nomesRel(r); return { a: r.a, b: r.b, l: N[0], v: N[1], g: N[2], t: r.t, seg: !!r.seg }; }), ja = new Set(elos.map(e => parCom(e.a, e.b)));
         return { nos: V.map(e => ({ id: e.id, nome: soRevelado ? nomeFora(e) : nomeDe(e), i: tipoDe(e.tipo).i, img: soRevelado && e.seg.img ? '' : e.img, fraco: !revelada(e) })), elos: elos.concat(citacoes(V.map(e => ({ id: e.id, textos: soRevelado ? semSegredos(e.texto) : e.texto + ' ' + e.notas, nomes: [e.nome] })), ja)) };
     }
-    function painelDaTeia(id) {
+    const PESSOA = ['personagem', 'criatura', 'divindade'];
+    /* a mesma coisa que a teia mostra, só com a família e quem pode ter uma */
+    function soFamilia(D, tipo) { const E = Arvore.deFamilia(D.elos), com = new Set(); E.forEach(e => { com.add(e.a); com.add(e.b); }); return { nos: D.nos.filter(n => com.has(n.id) || PESSOA.includes(tipo(n.id))), elos: E }; }
+    const PARENTES = { pai: 'Pai ou mãe', filho: 'Filho ou filha', casal: 'Cônjuge', irmao: 'Irmão ou irmã' };
+    let parente = null; // { de, t } enquanto o Mestre acrescenta alguém à família
+    const daFamilia = (e, t, lado) => mundo().rel.filter(r => (t === 'filho' ? ['filho', 'adotado'] : [t]).includes(r.t) && (lado ? r.b : r.a) === e.id).map(r => porId(lado ? r.a : r.b)).filter(x => x && !x.lixo);
+    const conjuges = (e) => daFamilia(e, 'casal', 0).concat(daFamilia(e, 'casal', 1));
+    function parenteHtml(e) {
+        if (!parente || parente.de !== e.id)
+            return `<div class="te-fam"><small>Acrescentar à família</small><div class="cl-row">${Object.entries(PARENTES).map(([k, n]) => `<button type="button" class="btn ghost sm" data-bi="parente" data-id="${esc(e.id)}" data-v="${k}">＋ ${n}</button>`).join('')}</div></div>`;
+        const t = parente.t, conj = conjuges(e), pais = daFamilia(e, 'filho', 0), junto = t === 'filho' && conj.length === 1 ? `Também de ${esc(nomeDe(conj[0]))}` : t === 'irmao' && pais.length ? `Filho dos mesmos pais (${pais.map(p => esc(nomeDe(p))).join(' e ')})` : t === 'pai' && pais.length === 1 ? `Casado com ${esc(nomeDe(pais[0]))}` : '';
+        return `<div class="te-fam te-famform" data-de="${esc(e.id)}"><label>${PARENTES[t]} de ${esc(nomeDe(e))}<input data-fam="nome" list="biPessoas" maxlength="80" placeholder="Escolha ou escreva um nome novo"></label><datalist id="biPessoas">${vivas().filter(x => x !== e && PESSOA.includes(x.tipo)).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
+      ${junto ? `<label class="ctl-ck"><input type="checkbox" data-fam="junto" ${t === 'pai' ? '' : 'checked'}> <span>${junto}</span></label>` : ''}${['pai', 'filho'].includes(t) ? '<label class="ctl-ck"><input type="checkbox" data-fam="ado"> <span>Por adoção</span></label>' : ''}<label class="ctl-ck"><input type="checkbox" data-fam="seg"> <span>Segredo</span></label>
+      <div class="cl-row"><button type="button" class="btn primary sm" data-bi="parenteok">Acrescentar</button><button type="button" class="btn ghost sm" data-bi="parente" data-v="">Cancelar</button></div></div>`;
+    }
+    function acharLaco(r) { const N = nomesRel(r).map(chave); return mundo().rel.find(y => { const n = nomesRel(y).map(chave); return (y.a === r.a && y.b === r.b && n[0] === N[0] && n[1] === N[1]) || (y.a === r.b && y.b === r.a && n[0] === N[1] && n[1] === N[0]); }); }
+    function gravarParente(f) {
+        const v = k => f.querySelector(`[data-fam="${k}"]`), e = porId(f.dataset.de), nome = v('nome').value.trim(), t = parente && parente.t;
+        if (!e || !t)
+            return false;
+        if (!nome) {
+            toast('Escolha ou escreva um nome.');
+            v('nome').focus();
+            return false;
+        }
+        const ja = porNome(nome);
+        if (ja === e) {
+            toast('Escolha outra pessoa.');
+            return false;
+        }
+        const seg = v('seg').checked, junto = !!v('junto') && v('junto').checked, tf = v('ado') && v('ado').checked ? 'adotado' : 'filho', L = [], conj = conjuges(e), pais = daFamilia(e, 'filho', 0), x = ja || criar('personagem', nome);
+        if (t === 'pai') {
+            L.push([e.id, tf, x.id]);
+            if (junto && pais[0] && pais[0] !== x)
+                L.push([x.id, 'casal', pais[0].id]);
+        }
+        else if (t === 'filho') {
+            L.push([x.id, tf, e.id]);
+            if (junto && conj[0] && conj[0] !== x)
+                L.push([x.id, tf, conj[0].id]);
+        }
+        else if (t === 'casal')
+            L.push([e.id, 'casal', x.id]);
+        else if (junto)
+            pais.filter(p => p !== x).forEach(p => L.push([x.id, 'filho', p.id]));
+        else
+            L.push([e.id, 'irmao', x.id]);
+        let n = 0;
+        L.forEach(([a, k, b]) => { const r = { id: uid(), a, b, t: k, seg }; if (acharLaco(r))
+            return; mundo().rel.push(r); n++; if (!seg)
+            [a, b].map(porId).forEach(tocar); });
+        if (!n) {
+            toast('Essa ligação já existe.');
+            return false;
+        }
+        parente = null;
+        saveSession();
+        toast(ja ? `${nomeDe(x)} entrou na família.` : `${nome} foi criado na Biblioteca e entrou na família.`);
+        return true;
+    }
+    function painelDaTeia(id, modo = 'teia') {
         const e = porId(id);
         if (!e)
             return '';
         const L = relDe(e);
         const alvo = ligarCom && ligarCom.de === id ? porId(ligarCom.para) : null;
         return `<h3>${esc(nomeDe(e))}</h3><small>${tipoDe(e.tipo).n} · ${situacao(e)}</small>${alvo ? relCampos(e, alvo) : `${L.length ? `<ul class="te-lista">${L.map(x => `<li><span${x.r.seg ? ' class="bi-s"' : ''}>${esc(x.l)} <b>${esc(nomeDe(x.o))}</b></span><button type="button" class="bi-mini" data-bi="relseg" data-id="${esc(x.r.id)}" aria-pressed="${!!x.r.seg}" title="${x.r.seg ? 'Segredo. Toque para liberar.' : 'Os jogadores podem ver. Toque para esconder.'}" aria-label="Segredo">${x.r.seg ? '🔒' : '👁'}</button><button type="button" class="bi-mini" data-bi="reldel" data-id="${esc(x.r.id)}" aria-label="Apagar a ligação com ${esc(nomeDe(x.o))}">×</button></li>`).join('')}</ul>` : '<p class="hint">Ainda sem ligações.</p>'}
-      <div class="cl-row"><button type="button" class="btn primary sm" data-bi="ler" data-id="${esc(id)}">📖 Abrir</button><button type="button" class="btn sm" data-te="ligar" data-id="${esc(id)}">🔗 Ligar a outra</button></div>`}`;
+      <div class="cl-row"><button type="button" class="btn primary sm" data-bi="ler" data-id="${esc(id)}">📖 Abrir</button><button type="button" class="btn sm" data-te="ligar" data-id="${esc(id)}">🔗 Ligar a outra</button></div>${modo === 'arvore' ? parenteHtml(e) : ''}`}`;
     }
-    function abrirTeia(foco = null) {
+    function abrirTeia(foco = null, modo = 'teia') {
         if (!TE())
             return;
         ligarCom = null;
+        parente = null;
         if (aberto())
             fechar();
         if (papel === 'jogador') {
-            TE().abrir({ dados: teiaDoJogador, painel: painelDoJogador }, foco);
+            TE().abrir({ dados: teiaDoJogador, familia: () => soFamilia(teiaDoJogador(), i => (linhas.find(l => l.ent === i) || {}).tipo), painel: painelDoJogador }, foco, modo);
             return;
         }
         soRevelado = false;
-        TE().abrir({ dados: teiaDoMestre, painel: painelDaTeia, guardar: saveSession, pos: () => { const M = mundo(); return M.pos || (M.pos = {}); },
-            topo: () => vivas().some(revelada) ? `<button type="button" class="so-chip" data-bi="teiarev" aria-pressed="${soRevelado}">👁 Só o que já revelei</button>` : '', aoLigar: (de, para) => { ligarCom = { de, para }; } }, foco);
+        TE().abrir({ dados: teiaDoMestre, familia: () => soFamilia(teiaDoMestre(), i => (porId(i) || {}).tipo), painel: painelDaTeia, guardar: saveSession, pos: () => { const M = mundo(); return M.pos || (M.pos = {}); },
+            topo: () => vivas().some(revelada) ? `<button type="button" class="so-chip" data-bi="teiarev" aria-pressed="${soRevelado}">👁 Só o que já revelei</button>` : '', aoLigar: (de, para) => { ligarCom = { de, para }; } }, foco, modo);
     }
     const redesenhar = () => { if (TE() && TE().aberta())
         TE().atualizar(); };
@@ -375,15 +442,33 @@ const Biblioteca = (function () {
         <button type="button" class="btn ${editando ? 'primary' : ''} sm" data-bi="editar">${editando ? '✓ Pronto' : '✎ Editar'}</button><button type="button" class="btn ${editando ? '' : 'primary'} sm" data-bi="revelar" data-id="${esc(e.id)}">👁 ${r ? 'Revelado' : 'Revelar'}</button><button type="button" class="btn ghost sm" data-bi="lixo" aria-label="Mandar para a lixeira" title="Mandar para a lixeira">🗑</button></div>
       ${editando ? editorHtml(e) : folhaHtml(folhaDoMestre(e), true)}${editando ? '' : relForm(e)}</div>`;
     }
+    const semEntrada = () => (FI() ? FI().todas() : []).filter(f => !mundo().entradas.some(e => fichaDe(e) === f.k));
+    /* a entrada de uma ficha: usa a que já tem o mesmo nome e está sem ficha, ou cria uma */
+    function criarDaFicha(f) {
+        const v = porNome(f.nome);
+        if (v && !fichaDe(v) && v.tipo === 'personagem') {
+            porFicha(v, f.k);
+            return v;
+        }
+        const x = criar('personagem', f.nome), m = (f.sheet || {}).meta || {};
+        porFicha(x, f.k);
+        x.campos.raca = m.raca || '';
+        x.campos.idade = m.idade || '';
+        x.campos.aparencia = m.aparencia || '';
+        x.notas = m.historia || '';
+        if (f.tipo === 'PJ')
+            x.campos.papel = 'Personagem de jogador';
+        return x;
+    }
     function secaoHtml() {
-        const V = vivas(), P = masterProfile(), faltam = (P.npcs || []).filter(n => !mundo().entradas.some(e => e.npc === n.id)).length, lixo = mundo().entradas.length - V.length, pp = pastas();
+        const V = vivas(), faltam = semEntrada().length, lixo = mundo().entradas.length - V.length, pp = pastas();
         if (pasta && !pp.includes(pasta))
             pasta = '';
         return `<section class="block pf-sec bi-camp"><header><h2>Biblioteca do mundo</h2></header>
       <p class="hint">Quem, onde e o quê da sua campanha. Tudo nasce escondido, e você revela quando quiser.</p>
-      ${V.length > 1 ? '<div class="cl-row"><button type="button" class="btn sm" data-bi="teia">🕸 Teia de ligações</button></div>' : ''}
+      ${V.length > 1 ? '<div class="cl-row"><button type="button" class="btn sm" data-bi="teia">🕸 Teia de ligações</button><button type="button" class="btn sm" data-bi="arvore">🌳 Árvore genealógica</button></div>' : ''}
       <div class="cl-row bi-novos">${Object.entries(TIPOS).map(([k, t]) => `<button type="button" class="btn ghost sm" data-bi="nova" data-v="${k}">＋ ${t.n}</button>`).join('')}</div>
-      ${faltam ? `<div class="cl-row"><button type="button" class="btn sm" data-bi="trazer">📥 Trazer ${faltam === 1 ? 'o NPC' : `os ${faltam} NPCs`} da campanha</button></div>` : ''}
+      ${faltam ? `<div class="cl-row"><button type="button" class="btn sm" data-bi="trazer">📥 Trazer ${faltam === 1 ? 'a ficha' : `as ${faltam} fichas`} da campanha</button></div>` : ''}
       <div class="bi-cols${sel && porId(sel) && !porId(sel).lixo ? ' bi-tem' : ''}"><div class="mcard bi-lista"><input type="search" id="biBusca" value="${esc(busca)}" placeholder="Buscar em tudo" aria-label="Buscar na Biblioteca">
         ${verLixo ? '' : `<div class="ho-dois"><select id="biFiltro" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.entries(TIPOS).map(([k, t]) => { const n = V.filter(e => e.tipo === k).length; return n || k === filtro ? `<option value="${k}" ${k === filtro ? 'selected' : ''}>${t.pl} (${n})</option>` : ''; }).join('')}</select><select id="biPasta" aria-label="Pasta" ${pp.length ? '' : 'disabled'}><option value="">Todas as pastas</option>${pp.map(p => `<option ${p === pasta ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>`}
         <div id="biItens">${listaHtml()}</div>${lixo || verLixo ? `<button type="button" class="btn ghost sm" data-bi="verlixo">${verLixo ? '‹ Voltar à lista' : `🗑 Lixeira (${lixo})`}</button>` : ''}</div>
@@ -508,7 +593,7 @@ const Biblioteca = (function () {
             return '<p class="hint">Nada encontrado.</p>';
         return Object.entries(TIPOS).map(([k, t]) => { const G = L.filter(l => (TIPOS[l.tipo] ? l.tipo : 'nota') === k).sort((a, b) => a.nome.localeCompare(b.nome)); return G.length ? `<h4>${t.pl}</h4><ul>${G.map(l => `<li><button type="button" class="bi-item" data-bi="ir" data-id="${esc(l.ent)}"><i class="bi-ico">${t.i}</i><span><b>${esc(l.nome)}</b>${visto(l) ? '' : '<small class="ho-novo">novo</small>'}</span></button></li>`).join('')}</ul>` : ''; }).join('');
     };
-    function listaJogador() { vendo = null; trilha = []; abrir(`${cab('Biblioteca')}<div class="cl-body bi-jog"><input type="search" id="biJog" value="${esc(buscaJ)}" placeholder="Buscar" aria-label="Buscar na Biblioteca">${linhas.length > 1 ? '<div class="cl-row"><button type="button" class="btn sm" data-bi="teia">🕸 Teia de ligações</button></div>' : ''}<div id="biJogL">${itensJ()}</div></div>`); }
+    function listaJogador() { vendo = null; trilha = []; abrir(`${cab('Biblioteca')}<div class="cl-body bi-jog"><input type="search" id="biJog" value="${esc(buscaJ)}" placeholder="Buscar" aria-label="Buscar na Biblioteca">${linhas.length > 1 ? '<div class="cl-row"><button type="button" class="btn sm" data-bi="teia">🕸 Teia de ligações</button>' + (temFamilia(teiaDoJogador().elos.map(e => e.t)) ? '<button type="button" class="btn sm" data-bi="arvore">🌳 Árvore genealógica</button>' : '') + '</div>' : ''}<div id="biJogL">${itensJ()}</div></div>`); }
     /* só o que já chegou a este jogador: as entradas que ele tem e as ligações escritas nelas */
     const relsJ = (ent) => {
         const eu = linhas.find(l => l.ent === ent), rel = eu ? eu.rel.filter(x => linhas.some(y => y.ent === x.com)).slice() : [];
@@ -516,11 +601,15 @@ const Biblioteca = (function () {
             rel.push({ com: o.ent, nome: o.nome, l: x.v, v: x.l }); }));
         return rel;
     };
-    const grupoDe = (l, v) => { const g = Object.values(REL).find(([a, b]) => (a === l && b === v) || (a === v && b === l)); return g ? g[2] : 'Outras ligações'; };
+    const tipoDoLaco = (l, v) => Object.entries(REL).find(([, [a, b]]) => (a === l && b === v) || (a === v && b === l));
     function teiaDoJogador() {
         const elos = [];
-        linhas.forEach(l => relsJ(l.ent).forEach(x => { if (l.ent < x.com)
-            elos.push({ a: l.ent, b: x.com, l: x.l, v: x.v, g: grupoDe(x.l, x.v) }); }));
+        linhas.forEach(l => relsJ(l.ent).forEach(x => {
+            if (l.ent >= x.com)
+                return;
+            const T = tipoDoLaco(x.l, x.v), g = T ? T[1][2] : 'Outras ligações', t = T ? T[0] : '';
+            elos.push(T && T[1][0] !== x.l ? { a: x.com, b: l.ent, l: x.v, v: x.l, g, t } : { a: l.ent, b: x.com, l: x.l, v: x.v, g, t });
+        }));
         return { nos: linhas.map(l => ({ id: l.ent, nome: l.nome, i: tipoDe(l.tipo).i })), elos: elos.concat(citacoes(linhas.map(l => ({ id: l.ent, textos: l.texto, nomes: [l.nome] })), new Set(elos.map(e => parCom(e.a, e.b))))) };
     }
     function painelDoJogador(id) {
@@ -653,8 +742,8 @@ const Biblioteca = (function () {
             abrirJogador(trilha.pop(), true);
             return;
         }
-        if (a === 'teia') {
-            abrirTeia(id || null);
+        if (a === 'teia' || a === 'arvore') {
+            abrirTeia(id || null, a);
             return;
         }
         if (a === 'ler') {
@@ -699,14 +788,10 @@ const Biblioteca = (function () {
             toast(`“${x.nome}” criada. Escolha o tipo.`);
         }
         else if (a === 'trazer') {
-            const P = masterProfile();
-            P.npcs.filter(n => !mundo().entradas.some(x => x.npc === n.id)).forEach(n => { const v = porNome(n.nome); if (v && !v.npc && v.tipo === 'personagem') {
-                v.npc = n.id;
-                return;
-            } const x = criar('personagem', n.nome), m = (n.sheet || {}).meta || {}; x.npc = n.id; x.campos.raca = m.raca || ''; x.campos.idade = m.idade || ''; x.campos.aparencia = m.aparencia || ''; x.notas = m.historia || ''; });
+            semEntrada().forEach(criarDaFicha);
             saveSession();
             pintar();
-            toast('NPCs na Biblioteca, com a ficha ligada.');
+            toast('Fichas na Biblioteca, cada uma ligada à sua entrada.');
         }
         else if (a === 'lista') {
             sel = null;
@@ -805,6 +890,19 @@ const Biblioteca = (function () {
             saveSession();
             pintar();
             redesenhar();
+        }
+        else if (a === 'parente') {
+            parente = b.dataset.v ? { de: id, t: b.dataset.v } : null;
+            redesenhar();
+            const i = document.querySelector('#teiaDialog [data-fam="nome"]');
+            if (i)
+                i.focus();
+        }
+        else if (a === 'parenteok') {
+            if (gravarParente(b.closest('.te-famform'))) {
+                pintar();
+                redesenhar();
+            }
         }
         else if (a === 'relcancelar') {
             ligarCom = null;
@@ -907,6 +1005,13 @@ const Biblioteca = (function () {
                 p.innerHTML = previaHtml(x, escolhidos());
             return;
         }
+        if (e && d.bif === 'ficha') {
+            if (el.value === fichaDe(e))
+                return;
+            porFicha(e, el.value);
+            saveSession();
+            return;
+        }
         if (!e || (d.bif === undefined && d.bic === undefined))
             return;
         if (d.bic !== undefined) {
@@ -940,5 +1045,27 @@ const Biblioteca = (function () {
     Cloud.onUser(() => setTimeout(carregar, 0));
     if (Cloud.user)
         setTimeout(carregar, 0);
-    return { carregar, chegou, cartaoMesa, inicioHtml, temNovo, botaoDoTraco };
+    /* ---------- Para fichas.ts: a entrada de cada ficha ---------- */
+    const daFicha = (k) => vivas().find(e => fichaDe(e) === k) || null;
+    const fichas = {
+        entrada: (k) => { const e = daFicha(k); return e ? { id: e.id, nome: nomeDe(e), citada: nasFichas(e) } : null; },
+        livres: () => vivas().filter(e => !fichaDe(e) && PESSOA.includes(e.tipo)).map(e => ({ id: e.id, nome: nomeDe(e) })),
+        criar: f => { const e = criarDaFicha(f); saveSession(); pintar(); return e.id; },
+        ligar: (id, k) => { const e = porId(id); if (e) {
+            porFicha(e, k);
+            saveSession();
+            pintar();
+        } },
+        soltar: (k) => { mundo().entradas.filter(e => fichaDe(e) === k).forEach(e => porFicha(e, '')); saveSession(); pintar(); },
+        abrir: (id) => { const e = porId(id); if (e)
+            lerNaMesa(e); },
+        /* a ficha mudou de nome: a entrada que tinha o mesmo nome acompanha */
+        renomear: (k, antes, depois) => { const e = daFicha(k); if (e && depois.trim() && chave(e.nome) === chave(antes) && antes !== depois) {
+            trocarNome(e.nome, depois);
+            e.nome = depois;
+            tocar(e);
+            saveSession();
+        } }
+    };
+    return { carregar, chegou, cartaoMesa, inicioHtml, temNovo, botaoDoTraco, fichas };
 })();

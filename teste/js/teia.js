@@ -9,6 +9,7 @@ const Teia = (function () {
     dlg.setAttribute('aria-label', 'Teia de ligações');
     document.body.appendChild(dlg);
     let F = null, nos = [], elos = [], loc = {}, sel = null, ligando = null;
+    let modo = 'teia'; // a árvore genealógica (arvore.ts) usa a mesma tela
     let fora = new Set(), soltas = false, perto = false, x0 = 0, y0 = 0, z = 1;
     const aberta = () => !!dlg.open;
     const CITA = 'Citações no texto';
@@ -107,9 +108,11 @@ const Teia = (function () {
         return s;
     }
     function arrumar() {
+        if (modo === 'arvore')
+            loc = Arvore.lugares(elos);
         const ligados = new Set();
         elos.forEach(e => { ligados.add(e.a); ligados.add(e.b); });
-        const L = nos.filter(n => ligados.has(n.id)), idx = new Map(L.map((n, i) => [n.id, i])), preso = L.map(n => !!loc[n.id]);
+        const L = nos.filter(n => ligados.has(n.id)), idx = new Map(L.map((n, i) => [n.id, i])), preso = L.map(n => !!loc[n.id]); // na árvore, todos já têm lugar
         const pares = elos.map(e => [idx.get(e.a), idx.get(e.b), e.cita ? .5 : 1]).filter(p => p[0] !== undefined && p[1] !== undefined && p[0] !== p[1]);
         // teia pequena: tenta vários começos e fica com o desenho mais limpo
         let P = [], melhor = Infinity;
@@ -128,7 +131,7 @@ const Teia = (function () {
         S.forEach((n, i) => { const linha = Math.floor(i / col), nl = Math.min(col, S.length - linha * col); novo[n.id] = guardado(n.id) || [meio + ((i % col) - (nl - 1) / 2) * LARG, base + linha * ALT]; });
         loc = novo;
     }
-    const guardado = (id) => { const p = F && F.pos ? F.pos()[id] : null; return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) ? [p[0], p[1]] : null; };
+    const guardado = (id) => { const p = F && F.pos && modo === 'teia' ? F.pos()[id] : null; return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) ? [p[0], p[1]] : null; };
     /* ---------- O que aparece ---------- */
     const elosVistos = () => elos.filter(e => !fora.has(grupo(e)));
     function visiveis() {
@@ -137,6 +140,8 @@ const Teia = (function () {
         let V = new Set(nos.filter(n => soltas || lig.has(n.id) || n.id === sel || n.id === ligando).map(n => n.id));
         if (ligando)
             V = new Set(nos.map(n => n.id)); // para ligar, todas precisam estar à mão
+        else if (perto && sel && modo === 'arvore')
+            V = Arvore.familiaDe(elos, sel);
         else if (perto && sel) {
             V = new Set([sel]);
             E.forEach(e => { if (e.a === sel)
@@ -147,7 +152,10 @@ const Teia = (function () {
     }
     const nTotalSoltas = () => { const lig = new Set(); elosVistos().forEach(e => { lig.add(e.a); lig.add(e.b); }); return nos.filter(n => !lig.has(n.id)).length; };
     function linhasHtml() {
-        const { V, E } = visiveis(), pares = new Map();
+        const { V, E } = visiveis();
+        if (modo === 'arvore')
+            return { svg: Arvore.linhas(elos, loc, V, ligando ? null : sel), rot: '', V };
+        const pares = new Map();
         E.forEach(e => { const k = e.a < e.b ? e.a + ' ' + e.b : e.b + ' ' + e.a; pares.set(k, (pares.get(k) || []).concat(e)); });
         const todos = pares.size <= 16 || (perto && !!sel);
         let linhas = '', rot = '';
@@ -225,8 +233,8 @@ const Teia = (function () {
         const b = dlg.querySelector('.te-barra');
         if (!b || !F)
             return;
-        const g = [...new Set(elos.map(grupo))], n = nTotalSoltas(), chip = (a, t, on) => `<button type="button" class="so-chip" data-te="${a}" aria-pressed="${on}">${t}</button>`;
-        b.innerHTML = (F.topo ? F.topo() : '') + (g.length > 1 ? g.map(x => `<button type="button" class="so-chip" data-te="grupo" data-v="${esc(x)}" aria-pressed="${!fora.has(x)}">${esc(x)}</button>`).join('') : '') + (n ? chip('soltas', `Sem ligação (${n})`, soltas) : '');
+        const g = modo === 'arvore' ? [] : [...new Set(elos.map(grupo))], n = nTotalSoltas(), chip = (a, t, on) => `<button type="button" class="so-chip" data-te="${a}" aria-pressed="${on}">${t}</button>`;
+        b.innerHTML = (F.familia ? `<div class="seg te-modo" role="group" aria-label="Desenho"><button type="button" data-te="modo" data-v="teia" aria-selected="${modo === 'teia'}" aria-pressed="${modo === 'teia'}">🕸 Teia</button><button type="button" data-te="modo" data-v="arvore" aria-selected="${modo === 'arvore'}" aria-pressed="${modo === 'arvore'}">🌳 Família</button></div>` : '') + (F.topo ? F.topo() : '') + (g.length > 1 ? g.map(x => `<button type="button" class="so-chip" data-te="grupo" data-v="${esc(x)}" aria-pressed="${!fora.has(x)}">${esc(x)}</button>`).join('') : '') + (n ? chip('soltas', `${modo === 'arvore' ? 'Sem família' : 'Sem ligação'} (${n})`, soltas) : '');
         const d = dlg.querySelector('#teNomes');
         if (d)
             d.innerHTML = nos.map(x => `<option value="${esc(x.nome)}">`).join('');
@@ -243,12 +251,12 @@ const Teia = (function () {
             return;
         }
         p.hidden = !n;
-        p.innerHTML = n ? `<button type="button" class="x te-x" data-te="limpar" aria-label="Fechar os detalhes">×</button>${F.painel(n.id)}<button type="button" class="btn ghost sm" data-te="perto" aria-pressed="${perto}">${perto ? 'Mostrar a teia toda' : 'Só o que está em volta'}</button>` : '';
+        p.innerHTML = n ? `<button type="button" class="x te-x" data-te="limpar" aria-label="Fechar os detalhes">×</button>${F.painel(n.id, modo)}<button type="button" class="btn ghost sm" data-te="perto" aria-pressed="${perto}">${modo === 'arvore' ? (perto ? 'Mostrar todas as famílias' : 'Só esta família') : perto ? 'Mostrar a teia toda' : 'Só o que está em volta'}</button>` : '';
     }
     function atualizar() {
         if (!aberta() || !F)
             return;
-        const d = F.dados();
+        const d = modo === 'arvore' ? F.familia() : F.dados();
         nos = d.nos;
         const ids = new Set(nos.map(n => n.id));
         elos = d.elos.filter(e => e.a !== e.b && ids.has(e.a) && ids.has(e.b));
@@ -262,12 +270,20 @@ const Teia = (function () {
         elos.forEach(e => { lig.add(e.a); lig.add(e.b); });
         nos.forEach(n => { const g = guardado(n.id); if (g)
             loc[n.id] = g; });
-        Object.keys(loc).forEach(k => { if (!ids.has(k) || (!lig.has(k) && !guardado(k)))
-            delete loc[k]; });
+        if (modo === 'teia')
+            Object.keys(loc).forEach(k => { if (!ids.has(k) || (!lig.has(k) && !guardado(k)))
+                delete loc[k]; });
+        const antes = JSON.stringify(loc);
         arrumar();
         pintarBarra();
         pintarMapa();
         pintarPainel();
+        if (modo === 'arvore' && antes !== '{}' && antes !== JSON.stringify(loc)) {
+            if (sel)
+                mostrar(sel);
+            else
+                verTudo();
+        } // a família cresceu e as fileiras mudaram de lugar
     }
     function escolher(id, centro = false) {
         if (ligando && id && id !== ligando && F && F.aoLigar) {
@@ -305,8 +321,9 @@ const Teia = (function () {
             verTudo(V);
         }
     }
-    function abrir(f, foco = null) {
+    function abrir(f, foco = null, m = 'teia') {
         F = f;
+        modo = m === 'arvore' && f.familia ? m : 'teia';
         sel = foco;
         ligando = null;
         perto = false;
@@ -314,8 +331,8 @@ const Teia = (function () {
         fora = new Set();
         loc = {};
         z = 1;
-        dlg.innerHTML = `<div class="dlg-head"><h2 tabindex="-1" autofocus>Teia<span> de ligações</span></h2><input type="search" id="teBusca" list="teNomes" placeholder="Achar uma entrada" aria-label="Achar uma entrada na teia"><datalist id="teNomes"></datalist><button type="button" class="x" data-te="fechar" aria-label="Fechar">×</button></div>
-      <div class="te-barra"></div><div class="te-corpo"><div class="te-palco"><div class="te-mundo"></div><p class="te-vazio hint" hidden>Nenhuma ligação para mostrar ainda.</p>
+        dlg.innerHTML = `<div class="dlg-head"><h2 tabindex="-1" autofocus></h2><input type="search" id="teBusca" list="teNomes" placeholder="Achar uma entrada" aria-label="Achar uma entrada na teia"><datalist id="teNomes"></datalist><button type="button" class="x" data-te="fechar" aria-label="Fechar">×</button></div>
+      <div class="te-barra"></div><div class="te-corpo"><div class="te-palco"><div class="te-mundo"></div><p class="te-vazio hint" hidden></p>
       <div class="te-zoom"><button type="button" data-te="mais" aria-label="Aproximar">＋</button><button type="button" data-te="menos" aria-label="Afastar">−</button><button type="button" data-te="tudo">Ver tudo</button><button type="button" data-te="rearrumar">Arrumar</button></div></div><aside class="te-painel" aria-live="polite" hidden></aside></div>`;
         if (!aberta()) {
             if (dlg.showModal)
@@ -323,6 +340,13 @@ const Teia = (function () {
             else
                 dlg.setAttribute('open', '');
         }
+        comecar(foco);
+        ouvirPalco();
+    }
+    function comecar(foco) {
+        dlg.dataset.modo = modo;
+        dlg.querySelector('.dlg-head h2').innerHTML = modo === 'arvore' ? 'Árvore<span> genealógica</span>' : 'Teia<span> de ligações</span>';
+        dlg.querySelector('.te-vazio').textContent = modo === 'arvore' ? 'Nenhum personagem para mostrar ainda.' : 'Nenhuma ligação para mostrar ainda.';
         atualizar();
         if (!elosVistos().length && nos.length) {
             soltas = true;
@@ -330,9 +354,8 @@ const Teia = (function () {
             pintarMapa();
         }
         verTudo();
-        if (foco)
+        if (foco && loc[foco])
             centrar(foco);
-        ouvirPalco();
     }
     const fechar = () => { if (aberta())
         dlg.close(); };
@@ -371,7 +394,7 @@ const Teia = (function () {
                 y0 += (n[1] - a[1]) / 2;
                 zoom(d1 / d0, (n[0] + o[0]) / 2, (n[1] + o[1]) / 2);
             }
-            else if (no && loc[no]) {
+            else if (no && loc[no] && modo === 'teia') {
                 loc[no] = [loc[no][0] + (n[0] - a[0]) / z, loc[no][1] + (n[1] - a[1]) / z];
                 pintarMapa();
             }
@@ -387,7 +410,7 @@ const Teia = (function () {
                 return;
             if (T.size)
                 return;
-            if (andou && no && F) {
+            if (andou && no && F && modo === 'teia') {
                 if (F.pos) {
                     F.pos()[no] = [Math.round(loc[no][0]), Math.round(loc[no][1])];
                     if (F.guardar)
@@ -423,6 +446,16 @@ const Teia = (function () {
         else if (a === 'tudo') {
             suave();
             verTudo();
+        }
+        else if (a === 'modo') {
+            if (modo === b.dataset.v)
+                return;
+            modo = b.dataset.v;
+            ligando = null;
+            perto = false;
+            soltas = false;
+            loc = {};
+            comecar(sel);
         }
         else if (a === 'grupo') {
             const v = b.dataset.v;
