@@ -98,3 +98,20 @@ body:not([data-view="ficha"]) #entradaBar{ display:none; }
 #nuvemDialog .en-novo{ min-height:52px; font-size:16px; }
 #nuvemDialog .en-pronta summary{ cursor:pointer; padding:6px 0; color:var(--accent); } #nuvemDialog .en-pronta .cl-row{ margin-top:8px; }
 .pi-codigo{ display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; } .pi-codigo input{ flex:1 1 150px; min-height:var(--tap); padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; text-transform:uppercase; }
+
+/* ---------- Nome de usuário e convite pelo nome ---------- */
+.us-inicio{ display:grid; gap:10px; width:min(980px,100%); margin:0 auto 18px; text-align:left; position:relative; z-index:2; }
+.us-inicio[hidden], .us-convidar[hidden]{ display:none; }
+.us-convite, .us-inicio .us-form{ padding:12px 16px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:var(--radius); background:var(--surface); }
+.us-convite{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.us-convite > span:first-child{ flex:1 1 220px; display:grid; } .us-convite small, .us-lista small{ color:var(--muted); font-size:12.5px; }
+.us-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+.us-form{ display:flex; flex-wrap:wrap; gap:8px; align-items:end; } .us-form label{ flex:1 1 200px; } .us-form .hint{ flex:1 1 100%; margin:0; }
+.us-form label, .us-busca{ display:grid; gap:3px; font-size:13px; color:var(--muted); }
+.us-form input, .us-busca input{ min-height:var(--tap); padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; font-size:15px; }
+.us-meu{ margin:0; }
+.us-convidar{ display:grid; gap:8px; margin:4px 0 12px; } .us-convidar > div:empty{ display:none; }
+.us-lista{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.us-lista li{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); }
+.us-lista .cl-nm{ flex:1 1 140px; min-width:0; display:grid; } .us-lista .btn{ min-height:36px; font-size:13px; padding:3px 12px; }
+#cloudBtn[data-convites]::after{ content:attr(data-convites); display:inline-grid; place-items:center; min-width:18px; height:18px; margin-left:6px; padding:0 4px; border-radius:999px; background:#c0392b; color:#fff; font-size:11px; font-weight:700; }

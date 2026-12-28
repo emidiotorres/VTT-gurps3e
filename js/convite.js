@@ -39,6 +39,7 @@ const Nuvem = (function () {
     const user = () => Cloud.user;
     const EN = () => (typeof Entrada !== 'undefined' && Entrada) || null; // vem depois (entrada.js)
     const MV = () => (typeof MesaViva !== 'undefined' && MesaViva) || null; // MesaViva vem depois (mesa-viva.js)
+    const US = () => (typeof Usuarios !== 'undefined' && Usuarios) || null; // vem depois (usuarios.js)
     const sb = () => Cloud.client();
     const dlg = $('nuvemDialog');
     const abrirDlg = (titulo, corpo) => {
@@ -215,7 +216,7 @@ const Nuvem = (function () {
         cn.aberto = data.convite_aberto;
         gravar(CN_KEY, cn);
         redesenhar();
-        toast(acao === 'trocar' ? 'Código trocado. O link antigo parou de funcionar.' : cn.aberto ? 'Convites abertos de novo.' : 'Convites fechados. Quem já entrou continua na campanha.');
+        toast(acao === 'trocar' ? 'Código trocado. O link antigo parou de funcionar.' : cn.aberto ? 'Link aberto de novo.' : 'Link fechado. Quem já entrou continua na campanha.');
     }
     async function carregarMembros() {
         if (!ligadaAqui())
@@ -242,6 +243,8 @@ const Nuvem = (function () {
         pintarMembros();
         if (EN())
             EN().chegaram();
+        if (US())
+            US().conferir();
     }
     // alguém entrou na mesa e ainda não está na lista: lê de novo
     function presenca(on) {
@@ -256,7 +259,7 @@ const Nuvem = (function () {
         if (!membros || membrosDe !== (cn && cn.id))
             return '<p class="hint">Carregando os jogadores…</p>';
         if (!membros.length)
-            return '<p class="hint">Ninguém entrou ainda. Mande o link para os jogadores.</p>';
+            return '<p class="hint">Ninguém entrou ainda. Convide pelo nome ou mande o link.</p>';
         if (EN())
             return EN().membrosHtml(membros, MV() ? MV().online() : new Set(), haQuanto);
         return '';
@@ -278,6 +281,8 @@ const Nuvem = (function () {
             n.value = nome;
         if (ligadaAqui())
             carregarMembros();
+        if (US())
+            US().pintarConvidar();
     }
     function levarAMesa(uidJ) {
         const m = (membros || []).find(x => x.user_id === uidJ);
@@ -310,7 +315,7 @@ const Nuvem = (function () {
             saveSession();
         }
         pintarMembros();
-        toast('Jogador fora da campanha. Para voltar, ele entra de novo pelo link.');
+        toast('Jogador fora da campanha. Para voltar, ele precisa de um convite ou do link.');
     }
     function conviteHtml() {
         if (!user())
@@ -323,10 +328,11 @@ const Nuvem = (function () {
       ${masterProfile().name.trim() ? '' : '<label>Nome da campanha<input data-nvnome maxlength="80" placeholder="Ex.: A Cripta do Barão"></label>'}
       <div class="cl-row"><button type="button" class="btn primary" data-nv="salvar">🔗 Criar o link do convite</button><button type="button" class="btn ghost" data-nv="menu">Abrir uma campanha da nuvem</button></div></section>`;
         const L = linkConvite(cn.codigo), zap = 'https://wa.me/?text=' + encodeURIComponent(`Entre na campanha ${masterProfile().name || ''} no VTT GURPS 3e: ${L}`);
-        return `<section class="block pf-sec nv-conv"><header><h2>Convidar jogadores</h2><span class="sum">${cn.aberto ? '<span class="nv-on">● Convites abertos</span>' : '<span class="nv-off">Convites fechados</span>'}</span></header>
+        return `<section class="block pf-sec nv-conv"><header><h2>Convidar jogadores</h2><span class="sum">${cn.aberto ? '<span class="nv-on">● Link aberto</span>' : '<span class="nv-off">Link fechado</span>'}</span></header>
+      <div class="us-convidar" hidden></div>
       <div class="nv-code"><div><small>Código</small><b>${esc(cn.codigo)}</b></div><input readonly value="${esc(L)}" aria-label="Link do convite" onfocus="this.select()"></div>
       <div class="cl-row"><button type="button" class="btn primary" data-nv="copiar">📋 Copiar link</button><a class="btn" href="${esc(zap)}" target="_blank" rel="noopener">Mandar no WhatsApp</a>
-        <button type="button" class="btn ghost" data-nv="trocar">Trocar código</button><button type="button" class="btn ghost" data-nv="aberto">${cn.aberto ? 'Fechar convites' : 'Abrir convites'}</button></div>
+        <button type="button" class="btn ghost" data-nv="trocar">Trocar código</button><button type="button" class="btn ghost" data-nv="aberto">${cn.aberto ? 'Fechar o link' : 'Abrir o link'}</button></div>
       <p class="hint">O jogador abre o link, cria a ficha na mesa e manda para você. Cada entrada vale um personagem.</p>
       <h3 class="nv-h3">Na campanha</h3><div class="nv-membros">${membrosHtml()}</div></section>`;
     }
@@ -362,6 +368,8 @@ const Nuvem = (function () {
         if (p)
             p.insertAdjacentHTML('afterbegin', conviteHtml());
         pintar();
+        if (US())
+            US().pintarConvidar();
         if (ligadaAqui() && membrosDe !== cn.id && p && !p.hidden)
             carregarMembros();
     };
@@ -381,7 +389,9 @@ const Nuvem = (function () {
             localStorage.removeItem(PEND_KEY);
     }
     catch (e) { } fillHomeJogador(); };
+    let conviteNome = null; // convite pelo nome de usuário que está sendo aceito (usuarios.ts); null = pelo código
     async function abrirConvite() {
+        conviteNome = null;
         const codigo = codigoPendente;
         if (!codigo)
             return;
@@ -415,6 +425,19 @@ const Nuvem = (function () {
             abrirDlg(titulo, '<p class="cl-msg err">O Mestre fechou os convites dessa campanha. Peça para ele abrir de novo.</p>');
             return;
         }
+        await escolherFicha(titulo);
+    }
+    /* O Mestre chamou pelo nome de usuário: o caminho é o mesmo do link, sem código */
+    async function aceitarConvite(v) {
+        if (papel !== 'jogador') {
+            const card = document.querySelector('[data-papel-card="jogador"]');
+            if (card)
+                card.click();
+        }
+        conviteNome = v.id;
+        await escolherFicha(`Entrar em <i>${esc(v.nome || 'Campanha')}</i>${v.mestre ? ` <small>(Mestre ${esc(v.mestre)})</small>` : ''}`);
+    }
+    async function escolherFicha(titulo) {
         const L = await Cloud.fichas(), lig = Cloud.ligada(), aberta = (characterState.meta.nome || '').trim();
         const ops = L.map((f, i) => `<label class="nv-op"><input type="radio" name="nvFicha" value="${esc(f.id)}" ${(lig ? f.id === lig : i === 0 && !(aberta && !lig)) ? 'checked' : ''}><span><b>${esc(f.nome || 'Personagem sem nome')}</b><small>salva ${esc(quando(f.atualizado_em))}${f.id === lig ? ' · aberta agora' : ''}</small></span></label>`).join('');
         const opAberta = aberta && !lig ? `<label class="nv-op"><input type="radio" name="nvFicha" value="aberta" checked><span><b>${esc(aberta)}</b><small>a ficha aberta agora neste navegador · vai para a nuvem</small></span></label>` : '';
@@ -424,7 +447,7 @@ const Nuvem = (function () {
         <div class="cl-row"><button type="button" class="btn" data-nv="juntar">Entrar e enviar esta ficha ao Mestre</button></div></details>` : ''}
       <p class="hint" style="margin:0">Tem a ficha em arquivo JSON? Entre com "Criar o meu personagem" e use "Importar JSON" na ficha.</p>`);
     }
-    const ERROS = { convite_invalido: 'Esse convite não existe mais. Peça um link novo ao Mestre.', convite_fechado: 'O Mestre fechou os convites dessa campanha.', ja_membro: 'Você já está nessa campanha.',
+    const ERROS = { convite_invalido: 'Esse convite não existe mais. Peça outro ao Mestre.', convite_fechado: 'O Mestre fechou os convites dessa campanha.', ja_membro: 'Você já está nessa campanha.',
         ficha_invalida: 'Essa ficha não está na sua conta.', sou_mestre: 'Essa campanha é sua.', sem_login: 'Entre na sua conta primeiro.' };
     /* Entrar com um personagem novo: a ficha que estava aberta vai para a nuvem, para não se perder, e uma em branco entra na mesa */
     async function fichaEmBranco() {
@@ -449,14 +472,17 @@ const Nuvem = (function () {
             trava(false);
             return;
         }
-        const c = await sb(), r = await c.rpc('entrar_na_campanha', { codigo: codigoPendente, ficha });
+        const c = await sb(), r = conviteNome ? await c.rpc('aceitar_convite', { convite: conviteNome, ficha }) : await c.rpc('entrar_na_campanha', { codigo: codigoPendente, ficha });
         if (r.error) {
             const k = Object.keys(ERROS).find(x => (r.error.message || '').includes(x));
             toast(k ? ERROS[k] : 'Não consegui entrar: ' + r.error.message);
             trava(false);
             return;
         }
-        pendente(null);
+        if (conviteNome)
+            conviteNome = null;
+        else
+            pendente(null);
         await irParaCampanha(r.data, ficha, nova ? 'nova' : 'pronta');
     }
     async function irParaCampanha(id, ficha, novo) {
@@ -470,6 +496,8 @@ const Nuvem = (function () {
         await atualizarRegras();
         fecharDlg();
         fillHomeJogador();
+        if (US())
+            US().conferir();
         if (MV())
             MV().religar();
         if (!cj)
@@ -726,7 +754,7 @@ const Nuvem = (function () {
         get campanhaMestre() { return ligadaAqui() ? cn.id : null; },
         get campanhaJogador() { return cj && user() && cj.user === user().id ? cj : null; },
         versaoRegras() { return ligadaAqui() ? cn.at : null; },
-        carregarMembros, presenca, atualizarRegras, levarAMesa,
+        aceitarConvite, carregarMembros, presenca, atualizarRegras, levarAMesa,
         get membros() { return membros && ligadaAqui() && membrosDe === cn.id ? membros : []; },
         get convitePendente() { return codigoPendente; },
         usarCodigo(c) { c = String(c || '').trim().toUpperCase(); const m = c.match(/CONVITE=([A-Z0-9]+)/); if (m)
