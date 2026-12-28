@@ -312,7 +312,7 @@ function renderTraits(kind) {
         const note = def ? [def.note, def.plugin ? 'Fonte: ' + bookLabel(def) + '.' : ''].filter(Boolean).join(' ') : 'Item personalizado';
         return `<div class="row trait">
       <div class="name"><strong>${esc(name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}
-        <input type="text" data-tnote="${t.id}" data-kind="${kind}" placeholder="Detalhe (opcional)" value="${esc(t.note || '')}" aria-label="Detalhe de ${esc(name)}">
+        <input type="text" data-tnote="${t.id}" data-kind="${kind}" placeholder="Detalhe (opcional)" value="${esc(t.note || '')}" aria-label="Detalhe de ${esc(name)}">${typeof Biblioteca !== 'undefined' && Biblioteca ? Biblioteca.botaoDoTraco(t) : ''}
         ${kind === 'dis' && characterState.campaign.campaignDis ? `<label class="chk"><input type="checkbox" data-cdis="${t.id}" ${t.campaignDis ? 'checked' : ''}> Obrigatória da campanha (fora do teto)</label>` : ''}</div>
       ${traitControl(def, t, kind)}
       <span class="pts" id="tc-${t.id}"></span>

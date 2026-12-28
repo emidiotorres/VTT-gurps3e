@@ -4,7 +4,7 @@
    O que já existia (configurações, arsenal, NPCs e mapas) entra nas guias como está.
    As sessões ficam em masterProfile().sessoes e, como NPCs e mapas, não vão no arquivo dos jogadores. */
 (function () {
-    const GUIAS = [['sessoes', 'Sessões'], ['personagens', 'Personagens e NPCs'], ['mapas', 'Mapas'], ['handouts', 'Handouts'], ['arsenal', 'Arsenal'], ['config', 'Configurações']];
+    const GUIAS = [['sessoes', 'Sessões'], ['personagens', 'Personagens e NPCs'], ['biblioteca', 'Biblioteca'], ['mapas', 'Mapas'], ['handouts', 'Handouts'], ['arsenal', 'Arsenal'], ['config', 'Configurações']];
     const SUBS = [['resumo', 'Resumo'], ['registro', 'Registro'], ['estado', 'Estado da mesa'], ['recompensas', 'Recompensas'], ['notas', '🔒 Notas do Mestre'], ['preparar', 'Preparar a próxima']];
     const M = () => sessionState.master;
     const lista = () => { const P = masterProfile(); if (!Array.isArray(P.sessoes))

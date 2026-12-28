@@ -1,0 +1,807 @@
+"use strict";
+/* Biblioteca do mundo: personagens, lugares, facções, itens, divindades, criaturas e acontecimentos da campanha.
+   Mestre: fica em masterProfile().mundo = { entradas, rel } e, como NPCs e handouts, não vai no arquivo dos jogadores.
+   Tudo nasce escondido. Revelar grava uma cópia SEM os segredos na tabela "entregas" (supabase/handouts.sql), na linha "bib:<id da entrada>";
+   só quem recebeu consegue ler. Não usa tabela nova. Mudar a entrada depois não muda a cópia: o Mestre precisa revelar de novo.
+   Segredos: campo com cadeado, trecho entre ||barras duplas||, relação com cadeado, imagem com cadeado. As notas do Mestre nunca saem.
+   Uma relação só aparece para o jogador quando ele já conhece os dois lados. [[Nome]] no texto vira um atalho. */
+const Biblioteca = (function () {
+    if (typeof Nuvem === 'undefined' || !Nuvem)
+        return null;
+    const TV = new URLSearchParams(location.search).get('tv') === '1', PRE = 'bib:', MB = '||';
+    const MV = () => (typeof MesaViva !== 'undefined' && MesaViva) || null;
+    const HO = () => (typeof Handouts !== 'undefined' && Handouts) || null;
+    const sb = () => Cloud.client();
+    const FALTA_SQL = 'Falta rodar o arquivo supabase/handouts.sql no Supabase para revelar entradas aos jogadores.';
+    /* tipo → nome, ícone e campos [chave, nome, exemplo, nasce com cadeado] */
+    const TIPOS = {
+        personagem: { n: 'Personagem', pl: 'Personagens', i: '👤', c: [['papel', 'Quem é', 'Ex.: moleiro, capitã da guarda'], ['raca', 'Raça', ''], ['idade', 'Idade', ''], ['aparencia', 'Aparência', ''], ['jeito', 'Jeito de falar e agir', ''], ['objetivo', 'O que quer', '', true]] },
+        lugar: { n: 'Lugar', pl: 'Lugares', i: '🏰', c: [['classe', 'Que lugar é', 'Ex.: vila, ruína, taverna'], ['gente', 'População', ''], ['nt', 'Nível tecnológico (NT)', 'Ex.: 3'], ['mana', 'Mana', 'Ex.: normal, baixa'], ['clima', 'Clima', ''], ['perigo', 'Perigos', '', true]] },
+        faccao: { n: 'Facção', pl: 'Facções', i: '🛡', c: [['classe', 'Que grupo é', 'Ex.: guilda, ordem, família'], ['simbolo', 'Símbolo', ''], ['tamanho', 'Tamanho', ''], ['fama', 'O que se diz dela', ''], ['objetivo', 'O que quer', '', true]] },
+        item: { n: 'Item', pl: 'Itens', i: '🗝', c: [['classe', 'Que item é', 'Ex.: espada, livro, relíquia'], ['valor', 'Valor e peso', ''], ['aparencia', 'Aparência', ''], ['poder', 'O que faz', '', true]] },
+        divindade: { n: 'Divindade', pl: 'Divindades', i: '☀', c: [['dominio', 'Domínios', 'Ex.: colheita, morte'], ['simbolo', 'Símbolo', ''], ['culto', 'Culto e dias santos', ''], ['quer', 'O que exige', '']] },
+        criatura: { n: 'Criatura', pl: 'Criaturas', i: '🐾', c: [['onde', 'Onde vive', ''], ['aparencia', 'Aparência', ''], ['habitos', 'Hábitos', ''], ['fraqueza', 'Fraqueza', '', true]] },
+        acontecimento: { n: 'Acontecimento', pl: 'Acontecimentos', i: '⏳', c: [['quando', 'Quando', 'Ex.: há 30 anos'], ['efeito', 'O que mudou', ''], ['verdade', 'O que houve de verdade', '', true]] },
+        nota: { n: 'Outra', pl: 'Outras', i: '📜', c: [] }
+    };
+    /* relação: [vista de A, vista de B, grupo] */
+    const REL = {
+        aliado: ['aliado de', 'aliado de', 'Convivência'], amigo: ['amigo de', 'amigo de', 'Convivência'], conhece: ['conhece', 'conhecido de', 'Convivência'], rival: ['rival de', 'rival de', 'Convivência'], inimigo: ['inimigo de', 'inimigo de', 'Convivência'], teme: ['teme', 'temido por', 'Convivência'], traiu: ['traiu', 'traído por', 'Convivência'], favor: ['deve um favor a', 'tem um favor a cobrar de', 'Convivência'], protege: ['protege', 'protegido por', 'Convivência'], matou: ['matou', 'morto por', 'Convivência'],
+        filho: ['filho ou filha de', 'pai ou mãe de', 'Família'], irmao: ['irmão ou irmã de', 'irmão ou irmã de', 'Família'], casal: ['casado com', 'casado com', 'Família'], amante: ['amante de', 'amante de', 'Família'], parente: ['parente de', 'parente de', 'Família'],
+        governa: ['governa', 'governado por', 'Poder'], lidera: ['lidera', 'liderado por', 'Poder'], serve: ['serve', 'servido por', 'Poder'], membro: ['membro de', 'tem como membro', 'Poder'], aprendiz: ['aprendiz de', 'mestre de', 'Poder'], vassalo: ['vassalo de', 'suserano de', 'Poder'], guerra: ['em guerra com', 'em guerra com', 'Poder'], cultua: ['cultua', 'cultuado por', 'Poder'],
+        fica: ['fica em', 'contém', 'Lugar'], mora: ['mora em', 'lar de', 'Lugar'], nasceu: ['nasceu em', 'terra natal de', 'Lugar'], vizinho: ['vizinho de', 'vizinho de', 'Lugar'], sede: ['tem sede em', 'sede de', 'Lugar'], aconteceu: ['aconteceu em', 'palco de', 'Lugar'],
+        dono: ['dono de', 'pertence a', 'Coisas e fatos'], procura: ['procura', 'procurado por', 'Coisas e fatos'], guarda: ['guarda', 'guardado por', 'Coisas e fatos'], criou: ['criou', 'criado por', 'Coisas e fatos'], participou: ['participou de', 'teve a participação de', 'Coisas e fatos'], causou: ['causou', 'causado por', 'Coisas e fatos'],
+        ligado: ['ligado a', 'ligado a', 'Coisas e fatos']
+    };
+    const tipoDe = t => TIPOS[t] || TIPOS.nota;
+    /* ================= Dados do Mestre ================= */
+    function mundo() { const P = masterProfile(); if (!P.mundo || !Array.isArray(P.mundo.entradas))
+        P.mundo = { entradas: [], rel: [] }; if (!Array.isArray(P.mundo.rel))
+        P.mundo.rel = []; return P.mundo; }
+    const vivas = () => mundo().entradas.filter(e => !e.lixo);
+    const porId = id => mundo().entradas.find(e => e.id === id) || null;
+    const chave = s => norm(String(s || '')).trim();
+    const porNome = n => vivas().find(e => chave(e.nome) === chave(n)) || null;
+    const nomeDe = (e) => e.nome.trim() || 'Sem nome';
+    const nomeFora = (e) => (e.nomeJ || '').trim() || nomeDe(e); // como os jogadores conhecem
+    const revelada = (e) => e.rev && e.rev.c === Nuvem.campanhaMestre ? e.rev : null;
+    const tocar = (e) => { e.mudou = Date.now(); };
+    const etiquetas = (e) => e.tags.split(',').map(t => t.trim()).filter(Boolean);
+    function relDe(e) { return mundo().rel.map(r => { const lado = r.a === e.id ? 0 : r.b === e.id ? 1 : -1; if (lado < 0)
+        return null; const o = porId(lado ? r.a : r.b), R = REL[r.t] || REL.ligado; return o && !o.lixo ? { r, o, l: lado ? R[1] : R[0], v: lado ? R[0] : R[1] } : null; }).filter(Boolean); }
+    function criar(tipo, nome = '') {
+        const seg = {};
+        tipoDe(tipo).c.forEach(c => { if (c[3])
+            seg[c[0]] = true; });
+        const e = { id: uid(), tipo, nome, nomeJ: '', pasta: '', tags: '', campos: {}, seg, texto: '', notas: '', img: '', npc: '', mapa: '', handout: '', criado: Date.now(), mudou: Date.now(), lixo: 0, rev: null };
+        mundo().entradas.push(e);
+        return e;
+    }
+    /* ---------- Texto: segredos e atalhos ---------- */
+    const LINK = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
+    /* Fica só o que está fora das barras. Barra sem par: o resto todo é segredo. */
+    const semSegredos = (t) => String(t || '').split(MB).filter((_, i) => i % 2 === 0).join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const nomesCitados = (t) => [...String(t || '').matchAll(LINK)].map(m => chave(m[1]));
+    /* achar(nome) diz para onde o atalho leva; null: vira texto comum; '' : ainda não existe (só o Mestre vê) */
+    function comAtalhos(t, achar) {
+        let out = '', p = 0;
+        for (const m of String(t || '').matchAll(LINK)) {
+            const n = m[1].trim(), rot = (m[2] || '').trim() || n, id = achar(n);
+            out += esc(t.slice(p, m.index));
+            p = m.index + m[0].length;
+            out += id === null ? esc(rot) : id === '' ? `<button type="button" class="bi-link nova" data-bi="criarlink" data-n="${esc(n)}" title="Ainda não existe. Toque para criar.">${esc(rot)}</button>` : `<button type="button" class="bi-link" data-bi="ir" data-id="${esc(id)}">${esc(rot)}</button>`;
+        }
+        return out + esc(String(t || '').slice(p));
+    }
+    const cad = '<span class="bi-cad" title="Os jogadores não veem">🔒</span>';
+    function folhaHtml(f, mestre) {
+        const grupos = new Map();
+        f.rel.forEach(r => grupos.set(r.l, (grupos.get(r.l) || []).concat(r)));
+        return `<article class="bi-folha"><header><i class="bi-ico">${tipoDe(f.tipo).i}</i><div><h3>${esc(f.nome)}</h3><small>${f.sub}</small></div></header>
+      ${f.img ? `<figure class="bi-img${f.imgSeg ? ' bi-s' : ''}"><img src="${esc(f.img)}" alt="Imagem de ${esc(f.nome)}">${f.imgSeg ? cad : ''}</figure>` : ''}
+      ${f.campos.length ? `<dl class="bi-campos">${f.campos.map(([l, v, s]) => `<div class="${s ? 'bi-s' : ''}"><dt>${esc(l)} ${s ? cad : ''}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      ${f.texto ? `<div class="bi-texto">${f.texto}</div>` : ''}
+      ${grupos.size ? `<h4>Ligações</h4><ul class="bi-rel">${[...grupos].map(([l, L]) => `<li><span>${esc(l)}</span><div>${L.map(r => `<span class="bi-elo${r.seg ? ' bi-s' : ''}"><button type="button" class="bi-link" data-bi="ir" data-id="${esc(r.id)}">${esc(r.nome)}</button>${mestre && r.rid ? `<button type="button" class="bi-mini" data-bi="relseg" data-id="${esc(r.rid)}" aria-pressed="${!!r.seg}" title="${r.seg ? 'Segredo. Toque para liberar.' : 'Os jogadores podem ver. Toque para esconder.'}" aria-label="Segredo">${r.seg ? '🔒' : '👁'}</button><button type="button" class="bi-mini" data-bi="reldel" data-id="${esc(r.rid)}" aria-label="Apagar a ligação com ${esc(r.nome)}">×</button>` : ''}</span>`).join('')}</div></li>`).join('')}</ul>` : ''}
+      ${f.citam.length ? `<p class="bi-citam">Citado em ${f.citam.map(c => `<button type="button" class="bi-link" data-bi="ir" data-id="${esc(c.id)}">${esc(c.nome)}</button>`).join(', ')}</p>` : ''}
+      ${f.extra || ''}${f.notas ? `<div class="bi-notas"><h4>${cad} Notas do Mestre</h4><p>${comAtalhos(f.notas, n => { const e = porNome(n); return e ? e.id : ''; })}</p></div>` : ''}</article>`;
+    }
+    const TRACOS_SOCIAIS = ['aliado', 'patrono', 'contatos', 'dependentes', 'inimigos'];
+    const social = k => TRACOS_SOCIAIS.includes(k);
+    /* Aliados, Contatos, Patronos, Inimigos e Dependentes das fichas que apontam para esta entrada */
+    function nasFichas(e) {
+        const out = [], nomes = [e.nome, e.nomeJ].map(chave).filter(Boolean);
+        sessionState.master.chars.filter(c => !c.npc).forEach(c => { const s = c.sheet || {}; [...(s.advantages || []).map(t => [t, 'adv']), ...(s.disadvantages || []).map(t => [t, 'dis'])].forEach(([t, k]) => { if (social(t.k) && nomes.includes(chave(t.note))) {
+            const d = findTrait(t.k, k);
+            out.push(`${esc((d && d.n) || t.k)} de <b>${esc(sheetName(s))}</b>`);
+        } }); });
+        return out;
+    }
+    function folhaDoMestre(e) {
+        const T = tipoDe(e.tipo), P = masterProfile(), npc = (P.npcs || []).find(n => n.id === e.npc), mapa = (P.mapas || []).find(m => m.id === e.mapa), hand = (P.handouts || []).find(h => h.id === e.handout), f = nasFichas(e);
+        const bts = [npc && `<button type="button" class="btn sm" data-npc="mesa" data-id="${esc(npc.id)}">🎲 Levar à mesa</button><button type="button" class="btn ghost sm" data-npc="editar" data-id="${esc(npc.id)}">📖 Ficha do NPC</button>`,
+            mapa && `<button type="button" class="btn sm" data-mapa="abrir" data-id="${esc(mapa.id)}">⬢ Abrir ${esc(mapa.nome)}</button>`, hand && `<button type="button" class="btn sm" data-ho="entregar" data-id="${esc(hand.id)}">✉ Mostrar o handout</button>`].filter(Boolean).join('');
+        return { nome: nomeDe(e), tipo: e.tipo, sub: [T.n, e.nomeJ.trim() && 'os jogadores conhecem como ' + esc(e.nomeJ), esc(e.pasta), ...etiquetas(e).map(t => '#' + esc(t))].filter(Boolean).join(' · '), img: e.img, imgSeg: !!e.seg.img,
+            campos: T.c.filter(c => (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]], !!e.seg[c[0]]]),
+            texto: e.texto.split(MB).map((p, i) => { const h = comAtalhos(p, n => { const x = porNome(n); return x ? x.id : ''; }); return i % 2 ? `<span class="bi-seg">${cad}${h}</span>` : h; }).join(''),
+            rel: relDe(e).map(x => ({ id: x.o.id, nome: nomeDe(x.o), l: x.l, seg: !!x.r.seg, rid: x.r.id })), citam: vivas().filter(x => x !== e && nomesCitados(x.texto + x.notas).includes(chave(e.nome))).map(x => ({ id: x.id, nome: nomeDe(x) })), notas: e.notas,
+            extra: (f.length ? `<p class="bi-citam">Na ficha: ${f.join(', ')}</p>` : '') + (bts ? `<div class="cl-row">${bts}</div>` : '') };
+    }
+    /* ================= Revelar ================= */
+    /* todos os que vão ver "de" também conhecem "x"? */
+    const conhecida = (x, para) => { const r = !x.lixo && revelada(x); return !!r && (r.para === null || (!!para && para.every(u => r.para.includes(u)))); };
+    const relPublicas = (e, para) => relDe(e).filter(x => !x.r.seg && conhecida(x.o, para)).map(x => ({ com: x.o.id, nome: nomeFora(x.o), l: x.l, v: x.v }));
+    /* a única porta de saída: uma lista do que pode ir, nunca a entrada inteira */
+    function publica(e, para) {
+        const texto = semSegredos(e.texto).replace(LINK, (tudo, n, rot) => { const x = porNome(n); return x && (x.nomeJ || '').trim() ? `[[${nomeFora(x)}${rot && rot.trim() ? '|' + rot : ''}]]` : tudo; });
+        return { bib: true, tipo: e.tipo, nome: nomeFora(e), campos: tipoDe(e.tipo).c.filter(c => !e.seg[c[0]] && (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]].trim()]), texto, img: e.seg.img ? '' : e.img, rel: relPublicas(e, para) };
+    }
+    async function acertarVizinhas(e) {
+        const c = await sb(), feitas = new Set();
+        for (const { o } of relDe(e)) {
+            const r = revelada(o);
+            if (!r || feitas.has(o.id))
+                continue;
+            feitas.add(o.id);
+            const q = await c.from('entregas').select('id,conteudo').eq('id', r.id).maybeSingle();
+            if (q.error)
+                throw q.error;
+            if (!q.data)
+                continue;
+            const rel = relPublicas(o, r.para);
+            if (JSON.stringify(q.data.conteudo.rel) === JSON.stringify(rel))
+                continue;
+            const u = await c.from('entregas').update({ conteudo: Object.assign({}, q.data.conteudo, { rel }) }).eq('id', r.id);
+            if (u.error)
+                throw u.error;
+        }
+    }
+    const erroDe = x => HO() && HO().semTabela(x) ? FALTA_SQL : 'Não consegui agora: ' + ((x && x.message) || 'sem conexão');
+    async function recolher(e) {
+        const r = revelada(e);
+        if (!r) {
+            e.rev = null;
+            return true;
+        }
+        try {
+            const c = await sb(), d = await c.from('entregas').delete().eq('id', r.id);
+            if (d.error)
+                throw d.error;
+            e.rev = null;
+            saveSession();
+            await acertarVizinhas(e);
+        }
+        catch (x) {
+            toast(erroDe(x));
+            if (e.rev)
+                return false;
+        }
+        if (MV())
+            MV().mandar('bib', { id: r.id, fim: true });
+        return true;
+    }
+    const dlg = document.createElement('dialog');
+    dlg.id = 'bibDialog';
+    dlg.setAttribute('aria-label', 'Biblioteca');
+    document.body.appendChild(dlg);
+    const aberto = () => !!dlg.open;
+    const abrir = html => { dlg.innerHTML = html; if (!aberto()) {
+        if (dlg.showModal)
+            dlg.showModal();
+        else
+            dlg.setAttribute('open', '');
+    } dlg.scrollTop = 0; };
+    const fechar = () => { if (aberto())
+        dlg.close(); };
+    const cab = (t, volta = '') => `<div class="dlg-head">${volta}<h2>${t}</h2><button type="button" class="x" data-bi="fechar" aria-label="Fechar">×</button></div>`;
+    let revelando = null;
+    function previaHtml(e, para) {
+        const p = publica(e, para), sobra = !p.campos.length && !p.texto && !p.img;
+        return folhaHtml({ nome: p.nome, tipo: p.tipo, sub: tipoDe(p.tipo).n, img: p.img, campos: p.campos, texto: comAtalhos(p.texto, () => null), rel: [], citam: [] }, false)
+            + (p.rel.length ? `<p class="hint">Ligações que aparecem: ${p.rel.map(r => esc(r.l + ' ' + r.nome)).join('; ')}.</p>` : '') + (sobra ? '<p class="hint">Só o nome e o tipo vão aparecer.</p>' : '');
+    }
+    async function janelaRevelar(id) {
+        const e = porId(id);
+        if (!e)
+            return;
+        revelando = id;
+        if (!e.nome.trim()) {
+            toast('Dê um nome à entrada antes de revelar.');
+            return;
+        }
+        if (!Nuvem.campanhaMestre) {
+            abrir(`${cab('Revelar aos jogadores')}<div class="cl-body"><p>Para os jogadores verem a Biblioteca, a campanha precisa estar na nuvem.</p><p class="hint">Entre na sua conta e salve a campanha em Campanha › Personagens e NPCs.</p>
+      <h4>Como eles veriam</h4>${previaHtml(e, null)}</div>`);
+            return;
+        }
+        abrir(`${cab('Revelar aos jogadores')}<div class="cl-body"><p class="hint">Carregando os jogadores…</p></div>`);
+        await Nuvem.carregarMembros();
+        if (!aberto() || revelando !== id)
+            return;
+        const r = revelada(e), todos = !r || !r.para, on = MV() ? MV().online() : new Set();
+        abrir(`${cab('Revelar aos jogadores')}<div class="cl-body">
+      <label class="ctl-ck"><input type="checkbox" id="biTodos" ${todos ? 'checked' : ''}> <span>Todos da campanha, também quem entrar depois</span></label>
+      ${(Nuvem.membros || []).map(m => `<div class="ho-quem"><label class="ctl-ck"><input type="checkbox" data-bipara="${esc(m.user_id)}" ${todos || r.para.includes(m.user_id) ? 'checked' : ''} ${todos ? 'disabled' : ''}> <span><b>${esc((m.ficha && m.ficha.nome) || m.nome || 'Jogador')}</b><small>${m.nome ? esc(m.nome) : ''}${on.has(m.user_id) ? ' · <span class="nv-on">● online</span>' : ''}</small></span></label></div>`).join('') || '<p class="hint">Ninguém entrou na campanha ainda.</p>'}
+      <label class="ctl-ck"><input type="checkbox" id="biAbrir"> <span>Abrir agora na tela deles</span></label>
+      <div class="cl-row"><button type="button" class="btn primary" data-bi="mandar">👁 ${r ? 'Atualizar para eles' : 'Revelar'}</button>${r ? '<button type="button" class="btn ghost" data-bi="recolher">Esconder de novo</button>' : ''}</div>
+      <h4>O que eles vão ver</h4><div class="bi-previa">${previaHtml(e, r ? r.para : null)}</div></div>`);
+    }
+    const escolhidos = () => $('biTodos').checked ? null : [...dlg.querySelectorAll('[data-bipara]:checked')].map(x => x.dataset.bipara);
+    async function mandar(b) {
+        const e = porId(revelando), camp = Nuvem.campanhaMestre;
+        if (!e || !camp)
+            return;
+        const para = escolhidos(), ab = $('biAbrir').checked;
+        if (para && !para.length) {
+            toast('Escolha pelo menos um jogador.');
+            return;
+        }
+        b.disabled = true;
+        try {
+            const c = await sb(), em = Date.now(), r = await c.from('entregas').upsert({ campanha_id: camp, handout: PRE + e.id, para, conteudo: publica(e, para), atualizado_em: new Date(em).toISOString() }, { onConflict: 'campanha_id,handout' }).select('id').single();
+            if (r.error)
+                throw r.error;
+            e.rev = { c: camp, id: r.data.id, para, em };
+            saveSession();
+            await acertarVizinhas(e);
+            const vivo = MV() && MV().mandar('bib', { id: r.data.id, abrir: ab });
+            fechar();
+            pintar();
+            repintarMesa();
+            toast(vivo ? 'Revelado na Biblioteca dos jogadores.' : 'Revelado. Eles veem na Biblioteca quando entrarem.');
+        }
+        catch (x) {
+            b.disabled = false;
+            toast(erroDe(x));
+        }
+    }
+    /* ================= Mestre: a guia Biblioteca ================= */
+    let sel = null, editando = false, busca = '', filtro = '', pasta = '', verLixo = false, relNovo = false;
+    const combina = (e, q) => !q || q.split(/\s+/).every(p => chave([e.nome, e.nomeJ, e.pasta, e.tags, e.texto, e.notas, ...Object.values(e.campos)].join(' ')).includes(p));
+    function situacao(e) { const r = revelada(e); return r ? `<span class="nv-on">${r.para ? `revelado a ${r.para.length}` : 'revelado a todos'}</span>${e.mudou > r.em ? ' · mudou depois' : ''}` : 'só você vê'; }
+    const pastas = () => [...new Set(vivas().map(e => e.pasta.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const ops = (L, v, vazio) => `<option value="">${vazio}</option>${L.map(x => `<option value="${esc(x.id)}" ${x.id === v ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}`;
+    function listaHtml() {
+        const q = chave(busca), base = verLixo ? mundo().entradas.filter(e => e.lixo) : vivas().filter(e => (!filtro || e.tipo === filtro) && (!pasta || e.pasta.trim() === pasta));
+        const L = base.filter(e => combina(e, q)).sort((a, b) => a.pasta.localeCompare(b.pasta) || nomeDe(a).localeCompare(nomeDe(b)));
+        if (!L.length)
+            return `<p class="hint">${verLixo ? 'A lixeira está vazia.' : vivas().length ? 'Nada encontrado.' : 'Nenhuma entrada ainda. Escolha um tipo acima para começar.'}</p>`;
+        let ult = null;
+        return `<ul>${L.map(e => {
+            const p = e.pasta.trim(), h = !verLixo && p !== ult && (p || ult !== null) ? `<li class="bi-pasta">${esc(p)}</li>` : '';
+            ult = p;
+            return h + (verLixo ? `<li class="bi-lixo"><span>${esc(nomeDe(e))}</span><button type="button" class="btn sm" data-bi="voltar" data-id="${esc(e.id)}">Restaurar</button><button type="button" class="btn ghost sm" data-bi="apagar" data-id="${esc(e.id)}">Apagar</button></li>`
+                : `<li><button type="button" class="bi-item${e.id === sel ? ' on' : ''}" data-bi="ir" data-id="${esc(e.id)}"><i class="bi-ico">${tipoDe(e.tipo).i}</i><span><b>${esc(nomeDe(e))}</b><small>${situacao(e)}</small></span></button></li>`);
+        }).join('')}</ul>`;
+    }
+    function editorHtml(e) {
+        const T = tipoDe(e.tipo), P = masterProfile(), tranca = (k, l) => `<button type="button" class="bi-tranca" data-bi="tranca" data-k="${k}" aria-pressed="${!!e.seg[k]}" title="${e.seg[k] ? 'Segredo: os jogadores não veem' : 'Vai junto quando você revelar'}" aria-label="Segredo: ${esc(l)}">${e.seg[k] ? '🔒' : '👁'}</button>`;
+        const nota = (P.npcs || []).length && ['personagem', 'criatura'].includes(e.tipo), mapa = (P.mapas || []).length && e.tipo === 'lugar', hand = (P.handouts || []).length;
+        return `<div class="bi-form">
+      <div class="ho-dois"><label>Nome<input data-bif="nome" value="${esc(e.nome)}" maxlength="80"></label><label>Tipo<select data-bif="tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${k === e.tipo ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label></div>
+      <div class="ho-dois"><label>Pasta<input data-bif="pasta" value="${esc(e.pasta)}" maxlength="60" list="biPastas" placeholder="Ex.: Karthak"></label><label>Etiquetas<input data-bif="tags" value="${esc(e.tags)}" maxlength="120" placeholder="separe por vírgula"></label></div><datalist id="biPastas">${pastas().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+      ${T.c.map(([k, l, ex]) => `<div class="bi-campo${e.seg[k] ? ' bi-s' : ''}"><label>${l}<input data-bic="${k}" value="${esc(e.campos[k] || '')}" maxlength="300" placeholder="${esc(ex)}"></label>${tranca(k, l)}</div>`).join('')}
+      <div class="bi-rot"><label for="biTexto">Texto</label><span><button type="button" class="btn ghost sm" data-bi="seg">🔒 Marcar segredo</button><button type="button" class="btn ghost sm" data-bi="link">🔗 Citar entrada</button></span></div>
+      <textarea id="biTexto" data-bif="texto" rows="9" maxlength="20000">${esc(e.texto)}</textarea>
+      <p class="hint">O trecho entre ||barras duplas|| fica só com você. Escreva [[Nome]] para criar um atalho.</p>
+      <label>Notas do Mestre (nunca aparecem para os jogadores)<textarea data-bif="notas" rows="4" maxlength="20000">${esc(e.notas)}</textarea></label>
+      <label>Nome que os jogadores conhecem, se for outro<input data-bif="nomeJ" value="${esc(e.nomeJ)}" maxlength="80" placeholder="Ex.: O Encapuzado"></label>
+      ${nota ? `<label>Ficha de NPC<select data-bif="npc">${ops(P.npcs.map(n => ({ id: n.id, n: n.nome })), e.npc, 'Nenhuma')}</select></label>` : ''}${mapa ? `<label>Mapa de batalha<select data-bif="mapa">${ops(P.mapas.map(m => ({ id: m.id, n: m.nome })), e.mapa, 'Nenhum')}</select></label>` : ''}${hand ? `<label>Handout<select data-bif="handout">${ops(P.handouts.map(h => ({ id: h.id, n: h.nome || h.titulo || 'Sem nome' })), e.handout, 'Nenhum')}</select></label>` : ''}
+      <div class="cl-row"><button type="button" class="btn" data-bi="img">🖼 ${e.img ? 'Trocar a imagem' : 'Pôr uma imagem'}</button>${e.img ? `${tranca('img', 'imagem')}<button type="button" class="btn ghost" data-bi="imgdel">Tirar a imagem</button>` : ''}</div></div>`;
+    }
+    function relForm(e) {
+        const outras = vivas().filter(x => x !== e).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b)));
+        if (!outras.length)
+            return '<p class="hint">Crie outra entrada para poder ligar as duas.</p>';
+        if (!relNovo)
+            return '<button type="button" class="btn ghost sm" data-bi="relnovo">＋ Nova ligação</button>';
+        const g = {};
+        Object.entries(REL).forEach(([k, [a, b, n]]) => { g[n] = (g[n] || '') + `<option value="${k}:0">${a}</option>` + (a !== b ? `<option value="${k}:1">${b}</option>` : ''); });
+        return `<div class="bi-relform"><span>${esc(nomeDe(e))}</span><select id="biRelT" aria-label="Tipo de ligação">${Object.entries(g).map(([n, o]) => `<optgroup label="${n}">${o}</optgroup>`).join('')}</select><select id="biRelC" aria-label="Com quem">${outras.map(x => `<option value="${esc(x.id)}">${esc(nomeDe(x))}</option>`).join('')}</select>
+      <label class="ctl-ck"><input type="checkbox" id="biRelS"> <span>Segredo</span></label><button type="button" class="btn sm primary" data-bi="relgravar">Ligar</button><button type="button" class="btn ghost sm" data-bi="relnovo">Cancelar</button></div>`;
+    }
+    function detalheHtml() {
+        const e = sel && porId(sel);
+        if (!e || e.lixo)
+            return '<div class="mcard bi-det m-empty"><b>Escolha uma entrada</b>ou crie uma nova.</div>';
+        const r = revelada(e);
+        return `<div class="mcard bi-det"><div class="bi-acoes"><button type="button" class="btn ghost sm bi-volta" data-bi="lista">‹ Lista</button><small>${situacao(e)}</small>
+        <button type="button" class="btn ${editando ? 'primary' : ''} sm" data-bi="editar">${editando ? '✓ Pronto' : '✎ Editar'}</button><button type="button" class="btn ${editando ? '' : 'primary'} sm" data-bi="revelar" data-id="${esc(e.id)}">👁 ${r ? 'Revelado' : 'Revelar'}</button><button type="button" class="btn ghost sm" data-bi="lixo" aria-label="Mandar para a lixeira" title="Mandar para a lixeira">🗑</button></div>
+      ${editando ? editorHtml(e) : folhaHtml(folhaDoMestre(e), true)}${editando ? '' : relForm(e)}</div>`;
+    }
+    function secaoHtml() {
+        const V = vivas(), P = masterProfile(), faltam = (P.npcs || []).filter(n => !mundo().entradas.some(e => e.npc === n.id)).length, lixo = mundo().entradas.length - V.length, pp = pastas();
+        if (pasta && !pp.includes(pasta))
+            pasta = '';
+        return `<section class="block pf-sec bi-camp"><header><h2>Biblioteca do mundo</h2></header>
+      <p class="hint">Quem, onde e o quê da sua campanha. Tudo nasce escondido, e você revela quando quiser.</p>
+      <div class="cl-row bi-novos">${Object.entries(TIPOS).map(([k, t]) => `<button type="button" class="btn ghost sm" data-bi="nova" data-v="${k}">＋ ${t.n}</button>`).join('')}</div>
+      ${faltam ? `<div class="cl-row"><button type="button" class="btn sm" data-bi="trazer">📥 Trazer ${faltam === 1 ? 'o NPC' : `os ${faltam} NPCs`} da campanha</button></div>` : ''}
+      <div class="bi-cols${sel && porId(sel) && !porId(sel).lixo ? ' bi-tem' : ''}"><div class="mcard bi-lista"><input type="search" id="biBusca" value="${esc(busca)}" placeholder="Buscar em tudo" aria-label="Buscar na Biblioteca">
+        ${verLixo ? '' : `<div class="ho-dois"><select id="biFiltro" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.entries(TIPOS).map(([k, t]) => { const n = V.filter(e => e.tipo === k).length; return n || k === filtro ? `<option value="${k}" ${k === filtro ? 'selected' : ''}>${t.pl} (${n})</option>` : ''; }).join('')}</select><select id="biPasta" aria-label="Pasta" ${pp.length ? '' : 'disabled'}><option value="">Todas as pastas</option>${pp.map(p => `<option ${p === pasta ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>`}
+        <div id="biItens">${listaHtml()}</div>${lixo || verLixo ? `<button type="button" class="btn ghost sm" data-bi="verlixo">${verLixo ? '‹ Voltar à lista' : `🗑 Lixeira (${lixo})`}</button>` : ''}</div>
+      ${detalheHtml()}</div></section>`;
+    }
+    function pintar() { const p = document.querySelector('#sessionView .ctl-panel[data-panel="biblioteca"]'); if (p && papel !== 'jogador')
+        p.innerHTML = secaoHtml(); }
+    const pintarLista = () => { const l = $('biItens'); if (l)
+        l.innerHTML = listaHtml(); };
+    const _rs = renderSession;
+    // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
+    renderSession = function () { _rs(); pintar(); };
+    function irPara(id) {
+        if (papel === 'jogador') {
+            abrirJogador(id);
+            return;
+        }
+        const e = porId(id);
+        if (!e || e.lixo)
+            return;
+        if (aberto() || document.body.dataset.view !== 'sessao') {
+            lerNaMesa(e);
+            return;
+        }
+        sel = id;
+        editando = false;
+        relNovo = false;
+        pintar();
+        const d = document.querySelector('.bi-det');
+        if (d && d.getBoundingClientRect().top < 0 || innerWidth <= 860)
+            d.scrollIntoView({ block: 'start' });
+    }
+    function trocarNome(antes, depois) {
+        if (!antes.trim() || !depois.trim() || chave(antes) === chave(depois))
+            return;
+        const k = chave(antes);
+        vivas().forEach(e => ['texto', 'notas'].forEach(c => { const n = e[c].replace(LINK, (t, a, r) => chave(a) === k ? `[[${depois.trim()}${r !== undefined ? '|' + r : ''}]]` : t); if (n !== e[c]) {
+            e[c] = n;
+            tocar(e);
+        } }));
+    }
+    /* ---------- Mestre na Mesa: consulta rápida ---------- */
+    let buscaMesa = '';
+    function achadosDaMesa() {
+        const q = chave(buscaMesa), L = vivas().filter(e => combina(e, q)).sort((a, b) => q ? +chave(b.nome).includes(q) - +chave(a.nome).includes(q) || nomeDe(a).localeCompare(nomeDe(b)) : b.mudou - a.mudou).slice(0, 6);
+        return L.map(e => `<li class="${revelada(e) ? 'on' : ''}"><span>${esc(nomeDe(e))} <small>${revelada(e) ? 'revelado' : tipoDe(e.tipo).n.toLowerCase()}</small></span><button type="button" class="btn sm" data-bi="ir" data-id="${esc(e.id)}">Abrir</button></li>`).join('') || '<li><span>Nada encontrado.</span></li>';
+    }
+    function cartaoMesa() {
+        if (papel === 'mestre')
+            return `<div class="mcard mc-painel mc-bib"><h3>Biblioteca <small>${vivas().length}</small></h3>${vivas().length ? `<input type="search" id="biMesa" value="${esc(buscaMesa)}" placeholder="Buscar em tudo" aria-label="Buscar na Biblioteca"><ul class="mc-lista" id="biMesaL">${achadosDaMesa()}</ul>` : '<p class="hint">Crie lugares, facções e personagens em Campanha → Biblioteca.</p>'}</div>`;
+        const h = papel === 'jogador' ? resumoJogador() : '';
+        return h ? `<div class="mcard mc-painel mc-bib"><h3>Biblioteca <small>${linhas.length}</small></h3>${h}</div>` : '';
+    }
+    function repintarMesa() { if (document.body.dataset.view === 'mesa')
+        renderMesa(); }
+    function lerNaMesa(e) { abrir(`${cab(tipoDe(e.tipo).n)}<div class="cl-body">${folhaHtml(folhaDoMestre(e), false)}<div class="cl-row"><button type="button" class="btn primary" data-bi="revelar" data-id="${esc(e.id)}">👁 ${revelada(e) ? 'Revelado' : 'Revelar aos jogadores'}</button><button type="button" class="btn ghost" data-bi="naguia" data-id="${esc(e.id)}">✎ Editar na Campanha</button></div></div>`); }
+    const VISTOS = 'gurps3e.biblioteca.vistos';
+    let linhas = [], linhasDe = null, vendo = null, trilha = [], buscaJ = '';
+    const vistos = () => { try {
+        return JSON.parse(localStorage.getItem(VISTOS)) || {};
+    }
+    catch (e) {
+        return {};
+    } };
+    const visto = (l) => vistos()[l.id] === l.em;
+    const minha = () => { const j = Nuvem.campanhaJogador; return j ? j.id : null; };
+    const lerRel = (r) => { try {
+        const L = typeof r === 'string' ? JSON.parse(r) : r;
+        return Array.isArray(L) ? L : [];
+    }
+    catch (e) {
+        return [];
+    } };
+    async function carregar() {
+        const id = minha();
+        if (TV)
+            return;
+        if (!id) {
+            if (linhas.length) {
+                linhas = [];
+                repintarJogador();
+            }
+            linhasDe = null;
+            return;
+        }
+        try {
+            const c = await sb(), r = await c.from('entregas').select('id,handout,atualizado_em,bib:conteudo->>bib,nome:conteudo->>nome,tipo:conteudo->>tipo,texto:conteudo->>texto,rel:conteudo->>rel').eq('campanha_id', id).order('atualizado_em', { ascending: false });
+            if (r.error || minha() !== id)
+                return;
+            const antes = JSON.stringify(linhas);
+            linhas = (r.data || []).filter(x => x.bib && String(x.handout).startsWith(PRE)).map(x => ({ id: x.id, ent: x.handout.slice(PRE.length), em: x.atualizado_em, nome: x.nome || 'Sem nome', tipo: x.tipo, texto: x.texto || '', rel: lerRel(x.rel) }));
+            linhasDe = id;
+            if (JSON.stringify(linhas) !== antes)
+                repintarJogador();
+        }
+        catch (e) { }
+    }
+    function repintarJogador() {
+        if (papel !== 'jogador')
+            return;
+        const f = document.activeElement, v = document.body.dataset.view;
+        if (f && /TEXTAREA|INPUT/.test(f.tagName) && !dlg.contains(f))
+            return;
+        if (v === 'mesa')
+            renderMesa();
+        else if (v === 'inicio')
+            setView('inicio');
+    }
+    const pronta = () => !!minha() && linhasDe === minha() && linhas.length > 0;
+    function resumoJogador() {
+        if (!pronta())
+            return '';
+        const n = linhas.filter(l => !visto(l));
+        return `${n.length ? `<ul class="mc-lista">${n.slice(0, 4).map(l => `<li class="on"><span>${esc(l.nome)} <small class="ho-novo">novo</small></span><button type="button" class="btn sm" data-bi="ir" data-id="${esc(l.ent)}">Abrir</button></li>`).join('')}</ul>` : ''}<div class="cl-row"><button type="button" class="btn sm" data-bi="jogador">📖 Abrir a Biblioteca (${linhas.length})</button></div>`;
+    }
+    const itensJ = () => {
+        const q = chave(buscaJ), L = linhas.filter(l => !q || chave(l.nome + ' ' + l.texto).includes(q));
+        if (!L.length)
+            return '<p class="hint">Nada encontrado.</p>';
+        return Object.entries(TIPOS).map(([k, t]) => { const G = L.filter(l => (TIPOS[l.tipo] ? l.tipo : 'nota') === k).sort((a, b) => a.nome.localeCompare(b.nome)); return G.length ? `<h4>${t.pl}</h4><ul>${G.map(l => `<li><button type="button" class="bi-item" data-bi="ir" data-id="${esc(l.ent)}"><i class="bi-ico">${t.i}</i><span><b>${esc(l.nome)}</b>${visto(l) ? '' : '<small class="ho-novo">novo</small>'}</span></button></li>`).join('')}</ul>` : ''; }).join('');
+    };
+    function listaJogador() { vendo = null; trilha = []; abrir(`${cab('Biblioteca')}<div class="cl-body bi-jog"><input type="search" id="biJog" value="${esc(buscaJ)}" placeholder="Buscar" aria-label="Buscar na Biblioteca"><div id="biJogL">${itensJ()}</div></div>`); }
+    async function abrirJogador(ent, voltando = false) {
+        const l = linhas.find(x => x.ent === ent);
+        if (!l)
+            return false;
+        try {
+            const c = await sb(), r = await c.from('entregas').select('id,atualizado_em,conteudo').eq('id', l.id).maybeSingle();
+            if (r.error)
+                throw r.error;
+            if (!r.data) {
+                await carregar();
+                toast('O Mestre escondeu esta entrada.');
+                return false;
+            }
+            const p = r.data.conteudo, v = vistos();
+            v[l.id] = r.data.atualizado_em;
+            try {
+                localStorage.setItem(VISTOS, JSON.stringify(v));
+            }
+            catch (e) { }
+            // as duas pontas de cada ligação: a que veio aqui e a que veio nas outras entradas
+            const rel = lerRel(p.rel).filter(x => linhas.some(y => y.ent === x.com)).map(x => ({ id: x.com, nome: x.nome, l: x.l }));
+            linhas.forEach(o => o.rel.forEach(x => { if (x.com === ent && !rel.some(y => y.id === o.ent && y.l === x.v))
+                rel.push({ id: o.ent, nome: o.nome, l: x.v }); }));
+            if (!voltando && vendo && vendo !== ent)
+                trilha.push(vendo);
+            vendo = ent;
+            abrir(`${cab(tipoDe(p.tipo).n, `<button type="button" class="x bi-atras" data-bi="${trilha.length ? 'atras' : 'jogador'}" aria-label="Voltar">‹</button>`)}<div class="cl-body">${folhaHtml({ nome: p.nome, tipo: p.tipo, sub: tipoDe(p.tipo).n, img: p.img, campos: p.campos || [], rel,
+                texto: comAtalhos(p.texto, n => { const x = linhas.find(y => chave(y.nome) === chave(n)); return x && x.ent !== ent ? x.ent : null; }), citam: linhas.filter(x => x.ent !== ent && nomesCitados(x.texto).includes(chave(p.nome))).map(x => ({ id: x.ent, nome: x.nome })) }, false)}</div>`);
+            return true;
+        }
+        catch (e) {
+            toast('Não consegui abrir agora. Confira a internet.');
+            return false;
+        }
+    }
+    /* aviso que chega pelo canal da mesa: só o id da linha. Quem não recebeu não consegue lê-la. */
+    async function chegou(p, como) {
+        if (!p || typeof p.id !== 'string' || como !== 'jogador')
+            return;
+        const era = linhas.find(l => l.id === p.id);
+        await carregar();
+        if (p.fim) {
+            if (era && aberto() && vendo === era.ent) {
+                fechar();
+                toast('O Mestre escondeu esta entrada.');
+            }
+            return;
+        }
+        const l = linhas.find(x => x.id === p.id);
+        if (!l)
+            return;
+        if (aberto() && vendo === l.ent) {
+            await abrirJogador(l.ent, true);
+            return;
+        }
+        const ocupado = [...document.querySelectorAll('dialog[open]')].some(d => d !== dlg);
+        if (p.abrir && !ocupado)
+            await abrirJogador(l.ent);
+        else if (!p.quieto)
+            toast(`📖 ${era ? 'Mudou' : 'Novo'} na Biblioteca: ${l.nome}`);
+    }
+    const inicioHtml = () => { const h = resumoJogador(); return h ? `<h3 class="ho-h3">Biblioteca do mundo</h3>${h}` : ''; };
+    const temNovo = () => pronta() && linhas.some(l => !visto(l));
+    /* ---------- Na ficha: Aliados, Contatos, Patronos, Inimigos e Dependentes apontam para a Biblioteca ---------- */
+    const conhecidas = () => papel === 'mestre' ? vivas().map(e => ({ id: e.id, nome: nomeDe(e), tipo: e.tipo })) : linhas.map(l => ({ id: l.ent, nome: l.nome, tipo: l.tipo }));
+    function botaoDoTraco(t) { if (!social(t.k) || !chave(t.note))
+        return ''; const x = conhecidas().find(y => chave(y.nome) === chave(t.note)); return x ? `<button type="button" class="btn ghost sm bi-traco" data-bi="ir" data-id="${esc(x.id)}">📖 Ver na Biblioteca</button>` : ''; }
+    document.addEventListener('focusin', ev => {
+        const el = ev.target;
+        if (!el.dataset || el.dataset.tnote === undefined)
+            return;
+        const t = (characterState[el.dataset.kind === 'adv' ? 'advantages' : 'disadvantages'] || []).find(x => x.id === el.dataset.tnote);
+        if (!t || !social(t.k))
+            return;
+        let d = $('biNomes');
+        if (!d) {
+            d = document.createElement('datalist');
+            d.id = 'biNomes';
+            document.body.appendChild(d);
+        }
+        d.innerHTML = conhecidas().filter(x => ['personagem', 'faccao', 'criatura', 'divindade'].includes(x.tipo)).map(x => `<option value="${esc(x.nome)}">`).join('');
+        el.setAttribute('list', 'biNomes');
+    });
+    /* ---------- Cliques e campos ---------- */
+    dlg.addEventListener('close', () => { vendo = null; trilha = []; revelando = null; repintarJogador(); });
+    dlg.addEventListener('click', ev => { if (ev.target.closest('[data-npc],[data-mapa],[data-ho]'))
+        fechar(); }); // o botão leva a outra tela
+    function marcarTexto(antes, depois, vazio) {
+        const t = $('biTexto');
+        if (!t)
+            return;
+        let a = t.selectionStart, b = t.selectionEnd;
+        const s = t.value.slice(a, b) || vazio;
+        t.focus();
+        t.setRangeText(antes + s + depois, a, b, 'end');
+        t.setSelectionRange(a + antes.length, a + antes.length + s.length);
+        t.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    document.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('[data-bi]');
+        if (!b)
+            return;
+        const a = b.dataset.bi, id = b.dataset.id, e = sel ? porId(sel) : null;
+        if (a === 'fechar') {
+            fechar();
+            return;
+        }
+        if (a === 'ir') {
+            irPara(id);
+            return;
+        }
+        if (a === 'jogador') {
+            listaJogador();
+            return;
+        }
+        if (a === 'atras') {
+            abrirJogador(trilha.pop(), true);
+            return;
+        }
+        if (papel === 'jogador')
+            return;
+        if (a === 'nova') {
+            sel = criar(b.dataset.v).id;
+            editando = true;
+            verLixo = false;
+            relNovo = false;
+            filtro = pasta = busca = '';
+            saveSession();
+            pintar();
+            const n = document.querySelector('[data-bif="nome"]');
+            if (n)
+                n.focus();
+        }
+        else if (a === 'criarlink') {
+            const x = criar('nota', b.dataset.n);
+            if (aberto())
+                fechar();
+            sel = x.id;
+            editando = true;
+            saveSession();
+            if (document.body.dataset.view !== 'sessao') {
+                sessionState.master.ctab = 'biblioteca';
+                setView('sessao');
+            }
+            else
+                pintar();
+            toast(`“${x.nome}” criada. Escolha o tipo.`);
+        }
+        else if (a === 'trazer') {
+            const P = masterProfile();
+            P.npcs.filter(n => !mundo().entradas.some(x => x.npc === n.id)).forEach(n => { const v = porNome(n.nome); if (v && !v.npc && v.tipo === 'personagem') {
+                v.npc = n.id;
+                return;
+            } const x = criar('personagem', n.nome), m = (n.sheet || {}).meta || {}; x.npc = n.id; x.campos.raca = m.raca || ''; x.campos.idade = m.idade || ''; x.campos.aparencia = m.aparencia || ''; x.notas = m.historia || ''; });
+            saveSession();
+            pintar();
+            toast('NPCs na Biblioteca, com a ficha ligada.');
+        }
+        else if (a === 'lista') {
+            sel = null;
+            editando = false;
+            pintar();
+        }
+        else if (a === 'verlixo') {
+            verLixo = !verLixo;
+            sel = null;
+            pintar();
+        }
+        else if (a === 'naguia') {
+            fechar();
+            sel = id;
+            editando = true;
+            sessionState.master.ctab = 'biblioteca';
+            setView('sessao');
+        }
+        else if (a === 'revelar')
+            janelaRevelar(id);
+        else if (a === 'mandar')
+            mandar(b);
+        else if (a === 'recolher') {
+            const x = porId(revelando);
+            b.disabled = true;
+            if (x && await recolher(x)) {
+                fechar();
+                pintar();
+                repintarMesa();
+                toast('Escondido. Os jogadores não veem mais.');
+            }
+            else
+                b.disabled = false;
+        }
+        else if (a === 'voltar') {
+            const x = porId(id);
+            if (x) {
+                x.lixo = 0;
+                sel = x.id;
+                verLixo = false;
+                saveSession();
+                pintar();
+            }
+        }
+        else if (a === 'apagar') {
+            if (!armed(b, 'Confirmar'))
+                return;
+            const M = mundo();
+            M.entradas = M.entradas.filter(x => x.id !== id);
+            M.rel = M.rel.filter(r => r.a !== id && r.b !== id);
+            saveSession();
+            pintar();
+        }
+        else if (a === 'relseg' || a === 'reldel') {
+            const M = mundo(), r = M.rel.find(x => x.id === id);
+            if (!r)
+                return;
+            if (a === 'reldel') {
+                if (!armed(b, 'Apagar?'))
+                    return;
+                M.rel = M.rel.filter(x => x !== r);
+            }
+            else
+                r.seg = !r.seg;
+            saveSession();
+            pintar();
+            if ([r.a, r.b].map(porId).every(x => x && revelada(x))) {
+                const L = [r.a, r.b].map(porId);
+                try {
+                    const c = await sb();
+                    for (const x of L) {
+                        const v = revelada(x), q = await c.from('entregas').select('id,conteudo').eq('id', v.id).maybeSingle();
+                        if (q.error)
+                            throw q.error;
+                        if (q.data) {
+                            const u = await c.from('entregas').update({ conteudo: Object.assign({}, q.data.conteudo, { rel: relPublicas(x, v.para) }) }).eq('id', v.id);
+                            if (u.error)
+                                throw u.error;
+                        }
+                        if (MV())
+                            MV().mandar('bib', { id: v.id, quieto: true });
+                    }
+                }
+                catch (x) {
+                    toast(erroDe(x));
+                }
+            }
+        }
+        else if (!e)
+            return;
+        else if (a === 'editar') {
+            editando = !editando;
+            relNovo = false;
+            pintar();
+        }
+        else if (a === 'lixo') {
+            if (!armed(b, 'Confirmar'))
+                return;
+            if (!await recolher(e))
+                return;
+            e.lixo = Date.now();
+            sel = null;
+            editando = false;
+            saveSession();
+            pintar();
+            toast('Foi para a lixeira.');
+        }
+        else if (a === 'tranca') {
+            const k = b.dataset.k;
+            e.seg[k] = !e.seg[k];
+            tocar(e);
+            saveSession();
+            b.setAttribute('aria-pressed', String(e.seg[k]));
+            b.textContent = e.seg[k] ? '🔒' : '👁';
+            b.title = e.seg[k] ? 'Segredo: os jogadores não veem' : 'Vai junto quando você revelar';
+            const c = b.closest('.bi-campo');
+            if (c)
+                c.classList.toggle('seg', e.seg[k]);
+        }
+        else if (a === 'seg')
+            marcarTexto(MB, MB, 'segredo');
+        else if (a === 'link')
+            marcarTexto('[[', ']]', 'Nome');
+        else if (a === 'relnovo') {
+            relNovo = !relNovo;
+            pintar();
+        }
+        else if (a === 'relgravar') {
+            const [t, l] = $('biRelT').value.split(':'), o = $('biRelC').value, x = porId(o);
+            if (!x)
+                return;
+            const r = { id: uid(), a: l === '1' ? o : e.id, b: l === '1' ? e.id : o, t, seg: $('biRelS').checked };
+            if (mundo().rel.some(y => y.t === t && ((y.a === r.a && y.b === r.b) || (REL[t][0] === REL[t][1] && y.a === r.b && y.b === r.a)))) {
+                toast('Essa ligação já existe.');
+                return;
+            }
+            mundo().rel.push(r);
+            if (!r.seg) {
+                tocar(e);
+                tocar(x);
+            }
+            relNovo = false;
+            saveSession();
+            pintar();
+        }
+        else if (a === 'img')
+            pickFiles(false, async (f) => { const antes = e.img, n = f[0] && await HO().reduzir(f[0], 720); if (!n)
+                return; e.img = n; tocar(e); HO().gravar(() => { e.img = antes; }); pintar(); }, 'image/*');
+        else if (a === 'imgdel') {
+            e.img = '';
+            tocar(e);
+            saveSession();
+            pintar();
+        }
+    });
+    let nomeAntes = '';
+    document.addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.bif === 'nome')
+        nomeAntes = ev.target.value; });
+    function campo(ev) {
+        const el = ev.target, d = el.dataset || {}, e = sel ? porId(sel) : null;
+        if (ev.type === 'change' && ['biBusca', 'biMesa', 'biJog'].includes(el.id))
+            return; // sair da busca não refaz a lista: o clique num item se perderia
+        if (el.id === 'biBusca') {
+            busca = el.value;
+            pintarLista();
+            return;
+        }
+        if (el.id === 'biMesa') {
+            buscaMesa = el.value;
+            $('biMesaL').innerHTML = achadosDaMesa();
+            return;
+        }
+        if (el.id === 'biJog') {
+            buscaJ = el.value;
+            $('biJogL').innerHTML = itensJ();
+            return;
+        }
+        if (el.id === 'biFiltro' || el.id === 'biPasta') {
+            if (el.id === 'biFiltro')
+                filtro = el.value;
+            else
+                pasta = el.value;
+            pintarLista();
+            return;
+        }
+        if (el.id === 'biTodos') {
+            dlg.querySelectorAll('[data-bipara]').forEach(x => { x.disabled = el.checked; if (el.checked)
+                x.checked = true; });
+        }
+        if (el.id === 'biTodos' || d.bipara !== undefined) {
+            const x = porId(revelando), p = dlg.querySelector('.bi-previa');
+            if (x && p)
+                p.innerHTML = previaHtml(x, escolhidos());
+            return;
+        }
+        if (!e || (d.bif === undefined && d.bic === undefined))
+            return;
+        if (d.bic !== undefined) {
+            if ((e.campos[d.bic] || '') === el.value)
+                return;
+            e.campos[d.bic] = el.value;
+        }
+        else {
+            if (e[d.bif] === el.value) {
+                if (ev.type === 'change' && d.bif === 'nome' && nomeAntes !== el.value) {
+                    trocarNome(nomeAntes, el.value);
+                    nomeAntes = el.value;
+                    saveSession();
+                }
+                return;
+            }
+            e[d.bif] = el.value;
+        }
+        if (d.bif === 'tipo')
+            tipoDe(e.tipo).c.forEach(c => { if (c[3] && !(e.campos[c[0]] || '').trim())
+                e.seg[c[0]] = true; });
+        tocar(e);
+        saveSession();
+        if (d.bif === 'tipo')
+            pintar();
+        else if (['nome', 'pasta'].includes(d.bif))
+            pintarLista();
+    }
+    document.addEventListener('input', campo);
+    document.addEventListener('change', campo);
+    Cloud.onUser(() => setTimeout(carregar, 0));
+    if (Cloud.user)
+        setTimeout(carregar, 0);
+    return { carregar, chegou, cartaoMesa, inicioHtml, temNovo, botaoDoTraco };
+})();
