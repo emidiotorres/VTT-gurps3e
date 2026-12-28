@@ -9,6 +9,7 @@
     const P = () => masterProfile();
     const RC = () => typeof Recompensas !== 'undefined' ? Recompensas : null;
     const HO = () => typeof Handouts !== 'undefined' ? Handouts : null;
+    const SO = () => typeof Sons !== 'undefined' ? Sons : null;
     function painelJogador() {
         const sh = playerSheet();
         if (!sh)
@@ -50,13 +51,13 @@
         const h = _mm();
         if (document.body.dataset.tv === '1')
             return h;
-        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '') + (HO() && papel ? HO().cartaoMesa() : '');
+        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '') + (HO() && papel ? HO().cartaoMesa() : '') + (SO() && papel === 'mestre' ? SO().cartaoMesa() : '');
         return extra ? h.replace('<div class="dice-col">', `<div class="dice-col mc-col">${extra}`) : h;
     };
     /* ---------- O palco ---------- */
     const aba = { jogador: 'eu', mestre: 'alvo', '': 'alvo' };
     let selVista = null;
-    const ABAS = [['eu', 'Personagem'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['rol', 'Rolagens']];
+    const ABAS = [['eu', 'Personagem'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['som', 'Sons'], ['rol', 'Rolagens']];
     function tipo(card) {
         if (card.classList.contains('dice-panel'))
             return 'dados';
@@ -66,6 +67,8 @@
             return 'eu';
         if (card.classList.contains('mc-hand'))
             return papel === 'mestre' ? 'camp' : 'ach';
+        if (card.classList.contains('mc-som'))
+            return 'som';
         if (card.classList.contains('mc-painel'))
             return 'camp';
         if (card.id === 'mvRolagens')

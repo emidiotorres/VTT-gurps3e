@@ -12,6 +12,7 @@ const MesaViva = (function () {
     let ultimo = null, fundoEnviado = undefined, fotosEnviadas = null, bancoTimer = null, envioTimer = null, bancoAt = 0;
     let rvVisto = null, rvTimer = null, rvAt = 0;
     const HO = () => typeof Handouts !== 'undefined' ? Handouts : null; // vem depois (handouts.ts)
+    const SO = () => typeof Sons !== 'undefined' ? Sons : null; // idem (sons.ts)
     const EF = () => typeof Efeitos !== 'undefined' ? Efeitos : null;
     let snap = null, fundo = null, fundoId = null, fotos = {}, rolagens = [], escondido = false, sel = null, zoom = 1;
     const user = () => Cloud.user;
@@ -57,6 +58,8 @@ const MesaViva = (function () {
         ultimo = null;
         fundoEnviado = undefined;
         fotosEnviadas = null;
+        if (SO())
+            SO().atualizar();
         if (c) {
             try {
                 const sb = await Cloud.client();
@@ -104,8 +107,11 @@ const MesaViva = (function () {
                 Nuvem.atualizarRegras(); }) // o Mestre aprovou ou devolveu
                 .on('broadcast', { event: 'handout' }, ({ payload }) => { if (HO())
                 HO().chegou(payload, a.como); }) // o Mestre mostrou ou recolheu um handout
+                .on('broadcast', { event: 'som' }, ({ payload }) => { if (SO() && a.como !== 'mestre')
+                SO().efeitoDaMesa(payload); }) // efeito de uma vez só; o ambiente vai no estado
                 .on('broadcast', { event: 'rolagem' }, ({ payload }) => novaRolagem(payload, false))
-                .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (a.como === 'mestre')
+                .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (SO())
+                SO().atualizar(); if (a.como === 'mestre')
                 Nuvem.presenca(online()); })
                 .subscribe(async (status) => {
                 if (canal !== ch)
@@ -194,7 +200,7 @@ const MesaViva = (function () {
         const vis = new Set(out.map(t => t.key));
         return { estado: Object.assign({ campanha: masterProfile().name || '', mapa: { cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, fundo: idDoFundo(G.bg) },
                 vez: vis.has(M.turn) ? M.turn : null, ordem: initOrder().filter(o => vis.has(o.c.id)).map(o => ({ key: o.c.id, nome: o.name })), tokens: out,
-                rv: Nuvem.versaoRegras ? Nuvem.versaoRegras() : null }, EF() ? EF().estado(G) : {}), fotos: fts };
+                rv: Nuvem.versaoRegras ? Nuvem.versaoRegras() : null }, EF() ? EF().estado(G) : {}, SO() ? SO().paraMesa() : {}), fotos: fts };
     }
     function enviarEstado(forcar) {
         if (!canal || !conectado || !alvoAtual || alvoAtual.como !== 'mestre')
@@ -306,6 +312,8 @@ const MesaViva = (function () {
             rvTimer = setTimeout(() => Nuvem.atualizarRegras(), Date.now() - rvAt > 15000 ? 300 : 15000);
             rvAt = Date.now();
         }
+        if (SO())
+            SO().atualizar();
         sincronizarMeu();
         redesenhar();
     }
@@ -321,6 +329,8 @@ const MesaViva = (function () {
             fundoId = data.estado && data.estado.mapa ? data.estado.mapa.fundo : null;
             if (!snap || (data.estado && data.estado.t >= (snap.t || 0)))
                 snap = data.estado && data.estado.mapa ? data.estado : snap;
+            if (SO())
+                SO().atualizar();
             sincronizarMeu();
             redesenhar();
         }
@@ -525,7 +535,7 @@ const MesaViva = (function () {
                 : mestreOn() ? `<span class="mv-dot"></span> <b>Ao vivo</b> em ${esc((Nuvem.campanhaJogador || {}).nome || 'campanha')} · ${esc(nomes.join(', '))}`
                     : `<span class="mv-dot wait"></span> <b>O Mestre não está conectado.</b> A mesa volta quando ele entrar.`;
         return `<div class="mv-barra" id="mvBarra"><span class="mv-st">${st}</span><span class="mv-ult" id="mvUltima">${ultimaHtml()}</span>
-      <span class="mv-acoes">${a.como === 'mestre' ? `<label class="mv-esc" title="As suas rolagens não aparecem para os jogadores"><input type="checkbox" data-mv="esc" ${escondido ? 'checked' : ''}> 🔒 Rolar escondido</label>` : ''}
+      <span class="mv-acoes">${SO() ? SO().barra() : ''}${a.como === 'mestre' ? `<label class="mv-esc" title="As suas rolagens não aparecem para os jogadores"><input type="checkbox" data-mv="esc" ${escondido ? 'checked' : ''}> 🔒 Rolar escondido</label>` : ''}
         <button type="button" class="btn ghost sm" data-mv="tv" title="Abre uma aba só com o mapa, para pôr na TV">📺 Tela da TV</button></span></div>`;
     }
     function pintar() {
@@ -641,7 +651,7 @@ const MesaViva = (function () {
                 return;
             canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
             canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() });
-        } /* o nome do personagem pode ter mudado */, online, palavraPV, redesenhar, get conectado() { return conectado; }, get snap() { return snap; }, get zoom() { return zoom; },
+        } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => enviarEstado(false), temTV: () => pessoas().some(p => p.papel === 'tv'), get como() { return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, get conectado() { return conectado; }, get snap() { return snap; }, get zoom() { return zoom; },
         pedirArea(p) { const m = meu(); if (m)
             pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();
