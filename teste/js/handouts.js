@@ -114,25 +114,24 @@ const Handouts = (function () {
             return false;
         }
     }
-    function porImagem(h, file) {
+    /* reduz uma imagem para caber na campanha; null se o navegador não a abre */
+    const reduzir = (file, lado = 800, fundo = '#fff') => new Promise(ok => {
         const url = URL.createObjectURL(file), img = new Image();
-        img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa imagem.'); };
+        img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa imagem.'); ok(null); };
         img.onload = () => {
-            const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement('canvas'), g = c.getContext('2d');
+            const k = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement('canvas'), g = c.getContext('2d');
             c.width = Math.max(1, Math.round(img.width * k));
             c.height = Math.max(1, Math.round(img.height * k));
-            g.fillStyle = h.modelo === 'terminal' ? '#071a24' : '#fff';
+            g.fillStyle = fundo;
             g.fillRect(0, 0, c.width, c.height);
             g.drawImage(img, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
-            const antes = h.img;
-            h.img = c.toDataURL('image/jpeg', .76);
-            h.mudou = Date.now();
-            gravar(() => { h.img = antes; });
-            renderSession();
+            ok(c.toDataURL('image/jpeg', .76));
         };
         img.src = url;
-    }
+    });
+    async function porImagem(h, file) { const n = await reduzir(file, 800, h.modelo === 'terminal' ? '#071a24' : '#fff'); if (!n)
+        return; const antes = h.img; h.img = n; h.mudou = Date.now(); gravar(() => { h.img = antes; }); renderSession(); }
     const opcoes = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(typeof x === 'string' ? x : x.n || x[0])}</option>`).join('');
     function situacao(h) {
         const e = entregue(h);
@@ -308,10 +307,10 @@ const Handouts = (function () {
             return;
         }
         try {
-            const c = await sb(), r = await c.from('entregas').select('id,atualizado_em,titulo:conteudo->>titulo,modelo:conteudo->>modelo,cifrado:conteudo->>cifrado').eq('campanha_id', id).order('atualizado_em', { ascending: false });
+            const c = await sb(), r = await c.from('entregas').select('id,handout,atualizado_em,titulo:conteudo->>titulo,modelo:conteudo->>modelo,cifrado:conteudo->>cifrado').eq('campanha_id', id).order('atualizado_em', { ascending: false });
             if (r.error || campanhaMinha() !== id)
                 return;
-            let L = r.data || [];
+            let L = (r.data || []).filter(a => !String(a.handout).startsWith('bib:')); // o resto é da Biblioteca (biblioteca.ts)
             if (L.some(a => a.cifrado)) { // os que o personagem lê aparecem com o título de verdade
                 const t = await c.from('entregas_traducoes').select('entrega_id,titulo:textos->>titulo').eq('user_id', Cloud.user.id);
                 L = L.map(a => { const x = (t.data || []).find(y => y.entrega_id === a.id); return x ? Object.assign({}, a, { titulo: x.titulo }) : a; });
@@ -538,5 +537,5 @@ const Handouts = (function () {
     Cloud.onUser(() => setTimeout(carregar, 0));
     if (Cloud.user)
         setTimeout(carregar, 0);
-    return { chegou, carregar, cartaoMesa, inicioHtml, temNovo };
+    return { chegou, carregar, cartaoMesa, inicioHtml, temNovo, reduzir, gravar, semTabela };
 })();
