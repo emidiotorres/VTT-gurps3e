@@ -359,6 +359,27 @@ function exportProfile() {
     rerenderSession();
     toast(`Configurações exportadas (versão ${P.version}). Envie o arquivo aos jogadores.`);
 }
+/* a campanha que estava aberta sai da frente. Se ela está na nuvem, a cópia de lá fica como está: a ligação é desfeita antes */
+async function novaCampanha() {
+    const nv = (typeof Nuvem !== 'undefined' && Nuvem) || null, naNuvem = !!(nv && nv.campanhaMestre), antes = masterProfile();
+    if (!confirm('Começar uma configuração de campanha nova? A atual será substituída neste navegador' + (naNuvem ? '. A cópia dela na nuvem continua guardada.' : ' (exporte antes se quiser guardá-la).')))
+        return;
+    if (nv) {
+        let ok = false;
+        try {
+            ok = await nv.antesDeTrocar(false);
+        }
+        catch (e) { }
+        if (masterProfile() !== antes)
+            return; // veio outra versão da nuvem enquanto enviava: a pessoa decide de novo
+        if (!ok && !confirm('As últimas mudanças desta campanha não chegaram à nuvem e vão se perder. Começar a nova mesmo assim?'))
+            return;
+    }
+    sessionState.master.config = newProfile();
+    if (nv)
+        nv.trocou(false);
+    rerenderSession();
+}
 /* ---------- Eventos ---------- */
 document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-cact]');
@@ -383,10 +404,8 @@ document.addEventListener('click', ev => {
             exportProfile();
             return;
         case 'newprofile':
-            if (!confirm('Começar uma configuração de campanha nova? A atual será substituída neste navegador (exporte antes se quiser guardá-la).'))
-                return;
-            sessionState.master.config = newProfile();
-            break;
+            novaCampanha();
+            return;
         case 'fromsheet': {
             const c = characterState.campaign;
             ['points', 'disLimit', 'quirkLimit', 'nhCap', 'wealth'].forEach(k => P[k] = c[k]);
