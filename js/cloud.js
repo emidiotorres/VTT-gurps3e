@@ -314,6 +314,8 @@ const Cloud = (function () {
                     msg = { t: 'As duas senhas não são iguais.', err: true };
                     return;
                 }
+                if (typeof Usuarios !== 'undefined' && Usuarios)
+                    Usuarios.desejar(String(f.get('usuario') || '')); // vira o nome da conta assim que ela entrar
                 r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: BACK } });
                 if (!r.error && !r.data.session) {
                     mode = 'login';
@@ -397,13 +399,14 @@ const Cloud = (function () {
                 : list.length ? `<ul class="cl-list">${list.map(r => `<li class="${r.id === cur ? 'on' : ''}"><span class="cl-nm"><b>${esc(r.nome || 'Personagem sem nome')}</b><small>${r.id === cur ? 'aberta agora · ' : ''}salva ${esc(when(r.atualizado_em))}</small></span>${r.id === cur ? '' : `<button type="button" class="btn" data-cl="open" data-id="${esc(r.id)}">Abrir</button>`}<button type="button" class="btn ghost" data-cl="del" data-id="${esc(r.id)}" aria-label="Apagar ${esc(r.nome || 'ficha')} da nuvem">Apagar</button></li>`).join('')}</ul>`
                     : '<p class="hint">Nenhuma ficha na nuvem ainda.</p>';
             return `${msgHtml()}<p class="hint" style="margin:0">Conectado como <b>${esc(user.email || '')}</b>. A ficha ligada à nuvem é enviada sozinha a cada mudança.</p>
+        ${typeof Usuarios !== 'undefined' && Usuarios ? Usuarios.contaHtml() : ''}
         <div class="cl-row"><button type="button" class="btn primary" data-cl="save">${cur ? '☁ Enviar agora' : '☁ Salvar a ficha aberta na nuvem'}</button></div>
         <h3 style="margin:6px 0 0;font-family:var(--title);color:var(--accent);font-size:16px">Suas fichas</h3>${rows}
         <div class="cl-row" style="justify-content:space-between"><button type="button" class="cl-link" data-cl="mode" data-m="newpass">Trocar senha</button><button type="button" class="btn ghost" data-cl="out">Sair da conta</button></div>`;
         }
         const email = '<label>E-mail<input name="email" type="email" autocomplete="email" required></label>';
         if (mode === 'signup')
-            return `${msgHtml()}<form data-clform>${email}<label>Senha (mínimo 6 caracteres)<input name="senha" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" minlength="6" required></label><div class="cl-row"><button class="btn primary" type="submit">Criar conta</button><button type="button" class="cl-link" data-cl="mode" data-m="login">Já tenho conta</button></div></form>`;
+            return `${msgHtml()}<form data-clform>${email}<label>Nome de usuário<input name="usuario" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z][A-Za-z0-9_]{2,19}" title="De 3 a 20 letras sem acento, números ou _, começando por letra" placeholder="ex.: bran_ruivo" required><small>O Mestre usa este nome para chamar você.</small></label><label>Senha (mínimo 6 caracteres)<input name="senha" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" minlength="6" required></label><div class="cl-row"><button class="btn primary" type="submit">Criar conta</button><button type="button" class="cl-link" data-cl="mode" data-m="login">Já tenho conta</button></div></form>`;
         if (mode === 'reset')
             return `${msgHtml()}<form data-clform>${email}<div class="cl-row"><button class="btn primary" type="submit">Enviar link para nova senha</button><button type="button" class="cl-link" data-cl="mode" data-m="login">Voltar</button></div></form>`;
         return `${msgHtml()}<p class="hint" style="margin:0">Entre para guardar suas fichas na nuvem e abri-las em qualquer aparelho. Sem entrar, tudo continua funcionando, salvando só neste navegador.</p>
@@ -553,6 +556,6 @@ const Cloud = (function () {
     /* a ficha aberta agora passa a ser o conteúdo de uma ficha que já existe na nuvem (ex.: JSON importado para a mesa) */
     function adotar(id) { link = { id, at: new Date().toISOString(), user: user.id, dirty: true }; linkedObj = characterState; saveLink(); return push(true); }
     function onUser(f) { ouvintes.push(f); }
-    return { open, saveCurrent, push, adotar, openRow, fichas, ligada, onUser, client: load, hasSession,
+    return { open, repintar: paint, saveCurrent, push, adotar, openRow, fichas, ligada, onUser, client: load, hasSession,
         get user() { return user; }, get link() { return link; } };
 })();

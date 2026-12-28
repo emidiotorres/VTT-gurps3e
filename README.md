@@ -49,6 +49,7 @@ VTT-gurps3e/
 │   ├── controle.ts     tela da Campanha: guias e controle de sessões
 │   ├── cloud.ts        nuvem (Supabase): conta e fichas
 │   ├── convite.ts      campanha na nuvem (Mestre) e convite por link (Jogador)
+│   ├── usuarios.ts     nome de usuário e convite para a campanha pelo nome
 │   ├── mesa-viva.ts    mesa ao vivo (Realtime) e tela da TV
 │   ├── entrada.ts      ficha criada na mesa, enviada ao Mestre e aprovada por ele
 │   ├── efeitos-mapa.ts áreas de mágica, névoa e ícones de condição no tabuleiro
@@ -117,7 +118,7 @@ No iPhone, o app guarda os dados separado do Safari. Salve as fichas na nuvem ou
 Com login por e-mail e senha, as fichas ficam salvas no Supabase e abrem em qualquer aparelho.
 Sem login, o app funciona como antes, salvando só no navegador.
 
-1. Crie as tabelas rodando `supabase/personagens.sql` e depois `supabase/campanhas.sql` no SQL Editor do Supabase. Em Realtime → Settings, desligue "Allow public access".
+1. Crie as tabelas rodando `supabase/personagens.sql` `supabase/campanhas.sql` e `supabase/usuarios.sql`, nesta ordem, no SQL Editor do Supabase. Em Realtime → Settings, desligue "Allow public access".
 2. Em Authentication → URL Configuration, use o endereço do site como Site URL.
 3. Em `src/cloud.ts`, preencha `CLOUD_CFG` com a Project URL e a Publishable key (ou anon key).
    Essas duas são públicas. Nunca coloque a chave secret / service_role no site.
