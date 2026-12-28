@@ -42,9 +42,6 @@ html[data-visual="mapa"] .fab-dice{ background:var(--surface); color:var(--accen
 /* 5. início */
 html[data-visual="mapa"] .home-scene{ max-width:none; gap:26px; }
 html[data-visual="mapa"] .l-depth:nth-child(-n+6){ display:none; }
-html[data-visual="mapa"] .home-logo.has-logo{ width:min(720px,88vw); }
-html[data-visual="mapa"] .home-logo.has-logo::before{ inset:-90% -25%; background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 17%,transparent),transparent); }
-html[data-visual="mapa"] .home-sub{ font-size:19px; margin-top:20px; }
 html[data-visual="mapa"] .home-ask{ font-size:clamp(28px,3.4vw,42px); line-height:1.15; color:var(--ink); margin-top:14px; }
 html[data-visual="mapa"] .home-ask::after{ content:""; display:block; width:min(340px,70vw); height:9px; margin:18px auto 0;
   background:radial-gradient(circle at 50% 50%,var(--accent) 0 3px,transparent 4px),linear-gradient(90deg,transparent,var(--accent),transparent) 50% 50%/100% 1px no-repeat; }
