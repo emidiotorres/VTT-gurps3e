@@ -1069,9 +1069,9 @@ const Biblioteca = (function () {
     };
     return { carregar, chegou, cartaoMesa, inicioHtml, temNovo, botaoDoTraco, fichas,
         /* para o mapa do mundo, o calendário, o mural e o livro */
-        lista: () => vivas().map(e => ({ id: e.id, nome: nomeDe(e), tipo: e.tipo, i: tipoDe(e.tipo).i, img: e.img })).sort((a, b) => a.nome.localeCompare(b.nome)),
+        lista: () => vivas().map(e => ({ id: e.id, nome: nomeDe(e), tipo: e.tipo, i: tipoDe(e.tipo).i, pl: tipoDe(e.tipo).pl, img: e.img })).sort((a, b) => a.nome.localeCompare(b.nome)),
         nova: (tipo, nome) => { const e = porNome(nome) || criar(tipo, nome); saveSession(); pintar(); return e.id; },
-        conhece: (ent) => papel === 'jogador' ? linhas.some(l => l.ent === ent) : !!porId(ent), ehRevelada: (id) => { const e = porId(id); return !!e && !e.lixo && !!revelada(e); }, nomeFora: (id) => { const e = porId(id); return e ? nomeFora(e) : ''; },
+        conhece: (ent) => papel === 'jogador' ? linhas.some(l => l.ent === ent) : !!porId(ent), ehRevelada: (id) => { const e = porId(id); return !!e && !e.lixo && !!revelada(e); }, imgFora: (id) => { const e = porId(id); return e && !e.seg.img ? e.img || '' : ''; }, nomeFora: (id) => { const e = porId(id); return e ? nomeFora(e) : ''; },
         relacoes: () => Object.entries(REL).map(([k, r]) => ({ k, l: r[0], g: r[2] })),
         relacionar: (a, b, t, seg) => { const r = { id: uid(), a, b, t, seg }; if (a === b || !porId(a) || !porId(b) || acharLaco(r))
             return false; mundo().rel.push(r); if (!seg)

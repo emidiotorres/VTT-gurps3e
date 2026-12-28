@@ -164,7 +164,10 @@ const Lixeira = (function () {
         const novo = JSON.parse(JSON.stringify(g.dado));
         if (Array.isArray(novo.cartoes) && Array.isArray(copia.cartoes))
             novo.cartoes.forEach(c => { const o = copia.cartoes.find(y => y.id === c.id); if (o && o.img)
-                c.img = o.img; });
+                c.img = o.img; if (o && o.mini) {
+                c.mini = o.mini;
+                c.miniDe = o.miniDe;
+            } });
         Object.assign(x, novo);
         if ('mudou' in copia)
             x.mudou = Date.now();
