@@ -8,6 +8,7 @@
 (function () {
     const P = () => masterProfile();
     const RC = () => typeof Recompensas !== 'undefined' ? Recompensas : null;
+    const HO = () => typeof Handouts !== 'undefined' ? Handouts : null;
     function painelJogador() {
         const sh = playerSheet();
         if (!sh)
@@ -49,13 +50,13 @@
         const h = _mm();
         if (document.body.dataset.tv === '1')
             return h;
-        const extra = papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '';
+        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '') + (HO() && papel ? HO().cartaoMesa() : '');
         return extra ? h.replace('<div class="dice-col">', `<div class="dice-col mc-col">${extra}`) : h;
     };
     /* ---------- O palco ---------- */
     const aba = { jogador: 'eu', mestre: 'alvo', '': 'alvo' };
     let selVista = null;
-    const ABAS = [['eu', 'Personagem'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['rol', 'Rolagens']];
+    const ABAS = [['eu', 'Personagem'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['rol', 'Rolagens']];
     function tipo(card) {
         if (card.classList.contains('dice-panel'))
             return 'dados';
@@ -63,6 +64,8 @@
             return 'alvo';
         if (card.classList.contains('mc-jog'))
             return 'eu';
+        if (card.classList.contains('mc-hand'))
+            return papel === 'mestre' ? 'camp' : 'ach';
         if (card.classList.contains('mc-painel'))
             return 'camp';
         if (card.id === 'mvRolagens')
@@ -142,7 +145,7 @@
             ativa = tem.length ? tem[0][0] : 'alvo';
         const gav = document.createElement('div');
         gav.className = 'pl-gaveta';
-        gav.innerHTML = `<div class="pl-abas" role="tablist">${tem.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ativa}" data-pl="aba" data-v="${k}">${k === 'alvo' && selNome ? esc(selNome.slice(0, 18)) : n}${k === 'eu' && document.querySelector('.mc-jog .rc-box') ? ' <i class="pl-novo">🎁</i>' : ''}</button>`).join('')}</div><div class="pl-conteudo"></div><div class="pl-dados"></div>`;
+        gav.innerHTML = `<div class="pl-abas" role="tablist">${tem.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ativa}" data-pl="aba" data-v="${k}">${k === 'alvo' && selNome ? esc(selNome.slice(0, 18)) : n}${k === 'eu' && document.querySelector('.mc-jog .rc-box') ? ' <i class="pl-novo">🎁</i>' : ''}${k === 'ach' && HO() && HO().temNovo() ? ' <i class="pl-novo">✉</i>' : ''}</button>`).join('')}</div><div class="pl-conteudo"></div><div class="pl-dados"></div>`;
         const cont = gav.querySelector('.pl-conteudo');
         tem.forEach(([k]) => { const sec = document.createElement('section'); sec.dataset.aba = k; sec.hidden = k !== ativa; grupos[k].forEach(c => sec.appendChild(c)); cont.appendChild(sec); });
         (grupos.dados || []).forEach(c => gav.querySelector('.pl-dados').appendChild(c));
