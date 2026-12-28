@@ -1,6 +1,6 @@
 "use strict";
 /* Biblioteca do mundo: personagens, lugares, facções, itens, divindades, criaturas e acontecimentos da campanha.
-   Mestre: fica em masterProfile().mundo = { entradas, rel } e, como NPCs e handouts, não vai no arquivo dos jogadores.
+   Mestre: fica em masterProfile().mundo = { entradas, rel, tipos } e, como NPCs e handouts, não vai no arquivo dos jogadores.
    Tudo nasce escondido. Revelar grava uma cópia SEM os segredos na tabela "entregas" (supabase/handouts.sql), na linha "bib:<id da entrada>";
    só quem recebeu consegue ler. Não usa tabela nova. Mudar a entrada depois não muda a cópia: o Mestre precisa revelar de novo.
    Segredos: campo com cadeado, trecho entre ||barras duplas||, relação com cadeado, imagem com cadeado. As notas do Mestre nunca saem.
@@ -33,7 +33,12 @@ const Biblioteca = (function () {
         dono: ['dono de', 'pertence a', 'Coisas e fatos'], procura: ['procura', 'procurado por', 'Coisas e fatos'], guarda: ['guarda', 'guardado por', 'Coisas e fatos'], criou: ['criou', 'criado por', 'Coisas e fatos'], participou: ['participou de', 'teve a participação de', 'Coisas e fatos'], causou: ['causou', 'causado por', 'Coisas e fatos'],
         ligado: ['ligado a', 'ligado a', 'Coisas e fatos']
     };
-    const tipoDe = t => TIPOS[t] || TIPOS.nota;
+    /* tipos escritos pelo Mestre, em mundo.tipos; "Outra" fica sempre por último */
+    const meus = () => { const M = masterProfile().mundo; return (M && M.tipos) || {}; };
+    const todosTipos = () => { const { nota, ...R } = TIPOS; return Object.entries({ ...R, ...meus(), nota }); };
+    const tipoDe = (t) => TIPOS[t] || meus()[t] || TIPOS.nota;
+    /* os campos do tipo e os que só esta entrada tem (mais: [chave, nome]) */
+    const camposDe = (e) => tipoDe(e.tipo).c.concat((e.mais || []).map(([k, n]) => [k, n, '']));
     const nomesRel = (r) => r.t === 'propria' && r.la ? [r.la, r.lb || r.la, 'Minhas ligações'] : REL[r.t] || REL.ligado;
     /* ================= Dados do Mestre ================= */
     function mundo() { const P = masterProfile(); if (!P.mundo || !Array.isArray(P.mundo.entradas))
@@ -82,7 +87,7 @@ const Biblioteca = (function () {
     function folhaHtml(f, mestre) {
         const grupos = new Map();
         f.rel.forEach(r => grupos.set(r.l, (grupos.get(r.l) || []).concat(r)));
-        return `<article class="bi-folha"><header><i class="bi-ico">${tipoDe(f.tipo).i}</i><div><h3>${esc(f.nome)}</h3><small>${f.sub}</small></div></header>
+        return `<article class="bi-folha"><header><i class="bi-ico">${esc(f.i || tipoDe(f.tipo).i)}</i><div><h3>${esc(f.nome)}</h3><small>${f.sub}</small></div></header>
       ${f.img ? `<figure class="bi-img${f.imgSeg ? ' bi-s' : ''}"><img src="${esc(f.img)}" alt="Imagem de ${esc(f.nome)}">${f.imgSeg ? cad : ''}</figure>` : ''}
       ${f.campos.length ? `<dl class="bi-campos">${f.campos.map(([l, v, s]) => `<div class="${s ? 'bi-s' : ''}"><dt>${esc(l)} ${s ? cad : ''}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
       ${f.texto ? `<div class="bi-texto">${f.texto}</div>` : ''}
@@ -106,8 +111,8 @@ const Biblioteca = (function () {
         const bts = [npc && `<button type="button" class="btn sm" data-npc="mesa" data-id="${esc(npc.id)}">🎲 Levar à mesa</button><button type="button" class="btn ghost sm" data-npc="editar" data-id="${esc(npc.id)}">📖 Ficha do NPC</button>`,
             mapa && `<button type="button" class="btn sm" data-mapa="abrir" data-id="${esc(mapa.id)}">⬢ Abrir ${esc(mapa.nome)}</button>`, hand && `<button type="button" class="btn sm" data-ho="entregar" data-id="${esc(hand.id)}">✉ Mostrar o handout</button>`].filter(Boolean).join('');
         const fk = fichaDe(e), fich = FI() && fk ? FI().achar(fk) : null, extras = fich ? `${npc ? '' : `<button type="button" class="btn sm" data-fi="ver" data-k="${esc(fk)}">📖 Ficha do personagem</button>`}<button type="button" class="btn ghost sm" data-fi="abrir" data-k="${esc(fk)}">🔗 Onde a ficha aparece</button>` : '';
-        return { nome: nomeDe(e), tipo: e.tipo, sub: [T.n, e.nomeJ.trim() && 'os jogadores conhecem como ' + esc(e.nomeJ), esc(e.pasta), ...etiquetas(e).map(t => '#' + esc(t))].filter(Boolean).join(' · '), img: e.img, imgSeg: !!e.seg.img,
-            campos: T.c.filter(c => (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]], !!e.seg[c[0]]]),
+        return { nome: nomeDe(e), tipo: e.tipo, sub: [esc(T.n), e.nomeJ.trim() && 'os jogadores conhecem como ' + esc(e.nomeJ), esc(e.pasta), ...etiquetas(e).map(t => '#' + esc(t))].filter(Boolean).join(' · '), img: e.img, imgSeg: !!e.seg.img,
+            campos: camposDe(e).filter(c => (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]], !!e.seg[c[0]]]),
             texto: e.texto.split(MB).map((p, i) => { const h = comAtalhos(p, n => { const x = porNome(n); return x ? x.id : ''; }); return i % 2 ? `<span class="bi-seg">${cad}${h}</span>` : h; }).join(''),
             rel: relDe(e).map(x => ({ id: x.o.id, nome: nomeDe(x.o), l: x.l, seg: !!x.r.seg, rid: x.r.id })), citam: vivas().filter(x => x !== e && nomesCitados(x.texto + x.notas).includes(chave(e.nome))).map(x => ({ id: x.id, nome: nomeDe(x) })), notas: e.notas,
             extra: (f.length ? `<p class="bi-citam">Na ficha: ${f.join(', ')}</p>` : '') + (bts || extras ? `<div class="cl-row">${bts}${extras}</div>` : '') };
@@ -119,7 +124,8 @@ const Biblioteca = (function () {
     /* a única porta de saída: uma lista do que pode ir, nunca a entrada inteira */
     function publica(e, para) {
         const texto = semSegredos(e.texto).replace(LINK, (tudo, n, rot) => { const x = porNome(n); return x && (x.nomeJ || '').trim() ? `[[${nomeFora(x)}${rot && rot.trim() ? '|' + rot : ''}]]` : tudo; });
-        return { bib: true, tipo: e.tipo, nome: nomeFora(e), campos: tipoDe(e.tipo).c.filter(c => !e.seg[c[0]] && (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]].trim()]), texto, img: e.seg.img ? '' : e.img, rel: relPublicas(e, para) };
+        const T = !TIPOS[e.tipo] && meus()[e.tipo];
+        return { bib: true, tipo: T || TIPOS[e.tipo] ? e.tipo : 'nota', ...(T ? { tn: T.n, pl: T.pl, ti: T.i } : {}), nome: nomeFora(e), campos: camposDe(e).filter(c => !e.seg[c[0]] && (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]].trim()]), texto, img: e.seg.img ? '' : e.img, rel: relPublicas(e, para) };
     }
     async function acertarVizinhas(e) {
         const c = await sb(), feitas = new Set();
@@ -182,7 +188,7 @@ const Biblioteca = (function () {
     let revelando = null;
     function previaHtml(e, para) {
         const p = publica(e, para), sobra = !p.campos.length && !p.texto && !p.img;
-        return folhaHtml({ nome: p.nome, tipo: p.tipo, sub: tipoDe(p.tipo).n, img: p.img, campos: p.campos, texto: comAtalhos(p.texto, () => null), rel: [], citam: [] }, false)
+        return folhaHtml({ nome: p.nome, tipo: p.tipo, sub: esc(tipoDe(p.tipo).n), img: p.img, campos: p.campos, texto: comAtalhos(p.texto, () => null), rel: [], citam: [] }, false)
             + (p.rel.length ? `<p class="hint">Ligações que aparecem: ${p.rel.map(r => esc(r.l + ' ' + r.nome)).join('; ')}.</p>` : '') + (sobra ? '<p class="hint">Só o nome e o tipo vão aparecer.</p>' : '');
     }
     async function janelaRevelar(id) {
@@ -256,16 +262,88 @@ const Biblioteca = (function () {
             const p = e.pasta.trim(), h = !verLixo && p !== ult && (p || ult !== null) ? `<li class="bi-pasta">${esc(p)}</li>` : '';
             ult = p;
             return h + (verLixo ? `<li class="bi-lixo"><span>${esc(nomeDe(e))}</span><button type="button" class="btn sm" data-bi="voltar" data-id="${esc(e.id)}">Restaurar</button><button type="button" class="btn ghost sm" data-bi="apagar" data-id="${esc(e.id)}">Apagar</button></li>`
-                : `<li><button type="button" class="bi-item${e.id === sel ? ' on' : ''}" data-bi="ir" data-id="${esc(e.id)}"><i class="bi-ico">${tipoDe(e.tipo).i}</i><span><b>${esc(nomeDe(e))}</b><small>${situacao(e)}</small></span></button></li>`);
+                : `<li><button type="button" class="bi-item${e.id === sel ? ' on' : ''}" data-bi="ir" data-id="${esc(e.id)}"><i class="bi-ico">${esc(tipoDe(e.tipo).i)}</i><span><b>${esc(nomeDe(e))}</b><small>${situacao(e)}</small></span></button></li>`);
         }).join('')}</ul>`;
+    }
+    /* ---------- Tipos e campos do Mestre ---------- */
+    let maisCampo = false, tp = null; // tp: o tipo que está sendo escrito; de: a entrada que virou tipo
+    const SUG = ['Idioma', 'Moeda', 'Lema', 'Brasão', 'Fundação', 'Líder', 'Sede', 'Religião', 'Leis', 'Defesas', 'Recursos', 'Boatos', 'Altura e peso', 'Profissão', 'Lealdade', 'Medo', 'Segredo', 'Preço', 'Peso', 'Origem', 'Material', 'Duração', 'Alcance'];
+    const sugestoes = (e) => { const tem = camposDe(e).map(c => chave(c[1])); return [...new Set(SUG.concat(todosTipos().flatMap(([, t]) => t.c.map(c => c[1]))))].filter(n => !tem.includes(chave(n))).sort((a, b) => a.localeCompare(b)); };
+    const ICONES = '👤 👥 🏠 🏰 🌳 🛡 ⚔ 🗡 🗝 📖 📜 ☀ 🌙 ✨ 🔥 🌊 🐾 🐺 🐉 🍺 🚪 🎵 ⚜ ⏳'.split(' ');
+    const plural = (n) => { const P = n.trim().split(/\s+/), i = P.findIndex(x => /^(de|do|da|dos|das|em|com|sem)$/i.test(x)); return P.map((x, k) => i < 0 || k < i ? plural1(x) : x).join(' '); }; // só um palpite, o Mestre pode mudar
+    const plural1 = (t) => { return !t ? '' : /[aeiouãéêô]$/i.test(t) ? t + 's' : /ão$/i.test(t) ? t.slice(0, -2) + 'ões' : /m$/i.test(t) ? t.slice(0, -1) + 'ns' : /al$/i.test(t) ? t.slice(0, -1) + 'is' : /[rz]$/i.test(t) ? t + 'es' : t; };
+    function janelaTipo() {
+        const t = tp;
+        if (!t)
+            return;
+        const usam = t.k ? mundo().entradas.filter(e => e.tipo === t.k).length : 0;
+        abrir(`${cab(t.k ? 'Mudar o tipo' : 'Novo tipo')}<div class="cl-body bi-tipo"><div class="ho-dois"><label>Nome<input data-bitp="n" value="${esc(t.n)}" maxlength="30" placeholder="Ex.: Navio"></label><label>No plural<input data-bitp="pl" value="${esc(t.pl)}" maxlength="30" placeholder="${esc(plural(t.n) || 'Ex.: Navios')}"></label></div>
+      <h4>Desenho</h4><div class="bi-icones" role="group" aria-label="Desenho">${ICONES.map(i => `<button type="button" class="bi-ico" data-bi="tpi" data-v="${i}" aria-pressed="${i === t.i}">${i}</button>`).join('')}</div>
+      <h4>Campos</h4>${t.c.map((c, i) => `<div class="bi-tpc"><input data-bitp="c.${i}.1" value="${esc(c[1])}" maxlength="40" placeholder="Nome do campo" aria-label="Nome do campo"><input data-bitp="c.${i}.2" value="${esc(c[2])}" maxlength="60" placeholder="Exemplo, se quiser" aria-label="Exemplo"><button type="button" class="bi-tranca" data-bi="tpseg" data-i="${i}" aria-pressed="${!!c[3]}" title="${c[3] ? 'Nasce em segredo' : 'Nasce aberto'}" aria-label="Nasce em segredo">${c[3] ? '🔒' : '👁'}</button><button type="button" class="bi-mini" data-bi="tpdel" data-i="${i}" aria-label="Tirar ${esc(c[1] || 'o campo')}">×</button></div>`).join('')}
+      <div class="cl-row"><button type="button" class="btn sm" data-bi="tpmais">＋ Campo</button></div><p class="hint">O cadeado diz se o campo nasce em segredo. Você muda isso em cada entrada.${usam ? ` ${usam === 1 ? 'Uma entrada usa' : usam + ' entradas usam'} este tipo e acompanham a mudança.` : ''}</p>
+      <div class="cl-row"><button type="button" class="btn primary" data-bi="tpok">${t.k ? 'Guardar' : 'Criar o tipo'}</button>${t.k ? '<button type="button" class="btn ghost" data-bi="tpapagar">Apagar o tipo</button>' : ''}</div></div>`);
+    }
+    function janelaTipos() { abrir(`${cab('Meus tipos')}<div class="cl-body bi-tipo"><ul class="bi-meus">${Object.entries(meus()).map(([k, t]) => `<li><i class="bi-ico">${esc(t.i)}</i><span><b>${esc(t.n)}</b><small>${t.c.map(c => esc(c[1])).join(', ') || 'sem campos'}</small></span><button type="button" class="btn sm" data-bi="tpmudar" data-v="${esc(k)}">Mudar</button></li>`).join('')}</ul><div class="cl-row"><button type="button" class="btn sm" data-bi="tpnovo">＋ Novo tipo</button></div></div>`); }
+    /* o campo que sai do tipo não leva o texto junto: vira campo só das entradas que o tinham preenchido */
+    function soltarCampos(k, saem) { mundo().entradas.filter(e => e.tipo === k).forEach(e => saem.forEach(c => { if ((e.campos[c[0]] || '').trim())
+        e.mais = (e.mais || []).concat([[c[0], c[1]]]); })); }
+    function guardarTipo() {
+        const t = tp, n = t.n.trim();
+        if (!n) {
+            toast('Dê um nome ao tipo.');
+            return false;
+        }
+        if (todosTipos().some(([k, x]) => k !== t.k && chave(x.n) === chave(n))) {
+            toast('Já existe um tipo com esse nome.');
+            return false;
+        }
+        const c = t.c.filter(x => x[1].trim()).map((x) => [x[0], x[1].trim(), x[2].trim(), !!x[3]]), M = mundo(), k = t.k || 't' + uid();
+        if (!M.tipos)
+            M.tipos = {};
+        if (t.k)
+            soltarCampos(k, M.tipos[k].c.filter(x => !c.some(y => y[0] === x[0])));
+        M.tipos[k] = { n, pl: t.pl.trim() || plural(n), i: t.i, c };
+        const e = t.de && porId(t.de);
+        if (e) {
+            const fora = camposDe(e).filter(x => !c.some(y => y[0] === x[0]) && (e.campos[x[0]] || '').trim());
+            e.tipo = k;
+            e.mais = fora.map(x => [x[0], x[1]]);
+        }
+        M.entradas.filter(x => x.tipo === k).forEach(tocar);
+        return true;
+    }
+    function apagarTipo(k) { soltarCampos(k, meus()[k].c); mundo().entradas.filter(e => e.tipo === k).forEach(e => { e.tipo = 'nota'; tocar(e); }); delete mundo().tipos[k]; if (filtro === k)
+        filtro = ''; }
+    function porCampo(e) {
+        const i = $('biCampoN'), n = i ? i.value.trim() : '';
+        if (!n) {
+            toast('Escreva o nome do campo.');
+            return;
+        }
+        if (camposDe(e).some(c => chave(c[1]) === chave(n))) {
+            toast('Esse campo já existe aqui.');
+            return;
+        }
+        const k = 'x' + uid();
+        e.mais = (e.mais || []).concat([[k, n]]);
+        if (chave(n) === 'segredo')
+            e.seg[k] = true;
+        maisCampo = false;
+        saveSession();
+        pintar();
+        const c = document.querySelector(`[data-bic="${k}"]`);
+        if (c)
+            c.focus();
     }
     function editorHtml(e) {
         const T = tipoDe(e.tipo), P = masterProfile(), tranca = (k, l) => `<button type="button" class="bi-tranca" data-bi="tranca" data-k="${k}" aria-pressed="${!!e.seg[k]}" title="${e.seg[k] ? 'Segredo: os jogadores não veem' : 'Vai junto quando você revelar'}" aria-label="Segredo: ${esc(l)}">${e.seg[k] ? '🔒' : '👁'}</button>`;
         const fichas = FI() ? FI().todas() : [], opF = t => fichas.filter(f => f.tipo === t).map(f => `<option value="${esc(f.k)}" ${f.k === fichaDe(e) ? 'selected' : ''}>${esc(f.nome)}</option>`).join(''), mapa = (P.mapas || []).length && e.tipo === 'lugar', hand = (P.handouts || []).length;
         return `<div class="bi-form">
-      <div class="ho-dois"><label>Nome<span class="no-junto"><input data-bif="nome" value="${esc(e.nome)}" maxlength="80"><button type="button" class="bi-tranca" data-no="bib" aria-label="Sugerir um nome" title="Sugerir um nome">🎲</button></span></label><label>Tipo<select data-bif="tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${k === e.tipo ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label></div>
+      <div class="ho-dois"><label>Nome<span class="no-junto"><input data-bif="nome" value="${esc(e.nome)}" maxlength="80"><button type="button" class="bi-tranca" data-no="bib" aria-label="Sugerir um nome" title="Sugerir um nome">🎲</button></span></label><label>Tipo<select data-bif="tipo">${todosTipos().map(([k, t]) => `<option value="${esc(k)}" ${t === T ? 'selected' : ''}>${esc(t.n)}</option>`).join('')}</select></label></div>
       <div class="ho-dois"><label>Pasta<input data-bif="pasta" value="${esc(e.pasta)}" maxlength="60" list="biPastas" placeholder="Ex.: Karthak"></label><label>Etiquetas<input data-bif="tags" value="${esc(e.tags)}" maxlength="120" placeholder="separe por vírgula"></label></div><datalist id="biPastas">${pastas().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
-      ${T.c.map(([k, l, ex]) => `<div class="bi-campo${e.seg[k] ? ' bi-s' : ''}"><label>${l}<input data-bic="${k}" value="${esc(e.campos[k] || '')}" maxlength="300" placeholder="${esc(ex)}"></label>${tranca(k, l)}</div>`).join('')}
+      ${camposDe(e).map(([k, l, ex], i) => `<div class="bi-campo${e.seg[k] ? ' bi-s' : ''}"><label>${esc(l)}<input data-bic="${k}" value="${esc(e.campos[k] || '')}" maxlength="300" placeholder="${esc(ex)}"></label>${tranca(k, l)}${i >= T.c.length ? `<button type="button" class="bi-mini" data-bi="campodel" data-k="${esc(k)}" aria-label="Tirar o campo ${esc(l)}">×</button>` : ''}</div>`).join('')}
+      ${maisCampo ? `<div class="bi-novocampo"><label>Nome do campo<input id="biCampoN" maxlength="40" list="biSug" autocomplete="off" placeholder="Escolha ou escreva"></label><datalist id="biSug">${sugestoes(e).map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="btn sm primary" data-bi="campook">Pôr</button><button type="button" class="btn ghost sm" data-bi="campomais">Cancelar</button></div>` : ''}
+      <div class="cl-row">${maisCampo ? '' : '<button type="button" class="btn ghost sm" data-bi="campomais">＋ Acrescentar um campo</button>'}${(e.mais || []).length ? '<button type="button" class="btn ghost sm" data-bi="virartipo">Salvar como tipo…</button>' : ''}</div>
       <div class="bi-rot"><label for="biTexto">Texto</label><span><button type="button" class="btn ghost sm" data-bi="seg">🔒 Marcar segredo</button><button type="button" class="btn ghost sm" data-bi="link">🔗 Citar entrada</button></span></div>
       <textarea id="biTexto" data-bif="texto" rows="9" maxlength="20000">${esc(e.texto)}</textarea>
       <p class="hint">O trecho entre ||barras duplas|| fica só com você. Escreva [[Nome]] para criar um atalho.</p>
@@ -467,10 +545,10 @@ const Biblioteca = (function () {
         return `<section class="block pf-sec bi-camp"><header><h2>Biblioteca do mundo</h2></header>
       <p class="hint">Quem, onde e o quê da sua campanha. Tudo nasce escondido, e você revela quando quiser.</p>
       <div class="cl-row">${V.length > 1 ? '<button type="button" class="btn sm" data-bi="teia">🕸 Teia de ligações</button><button type="button" class="btn sm" data-bi="arvore">🌳 Árvore genealógica</button>' : ''}<button type="button" class="btn sm" data-no="solto">🎲 Gerador de nomes</button></div>
-      <div class="cl-row bi-novos">${Object.entries(TIPOS).map(([k, t]) => `<button type="button" class="btn ghost sm" data-bi="nova" data-v="${k}">＋ ${t.n}</button>`).join('')}</div>
+      <div class="cl-row bi-novos">${todosTipos().map(([k, t]) => `<button type="button" class="btn ghost sm" data-bi="nova" data-v="${esc(k)}">＋ ${esc(t.n)}</button>`).join('')}<button type="button" class="btn sm" data-bi="tpnovo">Novo tipo…</button>${Object.keys(meus()).length ? '<button type="button" class="btn ghost sm" data-bi="tpmeus">⚙ Meus tipos</button>' : ''}</div>
       ${faltam ? `<div class="cl-row"><button type="button" class="btn sm" data-bi="trazer">📥 Trazer ${faltam === 1 ? 'a ficha' : `as ${faltam} fichas`} da campanha</button></div>` : ''}
       <div class="bi-cols${sel && porId(sel) && !porId(sel).lixo ? ' bi-tem' : ''}"><div class="mcard bi-lista"><input type="search" id="biBusca" value="${esc(busca)}" placeholder="Buscar em tudo" aria-label="Buscar na Biblioteca">
-        ${verLixo ? '' : `<div class="ho-dois"><select id="biFiltro" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.entries(TIPOS).map(([k, t]) => { const n = V.filter(e => e.tipo === k).length; return n || k === filtro ? `<option value="${k}" ${k === filtro ? 'selected' : ''}>${t.pl} (${n})</option>` : ''; }).join('')}</select><select id="biPasta" aria-label="Pasta" ${pp.length ? '' : 'disabled'}><option value="">Todas as pastas</option>${pp.map(p => `<option ${p === pasta ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>`}
+        ${verLixo ? '' : `<div class="ho-dois"><select id="biFiltro" aria-label="Tipo"><option value="">Todos os tipos</option>${todosTipos().map(([k, t]) => { const n = V.filter(e => e.tipo === k).length; return n || k === filtro ? `<option value="${esc(k)}" ${k === filtro ? 'selected' : ''}>${esc(t.pl)} (${n})</option>` : ''; }).join('')}</select><select id="biPasta" aria-label="Pasta" ${pp.length ? '' : 'disabled'}><option value="">Todas as pastas</option>${pp.map(p => `<option ${p === pasta ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>`}
         <div id="biItens">${listaHtml()}</div>${lixo || verLixo ? `<button type="button" class="btn ghost sm" data-bi="verlixo">${verLixo ? '‹ Voltar à lista' : `🗑 Lixeira (${lixo})`}</button>` : ''}</div>
       ${detalheHtml()}</div></section>`;
     }
@@ -495,6 +573,7 @@ const Biblioteca = (function () {
         }
         sel = id;
         editando = false;
+        maisCampo = false;
         relNovo = false;
         pintar();
         const d = document.querySelector('.bi-det');
@@ -555,11 +634,11 @@ const Biblioteca = (function () {
             return;
         }
         try {
-            const c = await sb(), r = await c.from('entregas').select('id,handout,atualizado_em,bib:conteudo->>bib,nome:conteudo->>nome,tipo:conteudo->>tipo,texto:conteudo->>texto,rel:conteudo->>rel').eq('campanha_id', id).order('atualizado_em', { ascending: false });
+            const c = await sb(), r = await c.from('entregas').select('id,handout,atualizado_em,bib:conteudo->>bib,nome:conteudo->>nome,tipo:conteudo->>tipo,tn:conteudo->>tn,pl:conteudo->>pl,ti:conteudo->>ti,texto:conteudo->>texto,rel:conteudo->>rel').eq('campanha_id', id).order('atualizado_em', { ascending: false });
             if (r.error || minha() !== id)
                 return;
             const antes = JSON.stringify(linhas);
-            linhas = (r.data || []).filter(x => x.bib && String(x.handout).startsWith(PRE)).map(x => ({ id: x.id, ent: x.handout.slice(PRE.length), em: x.atualizado_em, nome: x.nome || 'Sem nome', tipo: x.tipo, texto: x.texto || '', rel: lerRel(x.rel) }));
+            linhas = (r.data || []).filter(x => x.bib && String(x.handout).startsWith(PRE)).map(x => ({ id: x.id, ent: x.handout.slice(PRE.length), em: x.atualizado_em, nome: x.nome || 'Sem nome', tipo: x.tipo, tn: x.tn || '', pl: x.pl || '', ti: x.ti || '', texto: x.texto || '', rel: lerRel(x.rel) }));
             linhasDe = id;
             if (JSON.stringify(linhas) !== antes) {
                 repintarJogador();
@@ -587,11 +666,15 @@ const Biblioteca = (function () {
         const n = linhas.filter(l => !visto(l));
         return `${n.length ? `<ul class="mc-lista">${n.slice(0, 4).map(l => `<li class="on"><span>${esc(l.nome)} <small class="ho-novo">novo</small></span><button type="button" class="btn sm" data-bi="ir" data-id="${esc(l.ent)}">Abrir</button></li>`).join('')}</ul>` : ''}<div class="cl-row"><button type="button" class="btn sm" data-bi="jogador">📖 Abrir a Biblioteca (${linhas.length})</button></div>`;
     }
+    /* o tipo escrito pelo Mestre chega junto da entrada: nome (tn), plural (pl) e desenho (ti) */
+    const tipoJ = (l) => TIPOS[l.tipo] || (l.tn ? { n: l.tn, pl: l.pl || l.tn, i: l.ti || '📜' } : TIPOS.nota);
+    const tiposJ = () => { const { nota, ...R } = TIPOS, M = {}; linhas.forEach(l => { if (!TIPOS[l.tipo] && l.tn)
+        M[l.tipo] = tipoJ(l); }); return Object.entries({ ...R, ...M, nota }); };
     const itensJ = () => {
         const q = chave(buscaJ), L = linhas.filter(l => !q || chave(l.nome + ' ' + l.texto).includes(q));
         if (!L.length)
             return '<p class="hint">Nada encontrado.</p>';
-        return Object.entries(TIPOS).map(([k, t]) => { const G = L.filter(l => (TIPOS[l.tipo] ? l.tipo : 'nota') === k).sort((a, b) => a.nome.localeCompare(b.nome)); return G.length ? `<h4>${t.pl}</h4><ul>${G.map(l => `<li><button type="button" class="bi-item" data-bi="ir" data-id="${esc(l.ent)}"><i class="bi-ico">${t.i}</i><span><b>${esc(l.nome)}</b>${visto(l) ? '' : '<small class="ho-novo">novo</small>'}</span></button></li>`).join('')}</ul>` : ''; }).join('');
+        return tiposJ().map(([k, t]) => { const G = L.filter(l => (TIPOS[l.tipo] || l.tn ? l.tipo : 'nota') === k).sort((a, b) => a.nome.localeCompare(b.nome)); return G.length ? `<h4>${esc(t.pl)}</h4><ul>${G.map(l => `<li><button type="button" class="bi-item" data-bi="ir" data-id="${esc(l.ent)}"><i class="bi-ico">${esc(t.i)}</i><span><b>${esc(l.nome)}</b>${visto(l) ? '' : '<small class="ho-novo">novo</small>'}</span></button></li>`).join('')}</ul>` : ''; }).join('');
     };
     function listaJogador() { vendo = null; trilha = []; abrir(`${cab('Biblioteca')}<div class="cl-body bi-jog"><input type="search" id="biJog" value="${esc(buscaJ)}" placeholder="Buscar" aria-label="Buscar na Biblioteca">${linhas.length > 1 ? '<div class="cl-row"><button type="button" class="btn sm" data-bi="teia">🕸 Teia de ligações</button>' + (temFamilia(teiaDoJogador().elos.map(e => e.t)) ? '<button type="button" class="btn sm" data-bi="arvore">🌳 Árvore genealógica</button>' : '') + '</div>' : ''}<div id="biJogL">${itensJ()}</div></div>`); }
     /* só o que já chegou a este jogador: as entradas que ele tem e as ligações escritas nelas */
@@ -610,14 +693,14 @@ const Biblioteca = (function () {
             const T = tipoDoLaco(x.l, x.v), g = T ? T[1][2] : 'Outras ligações', t = T ? T[0] : '';
             elos.push(T && T[1][0] !== x.l ? { a: x.com, b: l.ent, l: x.v, v: x.l, g, t } : { a: l.ent, b: x.com, l: x.l, v: x.v, g, t });
         }));
-        return { nos: linhas.map(l => ({ id: l.ent, nome: l.nome, i: tipoDe(l.tipo).i })), elos: elos.concat(citacoes(linhas.map(l => ({ id: l.ent, textos: l.texto, nomes: [l.nome] })), new Set(elos.map(e => parCom(e.a, e.b))))) };
+        return { nos: linhas.map(l => ({ id: l.ent, nome: l.nome, i: tipoJ(l).i })), elos: elos.concat(citacoes(linhas.map(l => ({ id: l.ent, textos: l.texto, nomes: [l.nome] })), new Set(elos.map(e => parCom(e.a, e.b))))) };
     }
     function painelDoJogador(id) {
         const l = linhas.find(x => x.ent === id);
         if (!l)
             return '';
         const R = relsJ(id), nome = i => (linhas.find(x => x.ent === i) || l).nome;
-        return `<h3>${esc(l.nome)}</h3><small>${tipoDe(l.tipo).n}</small>${R.length ? `<ul class="te-lista">${R.map(x => `<li><span>${esc(x.l)} <b>${esc(nome(x.com))}</b></span></li>`).join('')}</ul>` : ''}<div class="cl-row"><button type="button" class="btn primary sm" data-bi="ler" data-id="${esc(id)}">📖 Abrir</button></div>`;
+        return `<h3>${esc(l.nome)}</h3><small>${esc(tipoJ(l).n)}</small>${R.length ? `<ul class="te-lista">${R.map(x => `<li><span>${esc(x.l)} <b>${esc(nome(x.com))}</b></span></li>`).join('')}</ul>` : ''}<div class="cl-row"><button type="button" class="btn primary sm" data-bi="ler" data-id="${esc(id)}">📖 Abrir</button></div>`;
     }
     async function abrirJogador(ent, voltando = false) {
         const l = linhas.find(x => x.ent === ent);
@@ -646,7 +729,7 @@ const Biblioteca = (function () {
             if (!voltando && vendo && vendo !== ent)
                 trilha.push(vendo);
             vendo = ent;
-            abrir(`${cab(tipoDe(p.tipo).n, `<button type="button" class="x bi-atras" data-bi="${trilha.length ? 'atras' : 'jogador'}" aria-label="Voltar">‹</button>`)}<div class="cl-body">${folhaHtml({ nome: p.nome, tipo: p.tipo, sub: tipoDe(p.tipo).n, img: p.img, campos: p.campos || [], rel,
+            abrir(`${cab(esc(tipoJ(p).n), `<button type="button" class="x bi-atras" data-bi="${trilha.length ? 'atras' : 'jogador'}" aria-label="Voltar">‹</button>`)}<div class="cl-body">${folhaHtml({ nome: p.nome, tipo: p.tipo, i: tipoJ(p).i, sub: esc(tipoJ(p).n), img: p.img, campos: p.campos || [], rel,
                 texto: comAtalhos(p.texto, n => { const x = linhas.find(y => chave(y.nome) === chave(n)); return x && x.ent !== ent ? x.ent : null; }), extra: rel.length ? `<div class="cl-row"><button type="button" class="btn ghost sm" data-bi="teia" data-id="${esc(ent)}">🕸 Ver na teia</button></div>` : '', citam: linhas.filter(x => x.ent !== ent && nomesCitados(x.texto).includes(chave(p.nome))).map(x => ({ id: x.ent, nome: x.nome })) }, false)}</div>`);
             return true;
         }
@@ -758,7 +841,64 @@ const Biblioteca = (function () {
         }
         if (papel === 'jogador')
             return;
-        if (a === 'nova') {
+        if (a === 'tpnovo') {
+            tp = { k: '', n: '', pl: '', i: '📜', c: [['x' + uid(), '', '']], de: '' };
+            janelaTipo();
+            const i = dlg.querySelector('[data-bitp="n"]');
+            if (i)
+                i.focus();
+        }
+        else if (a === 'tpmeus')
+            janelaTipos();
+        else if (a === 'tpmudar') {
+            const t = meus()[b.dataset.v];
+            if (t) {
+                tp = { k: b.dataset.v, n: t.n, pl: t.pl, i: t.i, c: t.c.map((c) => [c[0], c[1], c[2], c[3]]), de: '' };
+                janelaTipo();
+            }
+        }
+        else if (a === 'tpi' && tp) {
+            tp.i = b.dataset.v;
+            dlg.querySelectorAll('[data-bi="tpi"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        }
+        else if (a === 'tpseg' && tp) {
+            const c = tp.c[+b.dataset.i];
+            c[3] = !c[3];
+            janelaTipo();
+        }
+        else if (a === 'tpdel' && tp) {
+            tp.c.splice(+b.dataset.i, 1);
+            janelaTipo();
+        }
+        else if (a === 'tpmais' && tp) {
+            tp.c.push(['x' + uid(), '', '']);
+            janelaTipo();
+            const i = dlg.querySelector(`[data-bitp="c.${tp.c.length - 1}.1"]`);
+            if (i)
+                i.focus();
+        }
+        else if (a === 'tpok' && tp) {
+            const novo = !tp.k, n = tp.n.trim();
+            if (!guardarTipo())
+                return;
+            tp = null;
+            saveSession();
+            fechar();
+            pintar();
+            toast(novo ? `Tipo “${n}” criado.` : 'Tipo guardado.');
+        }
+        else if (a === 'tpapagar' && tp) {
+            if (!armed(b, 'Apagar? As entradas ficam'))
+                return;
+            apagarTipo(tp.k);
+            tp = null;
+            saveSession();
+            fechar();
+            pintar();
+            toast('Tipo apagado. As entradas dele estão em “Outras”, com os campos.');
+        }
+        else if (a === 'nova') {
+            maisCampo = false;
             sel = criar(b.dataset.v).id;
             editando = true;
             verLixo = false;
@@ -914,7 +1054,36 @@ const Biblioteca = (function () {
         }
         else if (!e)
             return;
+        else if (a === 'campomais') {
+            maisCampo = !maisCampo;
+            pintar();
+            const i = $('biCampoN');
+            if (i)
+                i.focus();
+        }
+        else if (a === 'campook')
+            porCampo(e);
+        else if (a === 'campodel') {
+            const k = b.dataset.k;
+            if ((e.campos[k] || '').trim() && !armed(b, 'Tirar?'))
+                return;
+            e.mais = (e.mais || []).filter(c => c[0] !== k);
+            delete e.campos[k];
+            delete e.seg[k];
+            tocar(e);
+            saveSession();
+            pintar();
+        }
+        else if (a === 'virartipo') {
+            const T = tipoDe(e.tipo);
+            tp = { k: '', n: '', pl: '', i: T.i, c: camposDe(e).map((c) => [c[0], c[1], c[2], !!e.seg[c[0]]]), de: e.id };
+            janelaTipo();
+            const i = dlg.querySelector('[data-bitp="n"]');
+            if (i)
+                i.focus();
+        }
         else if (a === 'editar') {
+            maisCampo = false;
             editando = !editando;
             relNovo = false;
             pintar();
@@ -968,6 +1137,17 @@ const Biblioteca = (function () {
         const el = ev.target, d = el.dataset || {}, e = sel ? porId(sel) : null;
         if (ev.type === 'change' && ['biBusca', 'biMesa', 'biJog'].includes(el.id))
             return; // sair da busca não refaz a lista: o clique num item se perderia
+        if (d.bitp && tp) {
+            const k = d.bitp.split('.');
+            if (k.length > 1)
+                tp.c[+k[1]][+k[2]] = el.value;
+            else {
+                tp[d.bitp] = el.value;
+                if (d.bitp === 'n')
+                    dlg.querySelector('[data-bitp="pl"]').placeholder = plural(el.value) || 'Ex.: Navios';
+            }
+            return;
+        }
         if (d.rel === 't') {
             el.closest('.bi-relform').querySelector('.bi-propria').hidden = !el.value.startsWith('propria');
             return;
@@ -1042,6 +1222,12 @@ const Biblioteca = (function () {
     }
     document.addEventListener('input', campo);
     document.addEventListener('change', campo);
+    document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'biCampoN') {
+        ev.preventDefault();
+        const e = sel ? porId(sel) : null;
+        if (e)
+            porCampo(e);
+    } });
     Cloud.onUser(() => setTimeout(carregar, 0));
     if (Cloud.user)
         setTimeout(carregar, 0);
@@ -1069,14 +1255,14 @@ const Biblioteca = (function () {
     };
     return { carregar, chegou, cartaoMesa, inicioHtml, temNovo, botaoDoTraco, fichas,
         /* para o mapa do mundo, o calendário, o mural e o livro */
-        lista: () => vivas().map(e => ({ id: e.id, nome: nomeDe(e), tipo: e.tipo, i: tipoDe(e.tipo).i, img: e.img })).sort((a, b) => a.nome.localeCompare(b.nome)),
+        lista: () => vivas().map(e => ({ id: e.id, nome: nomeDe(e), tipo: e.tipo, i: tipoDe(e.tipo).i, pl: tipoDe(e.tipo).pl, img: e.img })).sort((a, b) => a.nome.localeCompare(b.nome)),
         nova: (tipo, nome) => { const e = porNome(nome) || criar(tipo, nome); saveSession(); pintar(); return e.id; },
-        conhece: (ent) => papel === 'jogador' ? linhas.some(l => l.ent === ent) : !!porId(ent), ehRevelada: (id) => { const e = porId(id); return !!e && !e.lixo && !!revelada(e); }, nomeFora: (id) => { const e = porId(id); return e ? nomeFora(e) : ''; },
+        conhece: (ent) => papel === 'jogador' ? linhas.some(l => l.ent === ent) : !!porId(ent), ehRevelada: (id) => { const e = porId(id); return !!e && !e.lixo && !!revelada(e); }, imgFora: (id) => { const e = porId(id); return e && !e.seg.img ? e.img || '' : ''; }, nomeFora: (id) => { const e = porId(id); return e ? nomeFora(e) : ''; },
         relacoes: () => Object.entries(REL).map(([k, r]) => ({ k, l: r[0], g: r[2] })),
         relacionar: (a, b, t, seg) => { const r = { id: uid(), a, b, t, seg }; if (a === b || !porId(a) || !porId(b) || acharLaco(r))
             return false; mundo().rel.push(r); if (!seg)
             [a, b].map(porId).forEach(tocar); saveSession(); pintar(); return true; },
         /* textos para o livro: com segredos (só do Mestre) ou como os jogadores veem */
-        paraLivro: (secreto) => vivas().filter(e => secreto || revelada(e)).map(e => secreto ? { tipo: e.tipo, tn: tipoDe(e.tipo).pl, nome: nomeDe(e), img: e.img, campos: tipoDe(e.tipo).c.filter(c => (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]]]), texto: e.texto.split(MB).join(''), notas: e.notas, rel: relDe(e).map(x => x.l + ' ' + nomeDe(x.o)) }
+        paraLivro: (secreto) => vivas().filter(e => secreto || revelada(e)).map(e => secreto ? { tipo: e.tipo, tn: tipoDe(e.tipo).pl, nome: nomeDe(e), img: e.img, campos: camposDe(e).filter(c => (e.campos[c[0]] || '').trim()).map(c => [c[1], e.campos[c[0]]]), texto: e.texto.split(MB).join(''), notas: e.notas, rel: relDe(e).map(x => x.l + ' ' + nomeDe(x.o)) }
             : (p => ({ tipo: p.tipo, tn: tipoDe(p.tipo).pl, nome: p.nome, img: p.img, campos: p.campos, texto: p.texto, notas: '', rel: p.rel.map(r => r.l + ' ' + r.nome) }))(publica(e, revelada(e).para))).map(x => Object.assign(x, { texto: x.texto.replace(LINK, (t, n, r) => (r || '').trim() || n.trim()), notas: x.notas.replace(LINK, (t, n, r) => (r || '').trim() || n.trim()) })) };
 })();

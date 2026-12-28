@@ -6,14 +6,15 @@ const TelaLivre = (function () {
         let x0 = 0, y0 = 0, z = 1;
         const T = new Map(), min = o.min || .1, max = o.max || 4;
         let pego = null, ini = null, andou = false;
-        const mover = () => { chao.style.transform = `translate(${x0}px,${y0}px) scale(${z})`; chao.style.setProperty('--z', String(z)); };
+        const mover = () => { chao.style.transform = `translate(${x0}px,${y0}px) scale(${z})`; chao.style.setProperty('--z', String(z)); if (o.aoZoom)
+            o.aoZoom(z); };
         const em = ev => { const r = palco.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
         const ponto = (p) => [(p[0] - x0) / z, (p[1] - y0) / z];
         function zoom(f, cx = palco.clientWidth / 2, cy = palco.clientHeight / 2) { const n = Math.max(min, Math.min(max, z * f)); x0 = cx - (cx - x0) * n / z; y0 = cy - (cy - y0) * n / z; z = n; mover(); }
         function ver(ax, ay, bx, by, teto = 1.25) { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h)
             return; z = Math.max(min, Math.min(teto, w / Math.max(1, bx - ax), h / Math.max(1, by - ay))); x0 = w / 2 - (ax + bx) / 2 * z; y0 = h / 2 - (ay + by) / 2 * z; mover(); }
         const centrar = (x, y) => { x0 = palco.clientWidth / 2 - x * z; y0 = palco.clientHeight / 2 - y * z; mover(); };
-        const fora = ev => ev.target.closest('.te-zoom,input,textarea,select');
+        const fora = ev => ev.target.closest('.te-zoom,input,textarea,select,.mr-busca');
         palco.addEventListener('pointerdown', ev => { if (ev.button || fora(ev))
             return; T.set(ev.pointerId, em(ev)); if (T.size === 1) {
             const el = ev.target.closest('[data-pega]');
@@ -67,7 +68,7 @@ const TelaLivre = (function () {
             return; ev.preventDefault(); const c = em(ev); zoom(Math.exp(-ev.deltaY * .0015), c[0], c[1]); }, { passive: false });
         palco.addEventListener('scroll', () => { palco.scrollLeft = palco.scrollTop = 0; });
         mover();
-        return { zoom, ver, centrar, meio: () => ponto([palco.clientWidth / 2, palco.clientHeight / 2]), estado: () => [x0, y0, z], voltar(e) { [x0, y0, z] = e; mover(); } };
+        return { zoom, ver, centrar, lado: () => [palco.clientWidth, palco.clientHeight], meio: () => ponto([palco.clientWidth / 2, palco.clientHeight / 2]), estado: () => [x0, y0, z], voltar(e) { [x0, y0, z] = e; mover(); } };
     }
     const botoes = '<div class="te-zoom"><button type="button" data-tl="mais" aria-label="Aproximar">＋</button><button type="button" data-tl="menos" aria-label="Afastar">−</button><button type="button" data-tl="tudo">Ver tudo</button></div>';
     return { ligar, botoes };

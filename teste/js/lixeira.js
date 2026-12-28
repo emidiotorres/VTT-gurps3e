@@ -50,7 +50,14 @@ const Lixeira = (function () {
             return;
         }
         const ha = new Set();
-        Object.entries(TIPOS).forEach(([t, T]) => T.lista().forEach(x => ha.add(t + ':' + x.id)));
+        Object.entries(TIPOS).forEach(([t, T]) => T.lista().forEach(x => {
+            if (!x || !x.id)
+                return;
+            const k = t + ':' + x.id;
+            ha.add(k);
+            if (!base.has(k))
+                base.set(k, { t, x, s: '', ligs: t === 'npcs' ? ligacoes(x.id) : undefined });
+        })); // o que acabou de nascer já conta: mudaram() só passa quando as gravações param por um instante
         base.forEach((b, k) => { if (ha.has(k))
             return; base.delete(k); if (TIPOS[b.t].lixo === false)
             return; const em = Date.now(); por('lixo', { k: k + ':' + em, hid: hid(), t: b.t, id: b.x.id, nome: nomeDe(b.t, b.x), em, dado: JSON.parse(JSON.stringify(b.x)), ligs: b.ligs }).then(pintarSe).catch(falha); });
@@ -164,7 +171,10 @@ const Lixeira = (function () {
         const novo = JSON.parse(JSON.stringify(g.dado));
         if (Array.isArray(novo.cartoes) && Array.isArray(copia.cartoes))
             novo.cartoes.forEach(c => { const o = copia.cartoes.find(y => y.id === c.id); if (o && o.img)
-                c.img = o.img; });
+                c.img = o.img; if (o && o.mini) {
+                c.mini = o.mini;
+                c.miniDe = o.miniDe;
+            } });
         Object.assign(x, novo);
         if ('mudou' in copia)
             x.mudou = Date.now();
