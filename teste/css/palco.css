@@ -1,5 +1,5 @@
 /* Palco da Mesa (v1.19-teste): o tabuleiro ocupa a tela como um tampo de mesa, com as ferramentas e a ordem de ação
-   flutuando por cima e uma gaveta com guias ao lado. Também: áreas de mágica, névoa, ícones de condição e recompensas. */
+   flutuando por cima e as guias na barra da esquerda (barra-lateral.css). Também: áreas de mágica, névoa, ícones de condição e recompensas. */
 
 /* ---------- cabeçalho compacto ---------- */
 #mesaView.palco{ max-width:none; padding:10px 16px 14px; display:flex !important; flex-direction:column; height:calc(100dvh - var(--appbar-h, 64px)); min-height:520px; box-sizing:border-box; }
@@ -61,15 +61,8 @@ button.pl-chip{ cursor:pointer; } button.pl-chip:hover{ border-color:rgba(var(--
 #mesaView.palco .token.sel{ outline:2px solid #fff; outline-offset:3px; }
 #mesaView.palco .token em{ background:rgba(12,9,6,.82); border:1px solid rgba(var(--tp-fio,222,190,120),.25); border-radius:999px; padding:0 7px; font-size:10.5px; letter-spacing:.02em; }
 
-/* a gaveta */
-.pl-gaveta{ min-height:0; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow); overflow:hidden; }
-.pl-abas{ display:flex; gap:2px; padding:6px 6px 0; border-bottom:1px solid var(--line); background:var(--surface-2); }
-.pl-abas button{ flex:1; min-width:0; padding:8px 6px 9px; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--muted); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:8px 8px 0 0; }
-.pl-abas button[aria-selected="true"]{ color:var(--accent); border-bottom-color:var(--accent); background:var(--surface); }
+/* os dados */
 .pl-novo{ font-style:normal; }
-.pl-conteudo{ flex:1; min-height:0; overflow:auto; padding:10px; scrollbar-width:thin; }
-.pl-conteudo > section{ display:grid; gap:10px; } .pl-conteudo > section[hidden]{ display:none; }
-.pl-conteudo .mcard{ margin:0; box-shadow:none; }
 .pl-dados{ border-top:1px solid var(--line); padding:8px 10px 10px; background:var(--surface-2); }
 .pl-dados .mcard{ margin:0; padding:0; border:0; background:transparent; box-shadow:none; }
 .pl-dados .mcard h3{ display:none; }
@@ -93,8 +86,6 @@ button.pl-chip{ cursor:pointer; } button.pl-chip:hover{ border-color:rgba(var(--
   #mesaView.palco .ef-opts{ top:56px; left:8px; right:8px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:6px 8px; }
   #mesaView.palco .ef-opts > *{ flex:none; }
   #mesaView.palco .ef-opts small{ display:none; }
-  .pl-gaveta{ max-height:none; }
-  .pl-conteudo{ max-height:none; overflow:visible; }
   .pl-ordem{ bottom:8px; }
 }
 

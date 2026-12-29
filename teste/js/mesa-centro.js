@@ -1,9 +1,9 @@
 "use strict";
 /* Mesa com o Tabuleiro no centro (etapa 1) e o "palco" da Mesa.
    A Mesa abre direto no Tabuleiro, que ocupa a tela toda como um tampo de mesa. Por cima do mapa fica
-   a ordem de ação (embaixo, como uma fila de retratos). À direita (no celular, embaixo) fica uma gaveta com guias
-   que mudam com o papel: o Jogador vê o próprio personagem, o token escolhido e as rolagens; o Mestre vê o token escolhido
-   e a campanha (NPCs). As ferramentas e os mapas da campanha ficam na barra da esquerda (barra-lateral.ts). Os dados ficam sempre à mão, no pé da gaveta.
+   a ordem de ação (embaixo, como uma fila de retratos). As guias
+   abrem numa janela pela barra da esquerda (barra-lateral.ts) e mudam com o papel: o Jogador vê o próprio personagem, o token escolhido e as rolagens; o Mestre vê o token escolhido
+   e a campanha (NPCs). As ferramentas, os mapas e os dados também ficam nessa barra.
    As guias antigas continuam como "Ficha completa" e "Painel do Mestre". */
 (function () {
     const P = () => masterProfile();
@@ -55,8 +55,6 @@
         return extra ? h.replace('<div class="dice-col">', `<div class="dice-col mc-col">${extra}`) : h;
     };
     /* ---------- O palco ---------- */
-    const aba = { jogador: 'eu', mestre: 'alvo', '': 'alvo' };
-    let selVista = null;
     const ABAS = [['eu', 'Personagem'], ['tre', 'Alvos'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['som', 'Sons'], ['rol', 'Rolagens']];
     function tipo(card) {
         if (card.classList.contains('dice-panel'))
@@ -141,26 +139,14 @@
                 main.insertAdjacentHTML('beforeend', f);
             ord.remove();
         }
-        // a gaveta com guias
+        // cada guia vira um botão da barra da esquerda; os dados ficam no canto do mapa
         const grupos = {};
         cards.filter(c => c !== ord).forEach(c => { const k = tipo(c); (grupos[k] = grupos[k] || []).push(c); });
-        const tem = ABAS.filter(([k]) => grupos[k]);
         const sel = grupos.alvo && grupos.alvo.find(c => c.classList.contains('tt-sel') && !c.classList.contains('m-empty'));
         const selNome = sel ? ((sel.querySelector('h3') || sel).firstChild || {}).textContent.trim() : null;
-        if (selNome && selNome !== selVista)
-            aba[papel] = 'alvo'; // escolheu um token: a gaveta mostra o token
-        selVista = selNome;
-        let ativa = aba[papel] || 'alvo';
-        if (!grupos[ativa])
-            ativa = tem.length ? tem[0][0] : 'alvo';
-        const gav = document.createElement('div');
-        gav.className = 'pl-gaveta';
-        gav.innerHTML = `<div class="pl-abas" role="tablist">${tem.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ativa}" data-pl="aba" data-v="${k}">${k === 'alvo' && selNome ? esc(selNome.slice(0, 18)) : n}${k === 'eu' && document.querySelector('.mc-jog .rc-box') ? ' <i class="pl-novo">🎁</i>' : ''}${k === 'ach' && ((HO() && HO().temNovo()) || (BI() && BI().temNovo()) || (typeof Entregas !== 'undefined' && Entregas && Entregas.temNovo())) ? ' <i class="pl-novo">✉</i>' : ''}</button>`).join('')}</div><div class="pl-conteudo"></div><div class="pl-dados"></div>`;
-        const cont = gav.querySelector('.pl-conteudo');
-        tem.forEach(([k]) => { const sec = document.createElement('section'); sec.dataset.aba = k; sec.hidden = k !== ativa; grupos[k].forEach(c => sec.appendChild(c)); cont.appendChild(sec); });
-        (grupos.dados || []).forEach(c => gav.querySelector('.pl-dados').appendChild(c));
-        col.replaceWith(gav);
-        BarraLateral.montar(); // ferramentas e mapas na barra da esquerda
+        const novo = { eu: !!(grupos.eu && grupos.eu.some(c => c.querySelector('.rc-box'))), ach: !!((HO() && HO().temNovo()) || (BI() && BI().temNovo()) || (typeof Entregas !== 'undefined' && Entregas && Entregas.temNovo())) };
+        col.remove();
+        BarraLateral.montar(ABAS.filter(([k]) => grupos[k]).map(([k, n]) => ({ k, n, cartoes: grupos[k], novo: !!novo[k] })), grupos.dados || [], selNome);
     }
     /* Com a barra em mais de uma linha, as opções de Área e Névoa descem para não cobrir os botões */
     function descerOpcoes() {
@@ -188,23 +174,12 @@
         }
         montarPalco();
         const c1 = document.querySelector('#mesaView .pl-conteudo');
-        if (c1)
+        if (c1 && c0 && c1.dataset.aba === c0.dataset.aba)
             c1.scrollTop = sc;
         descerOpcoes();
         BarraLateral.depois(lugar);
     };
     addEventListener('resize', descerOpcoes);
-    document.addEventListener('click', ev => {
-        const b = ev.target.closest('[data-pl]');
-        if (!b)
-            return;
-        if (b.dataset.pl === 'aba') {
-            aba[papel] = b.dataset.v;
-            const g = b.closest('.pl-gaveta');
-            g.querySelectorAll('[data-pl="aba"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-            g.querySelectorAll('.pl-conteudo > section').forEach(s => { s.hidden = s.dataset.aba !== b.dataset.v; });
-        }
-    });
     // entrar na Mesa pela barra do topo abre o Tabuleiro
     document.querySelectorAll('[data-view-btn="mesa"]').forEach(b => b.addEventListener('click', () => {
         const M = mesaState();
