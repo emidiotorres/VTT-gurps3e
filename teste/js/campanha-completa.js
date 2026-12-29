@@ -31,7 +31,7 @@ const CampanhaCompleta = (function () {
     function resumo(M) {
         const P = M.config || {}, n = L => (Array.isArray(L) ? L.length : 0), q = (x, um, mais) => x ? `${x} ${x === 1 ? um : mais}` : '';
         const L = [q(n(P.npcs), 'NPC', 'NPCs'), q(n(M.chars), 'ficha na mesa', 'fichas na mesa'), q(n(M.npcs), 'inimigo na mesa', 'inimigos na mesa'), q(n(P.sessoes), 'sessão', 'sessões'), q(n(P.mapas), 'mapa de batalha', 'mapas de batalha'), q(n(P.atlas), 'mapa do mundo', 'mapas do mundo'),
-            q(n(P.mundo && P.mundo.entradas), 'entrada na Biblioteca', 'entradas na Biblioteca'), q(n(P.handouts), 'handout', 'handouts'), q(n(P.murais), 'mural', 'murais'), q(n(P.linguas), 'língua', 'línguas')].filter(Boolean);
+            q(n(P.mundo && P.mundo.entradas), 'entrada na Biblioteca', 'entradas na Biblioteca'), q(n(P.handouts), 'handout', 'handouts'), q(n(P.murais), 'mural', 'murais') + (n(P.murais) && INATIVAS.includes('mural') ? ' (guardado para uma versão futura)' : ''), q(n(P.linguas), 'língua', 'línguas')].filter(Boolean);
         return L.join(', ') || 'só as configurações';
     }
     const temAlgo = () => { const M = sessionState.master, P = masterProfile(); return !!(P.name || '').trim() || resumo(M) !== 'só as configurações'; };

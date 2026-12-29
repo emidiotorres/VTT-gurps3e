@@ -17,6 +17,8 @@ const Lixeira = (function () {
         linguas: { n: 'Língua', lista: () => P().linguas || [], nome: x => x.nome },
         capitulos: { n: 'Capítulo do livro', lista: () => (P().livro && P().livro.capitulos) || [], nome: x => x.titulo }
     };
+    /* o que é de uma parte inativa (app.ts) continua guardado, mas não aparece */
+    const visivel = (g) => !!TIPOS[g.t] && !INATIVAS.includes({ eventos: 'calendario', murais: 'mural' }[g.t] || '');
     /* imagens e controles internos não contam como mudança */
     const FORA = new Set(['img', 'bg', 'rev', 'entrega', 'mudou', 'updated', 'registro']);
     const texto = x => JSON.stringify(x, (k, v) => FORA.has(k) || (typeof v === 'string' && v.startsWith('data:')) ? undefined : v);
@@ -210,7 +212,7 @@ const Lixeira = (function () {
     const pintar = () => { const p = painel(); if (p)
         p.innerHTML = html(); };
     async function carregar() { try {
-        [lixo, versoes] = await Promise.all([ler('lixo'), ler('versoes')]);
+        [lixo, versoes] = (await Promise.all([ler('lixo'), ler('versoes')])).map(L => L.filter(visivel));
     }
     catch (e) {
         falha();

@@ -135,11 +135,15 @@ const Handouts = (function () {
     async function porImagem(h, file) { const n = await reduzir(file, 800, h.modelo === 'terminal' ? '#071a24' : '#fff'); if (!n)
         return; const antes = h.img; h.img = n; h.mudou = Date.now(); gravar(() => { h.img = antes; }); renderSession(); }
     const opcoes = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(typeof x === 'string' ? x : x.n || x[0])}</option>`).join('');
+    /* "Bran", "Bran e Ilsa", "Bran, Ilsa e mais 2" */
+    const juntar = (N) => N.length < 2 ? N[0] || '' : N.length < 4 ? N.slice(0, -1).join(', ') + ' e ' + N[N.length - 1] : `${N.slice(0, 2).join(', ')} e mais ${N.length - 2}`;
+    const nomeDoMembro = m => (m.ficha && m.ficha.nome) || m.nome || 'Jogador';
+    const aQuem = e => !e.para ? 'a todos' : e.nomes && e.nomes.length ? 'só a ' + juntar(e.nomes) : `a ${e.para.length} jogador${e.para.length === 1 ? '' : 'es'}`;
     function situacao(h) {
         const e = entregue(h);
         if (!e)
             return 'só você vê';
-        return `<span class="nv-on">${e.para ? `mostrado a ${e.para.length} jogador${e.para.length === 1 ? '' : 'es'}` : 'mostrado a todos'}</span>${h.mudou > e.em ? ' · mudou depois' : ''}`;
+        return `<span class="nv-on">mostrado ${esc(aQuem(e))}</span>${h.mudou > e.em ? ' · mudou depois' : ''}`;
     }
     function linguasConhecidas() {
         const s = new Set((DB.yrthLanguages || []).map(x => x.n).filter(n => !/^Línguas/.test(n)));
@@ -162,7 +166,7 @@ const Handouts = (function () {
         <p class="hint">Com uma língua, só lê quem a tem na ficha ou quem você marcar. Os outros veem o texto embaralhado.</p>
         <div class="cl-row"><button type="button" class="btn" data-ho="img">🖼 ${h.img ? 'Trocar a imagem' : 'Pôr uma imagem'}</button>${h.img ? '<button type="button" class="btn ghost" data-ho="imgdel">Tirar a imagem</button>' : ''}</div></div>
       <div class="ho-previa"><canvas class="ho-cv" id="hoPrevia" role="img" aria-label="Como o handout fica"></canvas>
-        <div class="cl-row"><button type="button" class="btn primary" data-ho="entregar" data-id="${esc(h.id)}">👁 Mostrar aos jogadores</button><button type="button" class="btn" data-ho="ver" data-id="${esc(h.id)}">Tela cheia</button>
+        <div class="cl-row"><button type="button" class="btn primary" data-ho="entregar" data-id="${esc(h.id)}">👁 Mostrar a…</button><button type="button" class="btn" data-ho="ver" data-id="${esc(h.id)}">Tela cheia</button>
           <button type="button" class="btn ghost" data-ho="copiar">Duplicar</button><button type="button" class="btn ghost" data-ho="apagar">Apagar</button></div></div></div>`;
     }
     function secaoHtml() {
@@ -171,7 +175,7 @@ const Handouts = (function () {
       <p class="hint">Cartas, cartazes e bilhetes para mostrar na tela dos jogadores. Escolha um papel para começar.</p>
       <div class="cl-row ho-novos">${Object.entries(HP.MODELOS).map(([k, m]) => `<button type="button" class="btn ghost" data-ho="novo" data-v="${k}">＋ ${esc(m.n)}</button>`).join('')}</div>
       ${L.length ? `<div class="ars-lib">${L.map(x => `<div class="ars-row${x.id === sel ? ' ho-on' : ''}"><span class="ars-k">${esc(HP.MODELOS[x.modelo].n.split(' ')[0])}</span><div><b>${esc(nomeDe(x))}</b><small>${situacao(x)}${x.lingua ? ' · em ' + esc(x.lingua) : ''}</small></div>
-        <span class="ars-btns"><button type="button" class="btn" data-ho="entregar" data-id="${esc(x.id)}">👁 Mostrar</button><button type="button" class="btn ghost" data-ho="editar" data-id="${esc(x.id)}">${x.id === sel ? 'Fechar' : '✎ Editar'}</button></span></div>`).join('')}</div>` : ''}
+        <span class="ars-btns"><button type="button" class="btn" data-ho="entregar" data-id="${esc(x.id)}">👁 Mostrar a…</button><button type="button" class="btn ghost" data-ho="editar" data-id="${esc(x.id)}">${x.id === sel ? 'Fechar' : '✎ Editar'}</button></span></div>`).join('')}</div>` : ''}
       ${h ? editorHtml(h) : ''}</section>`;
     }
     let tPrevia = null;
@@ -190,7 +194,22 @@ const Handouts = (function () {
         previa();
     };
     /* ---------- Mestre: mostrar ---------- */
-    let entregando = null;
+    let entregando = null, paraTodos = true;
+    /* "Todos" ou "Só algumas pessoas": os nomes ficam sempre à mão, e desmarcar um em "Todos" já passa para "Só algumas" */
+    function escolha() {
+        const q = (s) => [...dlg.querySelectorAll(s)], C = q('[data-hopara]'), M = C.filter(x => x.checked), b = dlg.querySelector('[data-ho="mandar"]');
+        if (!b)
+            return;
+        q('[data-ho="para"]').forEach(x => { const on = (x.dataset.v === 'todos') === paraTodos; x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-selected', String(on)); });
+        q('[data-hole]').forEach(x => { x.disabled = !paraTodos && !M.some(y => y.dataset.hopara === x.dataset.hole); });
+        const t = $('hoTV');
+        t.disabled = !paraTodos;
+        if (!paraTodos)
+            t.checked = false;
+        $('hoAviso').textContent = paraTodos ? 'Quem entrar na campanha depois também vai ver.' : 'Os outros não recebem nada, nem aviso. A TV da mesa também não mostra.';
+        b.disabled = !paraTodos && !M.length;
+        b.textContent = paraTodos ? '👁 Mostrar a todos' : M.length ? '👁 Mostrar só a ' + juntar(M.map(x => x.dataset.nome)) : 'Escolha quem vai ver';
+    }
     const fichaDe = m => { const c = sessionState.master.chars.find(x => x.membro === m.user_id); return (c && c.sheet) || (m.ficha && m.ficha.dados) || null; };
     async function janelaEntregar(id) {
         const h = lista().find(x => x.id === id);
@@ -208,23 +227,26 @@ const Handouts = (function () {
         if (!dlg.open || entregando !== id)
             return;
         const L = Nuvem.membros, e = entregue(h), on = MV() ? MV().online() : new Set(), todos = !e || !e.para;
+        paraTodos = todos;
         const linhas = L.map(m => {
-            const nome = (m.ficha && m.ficha.nome) || m.nome || 'Jogador', sabe = conhece(fichaDe(m), h.lingua), le = sabe || !!(e && (e.leem || []).includes(m.user_id));
-            return `<div class="ho-quem"><label class="ctl-ck"><input type="checkbox" data-hopara="${esc(m.user_id)}" ${todos || e.para.includes(m.user_id) ? 'checked' : ''} ${todos ? 'disabled' : ''}> <span><b>${esc(nome)}</b><small>${m.nome ? esc(m.nome) : ''}${on.has(m.user_id) ? ' · <span class="nv-on">● online</span>' : ''}</small></span></label>
+            const nome = nomeDoMembro(m), sabe = conhece(fichaDe(m), h.lingua), le = sabe || !!(e && (e.leem || []).includes(m.user_id));
+            return `<div class="ho-quem"><label class="ctl-ck"><input type="checkbox" data-hopara="${esc(m.user_id)}" data-nome="${esc(nome)}" ${todos || e.para.includes(m.user_id) ? 'checked' : ''}> <span><b>${esc(nome)}</b><small>${m.nome ? esc(m.nome) : ''}${on.has(m.user_id) ? ' · <span class="nv-on">● online</span>' : ''}</small></span></label>
         ${h.lingua ? `<label class="ctl-ck ho-le"><input type="checkbox" data-hole="${esc(m.user_id)}" ${le ? 'checked' : ''}> lê${sabe ? ' (está na ficha)' : ''}</label>` : ''}</div>`;
         }).join('');
         abrir(`${cab('Mostrar aos jogadores')}<div class="cl-body"><p><b>${esc(nomeDe(h))}</b>${h.lingua ? ` · escrito em <b>${esc(h.lingua)}</b>` : ''}</p>
-      <label class="ctl-ck"><input type="checkbox" id="hoTodos" ${todos ? 'checked' : ''}> <span>Todos da campanha, também quem entrar depois</span></label>
+      <div class="seg ho-para" role="group" aria-label="Quem vai ver"><button type="button" data-ho="para" data-v="todos">Todos</button><button type="button" data-ho="para" data-v="alguns" ${L.length ? '' : 'disabled'}>Só algumas pessoas</button></div>
+      <p class="hint" id="hoAviso"></p>
       ${linhas || '<p class="hint">Ninguém entrou na campanha ainda.</p>'}
       ${h.lingua ? '<p class="hint">Marque “lê” para liberar a tradução. Dá para voltar aqui e marcar depois de um teste.</p>' : ''}
       <label class="ctl-ck"><input type="checkbox" id="hoTV" ${todos ? '' : 'disabled'}> <span>Abrir também na tela da TV${h.lingua ? ' (embaralhado)' : ''}</span></label>
-      <div class="cl-row"><button type="button" class="btn primary" data-ho="mandar">👁 ${e ? 'Mostrar de novo' : 'Mostrar agora'}</button>${e ? '<button type="button" class="btn ghost" data-ho="recolher">Recolher dos jogadores</button>' : ''}</div></div>`);
+      <div class="cl-row"><button type="button" class="btn primary" data-ho="mandar">👁 Mostrar</button>${e ? '<button type="button" class="btn ghost" data-ho="recolher">Recolher dos jogadores</button>' : ''}</div></div>`);
+        escolha();
     }
     async function mandar(b) {
         const h = lista().find(x => x.id === entregando), camp = Nuvem.campanhaMestre;
         if (!h || !camp)
             return;
-        const q = (s) => [...dlg.querySelectorAll(s)], todos = $('hoTodos').checked, tv = todos && $('hoTV').checked;
+        const q = (s) => [...dlg.querySelectorAll(s)], todos = paraTodos, tv = todos && $('hoTV').checked;
         const para = todos ? null : q('[data-hopara]:checked').map(x => x.dataset.hopara);
         if (para && !para.length) {
             toast('Escolha pelo menos um jogador.');
@@ -246,14 +268,15 @@ const Handouts = (function () {
                 if (t.error)
                     throw t.error;
             }
-            h.entrega = { c: camp, id, para, leem, em };
+            h.entrega = { c: camp, id, para, leem, em, nomes: para ? q('[data-hopara]:checked').map(x => x.dataset.nome) : [] };
             saveSession();
             const vivo = MV() && MV().mandar('handout', { id, tv });
             if (tv)
                 naTV = vivo ? id : null;
             fechar();
             repintar();
-            toast(vivo ? 'Mostrado. Abriu na tela de quem está conectado; os outros veem em “Meus achados”.' : 'Entregue. Os jogadores veem em “Meus achados” quando entrarem.');
+            const so = para ? ' só a ' + juntar(h.entrega.nomes) : '';
+            toast(vivo ? `Mostrado${so}. Abre na hora para quem está conectado; quem estiver fora vê depois, em “Meus achados”.` : `Entregue${so}. Aparece em “Meus achados” quando entrarem.`);
         }
         catch (e) {
             b.disabled = false;
@@ -398,8 +421,13 @@ const Handouts = (function () {
             return;
         }
         await carregar();
-        if (!achados.some(a => a.id === p.id))
+        if (!achados.some(a => a.id === p.id)) {
+            if (abertoId === p.id) {
+                fechar();
+                abertoId = null;
+            }
             return;
+        } // agora é só para outras pessoas
         const ocupado = [...document.querySelectorAll('dialog[open]')].some(d => d !== dlg);
         if (ocupado)
             toast('✉ O Mestre mostrou algo. Está em “Meus achados”.');
@@ -418,7 +446,7 @@ const Handouts = (function () {
             const L = lista();
             return `<div class="mcard mc-painel mc-hand"><h3>Handouts <small>${L.length}</small></h3>
         ${naTV ? '<div class="cl-row"><button type="button" class="btn sm" data-ho="tvfim">📺 Tirar da TV</button></div>' : ''}
-        ${L.length ? `<ul class="mc-lista">${L.map(h => `<li class="${entregue(h) ? 'on' : ''}"><span>${esc(nomeDe(h))}${entregue(h) ? ' <small>mostrado</small>' : ''}</span><button type="button" class="btn sm" data-ho="entregar" data-id="${esc(h.id)}">👁 Mostrar</button></li>`).join('')}</ul>` : '<p class="hint">Monte cartas e bilhetes em Campanha → Handouts.</p>'}</div>`;
+        ${L.length ? `<ul class="mc-lista">${L.map(h => `<li class="${entregue(h) ? 'on' : ''}"><span>${esc(nomeDe(h))}${entregue(h) ? ` <small>mostrado ${esc(aQuem(entregue(h)))}</small>` : ''}</span><button type="button" class="btn sm" data-ho="entregar" data-id="${esc(h.id)}">👁 Mostrar a…</button></li>`).join('')}</ul>` : '<p class="hint">Monte cartas e bilhetes em Campanha → Handouts.</p>'}</div>`;
         }
         const h = papel === 'jogador' ? achadosHtml() : '';
         return h ? `<div class="mcard mc-painel mc-hand"><h3>Meus achados <small>${achados.length}</small></h3>${h}</div>` : '';
@@ -457,6 +485,14 @@ const Handouts = (function () {
         }
         else if (a === 'entregar')
             janelaEntregar(id);
+        else if (a === 'para') {
+            const t = b.dataset.v === 'todos';
+            if (t !== paraTodos) {
+                paraTodos = t;
+                dlg.querySelectorAll('[data-hopara]').forEach(x => { x.checked = t; });
+                escolha();
+            }
+        }
         else if (a === 'mandar')
             mandar(b);
         else if (a === 'recolher') {
@@ -507,13 +543,11 @@ const Handouts = (function () {
     });
     function campo(ev) {
         const el = ev.target, k = el.dataset && el.dataset.hof, h = atual();
-        if (el.id === 'hoTodos') {
-            dlg.querySelectorAll('[data-hopara]').forEach(x => { x.disabled = el.checked; if (el.checked)
-                x.checked = true; });
-            const t = $('hoTV');
-            t.disabled = !el.checked;
-            if (!el.checked)
-                t.checked = false;
+        if (el.dataset && el.dataset.hopara !== undefined) {
+            if (ev.type === 'change') {
+                paraTodos = false;
+                escolha();
+            }
             return;
         }
         if (!k || !h || h[k] === el.value)
