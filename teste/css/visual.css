@@ -31,7 +31,8 @@ html[data-visual="mapa"] .appbar select, html[data-visual="mapa"] .papel-chip, h
 
 /* 3. ícones de traço no lugar dos emojis */
 .vi-em + svg.vi-ln{ display:none; }
-html[data-visual="mapa"] .vi-em{ font-size:0; }
+/* display:none, e não font-size:0: há navegador que pinta o emoji colorido mesmo com tamanho zero, por baixo do traço */
+html[data-visual="mapa"] .vi-em{ display:none; }
 html[data-visual="mapa"] .vi-em + svg.vi-ln{ display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 html[data-visual="mapa"] .btn:not(.primary) .vi-ln{ color:var(--accent); }
 html[data-visual="mapa"] .fab-dice .vi-ln{ width:28px !important; height:28px !important; }
