@@ -29,11 +29,11 @@ html[data-visual="mapa"] .views .fx-pill{ background:none !important; box-shadow
 html[data-visual="mapa"] .views .fx-pill::after{ content:""; position:absolute; left:50%; bottom:-4px; width:7px; height:7px; margin-left:-3.5px; rotate:45deg; background:var(--accent); box-shadow:0 0 12px var(--accent); }
 html[data-visual="mapa"] .appbar select, html[data-visual="mapa"] .papel-chip, html[data-visual="mapa"] .appbar .btn{ background-color:transparent; border-color:var(--line-strong); }
 
-/* 3. ícones de traço no lugar dos emojis */
+/* 3. desenhos cheios no lugar dos emojis (src/desenhos.ts) */
 .vi-em + svg.vi-ln{ display:none; }
-/* display:none, e não font-size:0: há navegador que pinta o emoji colorido mesmo com tamanho zero, por baixo do traço */
+/* display:none, e não font-size:0: há navegador que pinta o emoji colorido mesmo com tamanho zero, por baixo do desenho */
 html[data-visual="mapa"] .vi-em{ display:none; }
-html[data-visual="mapa"] .vi-em + svg.vi-ln{ display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+html[data-visual="mapa"] .vi-em + svg.vi-ln{ display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; background:currentColor; -webkit-mask:var(--de) center / contain no-repeat; mask:var(--de) center / contain no-repeat; flex:none; }
 html[data-visual="mapa"] .btn:not(.primary) .vi-ln{ color:var(--accent); }
 html[data-visual="mapa"] .fab-dice .vi-ln{ width:28px !important; height:28px !important; }
 

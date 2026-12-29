@@ -6,8 +6,9 @@
    Os dados ficam no tabuleiro do Mestre (TT.st().areas e TT.st().nevoa) e vão aos jogadores pela mesa ao vivo. */
 const Efeitos = (function () {
     const CORES = [['fogo', 'Fogo'], ['gelo', 'Gelo'], ['veneno', 'Veneno'], ['luz', 'Luz'], ['trevas', 'Trevas']];
-    const ICONES = { 'Atordoado': '💫', 'Caído': '⤓', 'Agarrado': '✊', 'Sangrando': '🩸', 'Cego': '🙈', 'Inconsciente': '💤', 'Abençoado': '✨', 'Inspirado': '🎵',
-        'Envenenado': '☠', 'Paralisado': '⛓', 'Invisível': '👻', 'Em chamas': '🔥', 'Congelado': '❄', 'Com medo': '😱', 'Ferido': '🩹' };
+    /* condição → nome em DESENHOS (src/desenhos.ts), sem o "condicao-" */
+    const ICONES = { 'Atordoado': 'atordoado', 'Caído': 'caido', 'Agarrado': 'agarrado', 'Sangrando': 'sangrando', 'Cego': 'cego', 'Inconsciente': 'inconsciente', 'Abençoado': 'abencoado', 'Inspirado': 'inspirado',
+        'Envenenado': 'envenenado', 'Paralisado': 'paralisado', 'Invisível': 'invisivel', 'Em chamas': 'em_chamas', 'Congelado': 'congelado', 'Com medo': 'com_medo', 'Ferido': 'ferido' };
     // TT.st() devolve um objeto novo a cada chamada: as opções e a névoa são completadas no lugar, sem trocar o objeto
     const completa = (o, d) => { Object.keys(d).forEach(k => { if (o[k] === undefined)
         o[k] = d[k]; }); return o; };
@@ -71,7 +72,7 @@ const Efeitos = (function () {
         const L = (conds || []).filter(Boolean);
         if (!L.length)
             return '';
-        return `<span class="ef-icones">${L.slice(0, 4).map(t => `<i title="${esc(t)}">${ICONES[t] || esc(String(t).charAt(0).toUpperCase())}</i>`).join('')}${L.length > 4 ? `<i title="${esc(L.slice(4).join(', '))}">+${L.length - 4}</i>` : ''}</span>`;
+        return `<span class="ef-icones">${L.slice(0, 4).map(t => `<i title="${esc(t)}">${ICONES[t] ? `<b class="ef-de de-condicao-${ICONES[t]}"></b>` : esc(String(t).charAt(0).toUpperCase())}</i>`).join('')}${L.length > 4 ? `<i title="${esc(L.slice(4).join(', '))}">+${L.length - 4}</i>` : ''}</span>`;
     }
     /* ---------- Barra de opções das ferramentas novas (Mestre e jogo local) ---------- */
     function areaLista(areas, podeApagar) {
