@@ -1347,7 +1347,7 @@ function renderCast() {
     <div class="cb-sum"><span>Redução por NH ${c.nh}</span><b>−${c.red}</b><small>NH 15+ reduz 1; 20+ reduz 2…</small><span>Custo final</span><b>${final}</b><small>de ${c.payHT ? 'PV' : 'PF'} · você tem ${c.payHT ? t.pv : t.pf}</small></div>
     <label class="chk"><input type="checkbox" data-cast="payHT" ${c.payHT ? 'checked' : ''}> Pagar com PV (HT) em vez de Fadiga</label>
     <p class="hint">Sucesso: paga o custo. Sucesso decisivo: não gasta nada. Falha: perde 1 ponto. Falha crítica: paga o custo e o Mestre aplica um choque de retorno.</p>
-    <div class="cb-actions"><button type="button" class="btn primary" data-castact="go">✦ Lançar (rolar ${c.nh})</button><button type="button" class="btn ghost" data-castact="close">Fechar</button></div>
+    <div class="cb-actions"><button type="button" class="btn primary" data-castact="go">✦ Lançar (rolar ${c.nh})</button>${MagiaMapa.temMira(c.info) ? '<button type="button" class="btn" data-mg="dialogo">Escolher o alvo no Tabuleiro</button>' : ''}<button type="button" class="btn ghost" data-castact="close">Fechar</button></div>
     <div id="castOut">${c.out || ''}</div>`;
 }
 document.addEventListener('input', e => {
@@ -1395,6 +1395,8 @@ document.addEventListener('click', e => {
     t[key] = (t[key] ?? maxFor('p', 'me', key)) - spent;
     t.updated = Date.now();
     saveSession();
+    if (typeof MesaViva !== 'undefined' && MesaViva)
+        MesaViva.enviarMeu(); // na mesa ao vivo, o Mestre fica com a PF nova
     c.out = `<div class="cast-res ${r.cls}"><b>${r.r}</b> ${esc(r.txt)} · gastou <b>${spent}</b> ${key.toUpperCase()} · agora ${t[key]} ${key.toUpperCase()}${r.cls === 'crit-fail' ? '<br>Choque de retorno: o Mestre decide (Magia, pág. 6).' : ''}</div>`;
     renderCast();
 });

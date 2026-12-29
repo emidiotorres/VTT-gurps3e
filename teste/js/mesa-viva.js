@@ -387,6 +387,9 @@ const MesaViva = (function () {
     }
     function pedir(p) { if (canal && conectado)
         canal.send({ type: 'broadcast', event: 'pedido', payload: Object.assign({ uid: user().id }, p) }); }
+    /* PV, PF e condições do meu personagem, como estão aqui, para o Mestre */
+    function enviarMeu() { const m = meu(); if (!m || alvoAtual.como !== 'jogador')
+        return; const t = playerTrack(); pedir({ t: 'ficha', key: m.key, pv: t.pv, pf: t.pf, conds: (t.entries || []).map(e => ({ text: e.text, pol: e.pol })) }); }
     // a guia Jogador continua igual: depois de cada mudança no PV, PF ou condições, o pedido vai para o Mestre
     document.addEventListener('click', ev => {
         if (!alvoAtual || alvoAtual.como !== 'jogador')
@@ -399,14 +402,14 @@ const MesaViva = (function () {
         const m = meu();
         if (!m)
             return;
-        setTimeout(() => { const t = playerTrack(); pedir({ t: 'ficha', key: m.key, pv: t.pv, pf: t.pf, conds: (t.entries || []).map(e => ({ text: e.text, pol: e.pol })) }); }, 0);
+        setTimeout(enviarMeu, 0);
     }, true); // captura: a Mesa redesenha no clique e o botão sai da página
     /* ---------- Tabuleiro ao vivo (jogador e TV) ---------- */
     function tabuleiroVivo() {
         if (!snap)
             return `<div class="mesa"><div class="mcard m-empty" style="grid-column:1/-1"><b>${conectado ? 'Esperando o Mestre abrir a mesa' : 'Conectando à mesa ao vivo…'}</b>${conectado && !mestreOn() ? 'O Mestre não está conectado. A mesa aparece quando ele entrar.' : ''}</div></div>`;
         const s = snap, G = { cols: s.mapa.cols, rows: s.mapa.rows, size: s.mapa.size, grid: s.mapa.grid, tokens: {} };
-        s.tokens.forEach(t => { G.tokens[t.key] = { c: t.c, r: t.r }; });
+        s.tokens.forEach(t => { G.tokens[t.key] = { c: t.c, r: t.r, hx: t.hx || 1 }; });
         const dim = TT.size(G), tk1 = Math.round(G.size * 1.45), m = meu(), uidMeu = user() ? user().id : null;
         if (TV) {
             const k = Math.min((innerWidth - 16) / dim.w, (innerHeight - 70) / dim.h);
@@ -673,7 +676,7 @@ const MesaViva = (function () {
                 return;
             canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
             canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() });
-        } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => enviarEstado(false), temTV: () => pessoas().some(p => p.papel === 'tv'), get como() { return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, get conectado() { return conectado; }, get snap() { return snap; }, get zoom() { return zoom; },
+        } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => enviarEstado(false), temTV: () => pessoas().some(p => p.papel === 'tv'), get como() { return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, enviarMeu, get conectado() { return conectado; }, get snap() { return snap; }, get zoom() { return zoom; },
         pedirArea(p) { const m = meu(); if (m)
             pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();

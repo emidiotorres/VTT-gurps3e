@@ -50,11 +50,28 @@ const Efeitos = (function () {
     const caminho = (cells, s) => cells.map(h => TT.hexD(h, s)).join('');
     function rotulo(a, G) {
         const p = a.f === 'linha' ? (() => { const x = TT.center(a.c, a.r, G.size), y = TT.center(a.c2, a.r2, G.size); return { x: (x.x + y.x) / 2, y: (x.y + y.y) / 2 }; })() : TT.center(a.c, a.r, G.size);
-        const txt = (a.nome || '') + (a.f === 'linha' ? '' : ` · raio ${a.raio}`);
+        const txt = (a.nome || '') + (a.f === 'linha' || a.mg ? '' : ` · raio ${a.raio}`);
+        // mágica lançada: o nome fica acima do desenho, para os tokens não o cobrirem
+        if (a.mg)
+            p.y = Math.max(12, Math.min(...celulas(a, G).map(h => TT.center(h.c, h.r, G.size).y), p.y) - G.size * 1.05);
         return txt.trim() ? `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" class="ef-rot">${esc(txt.replace(/^ · /, ''))}</text>` : '';
     }
+    /* mágica presa a um token (a marca anda com ele) e rastro de projétil: ver magia-mapa.ts */
+    function magiaSvg(G, a, cor) {
+        if (a.f === 'traco') {
+            const p = TT.center(a.c, a.r, G.size), q = TT.center(a.c2, a.r2, G.size);
+            return `<path d="M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}" class="mg-linha rastro ef-${cor}"/><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(G.size * .95).toFixed(1)}" class="ef-area ef-${cor}"/>`;
+        }
+        const t = G.tokens && G.tokens[a.key];
+        if (!t)
+            return '';
+        const npc = String(a.key).startsWith('n:') ? mesaNpcs().find(n => 'n:' + n.id === a.key) : null, n = t.hx || (npc && npc.hex) || 1, c = TT.center2(t, n, G.size);
+        const outras = (G.areasVistas = G.areasVistas || {}), i = outras[a.key] = (outras[a.key] || 0) + 1; // várias no mesmo token: um nome abaixo do outro
+        return `${i === 1 ? `<path d="${caminho(TT.foot(t, n), G.size)}" class="ef-area ef-${cor}"/>` : ''}<text x="${c.x.toFixed(1)}" y="${(c.y - G.size * (.75 + .87 * (Math.sqrt(n) - 1)) - 13 * i).toFixed(1)}" class="ef-rot">${esc(a.nome)}</text>`;
+    }
     function areasSvg(G, areas) {
-        return (areas || []).map(a => `<path d="${caminho(celulas(a, G), G.size)}" class="ef-area ef-${CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo'}"/>${rotulo(a, G)}`).join('');
+        G = Object.assign({}, G, { areasVistas: {} });
+        return (areas || []).map(a => a.f === 'alvo' || a.f === 'traco' ? magiaSvg(G, a, CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo') : `<path d="${caminho(celulas(a, G), G.size)}" class="ef-area ef-${CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo'}"/>${rotulo(a, G)}`).join('');
     }
     /* hexes cobertos: todos os que não foram revelados */
     function cobertos(G, vis) { const out = []; for (let c = 0; c < G.cols; c++)
@@ -339,7 +356,17 @@ const Efeitos = (function () {
     /* o que vai aos jogadores no estado da mesa */
     function estado(G) {
         const N = nevoa(G);
-        return { areas: (G.areas || []).map(a => ({ id: a.id, f: a.f, c: a.c, r: a.r, raio: a.raio, c2: a.c2, r2: a.r2, cor: a.cor, nome: a.nome, dono: a.dono || null })),
+        // token escondido ou na névoa: os jogadores não veem a marca dele, o rastro que sai dele nem o nome de quem lançou
+        const chars = sessionState.master.chars;
+        const visto = k => {
+            const p = k && G.tokens[k];
+            if (!p || p.oculto)
+                return false;
+            const n = k.startsWith('n:') ? mesaNpcs().find(x => 'n:' + x.id === k) : null, c = k.startsWith('m:') ? chars.find(x => 'm:' + x.id === k) : null;
+            return !((n || (c && c.npc)) && N.on && coberto(G, N.vis, p, p.hx || (n && n.hex) || 1));
+        };
+        return { areas: (G.areas || []).filter(a => a.f === 'alvo' ? visto(a.key) : !(a.mg && (a.f === 'traco' || a.f === 'linha')) || visto(a.mg.de))
+                .map(a => Object.assign({ id: a.id, f: a.f, c: a.c, r: a.r, raio: a.raio, c2: a.c2, r2: a.r2, cor: a.cor, nome: a.nome, dono: a.dono || null }, a.key ? { key: a.key } : {}, a.mg ? { mg: { quem: visto(a.mg.de) ? a.mg.quem : '', dur: a.mg.dur, inst: !!a.mg.inst, errou: !!a.mg.errou } } : {})),
             nevoa: N.on ? Object.keys(N.vis) : null };
     }
     const escondidoNaNevoa = (G, p, n) => { const N = nevoa(G); return N.on && coberto(G, N.vis, p, n); };
@@ -352,11 +379,48 @@ const Efeitos = (function () {
         const a = p.a || {}, n = v => Math.max(0, Math.min(200, Math.round(+v) || 0));
         if (!Array.isArray(G.areas))
             G.areas = [];
-        if (G.areas.filter(x => x.dono === p.uid).length >= 6)
+        if (G.areas.filter(x => x.dono === p.uid && !(x.mg && x.mg.inst)).length >= 6 || G.areas.filter(x => x.dono === p.uid).length >= 20)
             return false;
-        G.areas.push({ id: String(a.id || uid()).slice(0, 40), f: a.f === 'linha' ? 'linha' : 'circulo', c: n(a.c), r: n(a.r), raio: Math.min(40, n(a.raio)), c2: n(a.c2), r2: n(a.r2),
+        const mg = magiaDoPedido(a.mg, p), f = ['circulo', 'linha'].concat(mg ? ['alvo', 'traco'] : []).includes(a.f) ? a.f : 'circulo';
+        if (f === 'alvo' && !G.tokens[a.key])
+            return false;
+        G.areas.push({ id: String(a.id || uid()).slice(0, 40), f, c: n(a.c), r: n(a.r), raio: Math.min(40, n(a.raio)), c2: n(a.c2), r2: n(a.r2),
             cor: CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo', nome: String(a.nome || '').slice(0, 40), dono: p.uid });
+        const nova = G.areas[G.areas.length - 1];
+        if (f === 'alvo')
+            nova.key = String(a.key);
+        if (mg) {
+            nova.mg = mg;
+            toast(`${mg.quem}: ${nova.nome}`);
+        }
         return true;
     }
-    return { icones, svgJogador, barraJogador, estado, escondidoNaNevoa, pedidoArea, get jogFerr() { return jog.ferr; } };
+    /* o que o jogador diz da mágica dele: só entram campos conhecidos, e o dano espera o Mestre aplicar */
+    function magiaDoPedido(m, p) {
+        if (!m || typeof m !== 'object')
+            return null;
+        const G = TT.st(), c = sessionState.master.chars.find(x => x.membro === p.uid && 'm:' + x.id === p.key);
+        if (!c)
+            return null;
+        const num = (v, max) => Math.max(0, Math.min(max, Math.round(+v) || 0));
+        const out = { de: p.key, quem: sheetName(c.sheet), dur: String(m.dur || '').slice(0, 30), inst: !!m.inst, t: Date.now(), errou: !!m.errou, def: !!m.def, cura: !!m.cura, tipo: String(m.tipo || '').slice(0, 20),
+            alvos: (Array.isArray(m.alvos) ? m.alvos : []).slice(0, 40).filter(x => x && G.tokens[x.k]).map(x => Object.assign({ k: String(x.k) }, x.v == null ? {} : { v: num(x.v, 200) }, x.perto ? { perto: true } : {})) };
+        if (m.por && /^\d{1,2}D([+-]\d{1,2})?$/.test(m.por.e))
+            out.por = { e: m.por.e, tipo: String(m.por.tipo || '').slice(0, 20) };
+        if (m.res && Array.isArray(m.res.a))
+            out.res = { a: m.res.a.filter(x => ['ST', 'DX', 'IQ', 'HT'].includes(x)), mod: Math.max(-9, Math.min(9, Math.round(+m.res.mod) || 0)), m: num(m.res.m, 16), area: !!m.res.area };
+        return out;
+    }
+    /* hexágono que contém um ponto em coordenadas axiais (para apontar jatos) */
+    function hexDe(q, r) {
+        const s = -q - r;
+        let rq = Math.round(q), rr = Math.round(r);
+        const rs = Math.round(s), dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+        if (dq > dr && dq > ds)
+            rq = -rr - rs;
+        else if (dr > ds)
+            rr = -rq - rs;
+        return deAxial(rq, rr);
+    }
+    return { circulo, linha, caminho, hexDe, soltarFerramenta() { jog.ferr = 'mover'; }, icones, svgJogador, barraJogador, estado, escondidoNaNevoa, pedidoArea, get jogFerr() { return jog.ferr; } };
 })();

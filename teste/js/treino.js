@@ -17,8 +17,6 @@ const Treino = (function () {
     const cartao = () => `<div class="mcard mc-painel mc-alvos"><h3>Alvos <small>só você vê este campo</small></h3>
       <div class="cl-row"><button type="button" class="btn sm" data-tr="boneco" title="Uma pessoa comum parada: ST e HT 10, PV 10, sem defesa">＋ Boneco de treino</button><button type="button" class="btn ghost sm" data-tr="zerar" title="Tira os alvos e as áreas e enche PV e PF">Recomeçar</button></div>
       <input type="search" class="m-filter" data-trbusca placeholder="Buscar criatura para enfrentar" aria-label="Buscar criatura" value="${esc(busca)}"><div id="trLista">${lista()}</div></div>`;
-    /* ---------- Gaveta: as mágicas do personagem ---------- */
-    const magicas = (o) => o.spells.length ? `<h4>Mágicas</h4><div class="m-list">${o.spells.map(s => `<button type="button" class="m-skill rollable" data-mact2="cast" data-sid="${esc(s.id)}"><span>${esc(s.name)}<small>${esc(s.sp ? s.sp.cost.replace(/#/g, '') + ' PF · ' + s.sp.t : '')}</small></span><b>${s.cast ?? s.nh}</b></button>`).join('')}</div>` : '';
     function boneco() {
         addNpc({ name: 'Boneco de treino', src: 'Treino', ST: 10, DX: 10, IQ: 10, HT: 10, speed: 0, move: 0, esquiva: null, aparar: null, bloqueio: null, rd: 0, attacks: [] }, 1);
         mesaNpcs().at(-1).parado = true; // fica fora da ordem de ação
@@ -82,5 +80,5 @@ const Treino = (function () {
         if (l)
             l.innerHTML = lista();
     });
-    return { cartao, magicas, get sozinho() { return sozinho && !!cj(); } };
+    return { cartao, get sozinho() { return sozinho && !!cj(); } };
 })();
