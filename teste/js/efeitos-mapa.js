@@ -108,7 +108,7 @@ const Efeitos = (function () {
         const svg = defs + areasSvg(G, areas) + (N.on ? nevoaSvg(G, N.vis, o.opaca) : '') + '<path id="efPrev" class="ef-area ef-prev"/>';
         h = h.replace('<path id="ttHi"', svg + '<path id="ttHi"');
         // ferramentas novas ao lado de Mover e Régua
-        h = h.replace(/(data-tt="tool" data-v="regua"[^>]*>[^<]*<\/button>)/, `$1<button type="button" aria-pressed="${G.tool === 'area'}" data-tt="tool" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button><button type="button" aria-pressed="${G.tool === 'nevoa'}" data-tt="tool" data-v="nevoa" title="Névoa: esconder e revelar partes do mapa">🌫 Névoa</button>`);
+        h = h.replace(/(data-tt="tool" data-v="regua"[^>]*>[^<]*<\/button>)/, `$1<button type="button" aria-pressed="${G.tool === 'area'}" data-tt="tool" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button>${campoDoJogador() ? '' : `<button type="button" aria-pressed="${G.tool === 'nevoa'}" data-tt="tool" data-v="nevoa" title="Névoa: esconder e revelar partes do mapa">🌫 Névoa</button>`}`);
         const barra = G.tool === 'area' ? opcoesArea(o, areas, () => true) : G.tool === 'nevoa' ? opcoesNevoa(o, G) : '';
         if (barra)
             h = h.replace('<div class="map-wrap" id="ttWrap">', barra + '<div class="map-wrap" id="ttWrap">');

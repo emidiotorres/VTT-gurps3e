@@ -7,7 +7,7 @@
    Aberto direto do computador (file://), o navegador não deixa ler os .json;
    nesse caso usamos data/dados-offline.js, se ele existir (vem no pacote de teste).
    ========================================================================== */
-const VERSAO = '1.36';
+const VERSAO = '1.37';
 /* Partes guardadas para versões futuras: o arquivo delas em js/ não é carregado e a guia some da Campanha.
    Os dados que já existem continuam na campanha, na exportação e na importação. Para voltar com uma, tire o nome desta lista. */
 const INATIVAS = ['calendario', 'mural'];
@@ -17,7 +17,7 @@ const DB = {};
     const DADOS = { advantages: 'advantages', disadvantages: 'disadvantages', skills: 'skillsRaw', spells: 'spellsRaw',
         equipment: null, powers: null, cyberware: null, fantasy: null };
     const SCRIPTS = ['database', 'attributes', 'skills', 'equipment', 'magic', 'races', 'campaign', 'character', 'session',
-        'theme', 'dados3d', 'dice', 'combat', 'inventory', 'effects', 'icons', 'desenhos', 'home', 'papel', 'controle', 'cloud', 'convite', 'usuarios', 'mesa-viva', 'entrada', 'efeitos-mapa', 'recompensas', 'limpar-campo', 'campanha-completa', 'handout-papel', 'handouts', 'som-sintese', 'sons', 'arvore', 'teia', 'biblioteca', 'entregas', 'tela-livre', 'nomes', 'lixeira', 'mapa-mundo', 'calendario', 'mural', 'linguas', 'livro', 'mesa-centro', 'fichas', 'bicho', 'gerador', 'painel', 'visual'];
+        'theme', 'dados3d', 'dice', 'combat', 'inventory', 'effects', 'icons', 'desenhos', 'home', 'papel', 'controle', 'cloud', 'convite', 'usuarios', 'mesa-viva', 'entrada', 'efeitos-mapa', 'recompensas', 'limpar-campo', 'treino', 'campanha-completa', 'handout-papel', 'handouts', 'som-sintese', 'sons', 'arvore', 'teia', 'biblioteca', 'entregas', 'tela-livre', 'nomes', 'lixeira', 'mapa-mundo', 'calendario', 'mural', 'linguas', 'livro', 'mesa-centro', 'fichas', 'bicho', 'gerador', 'painel', 'visual'];
     const raiz = document.documentElement;
     raiz.style.visibility = 'hidden'; // esconde a página até tudo carregar (evita piscar sem tema)
     const mostrar = () => { raiz.style.visibility = ''; };

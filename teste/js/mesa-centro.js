@@ -34,6 +34,7 @@
       ${condsHtml(t, 'p', 'me')}
       <h4>Defesas</h4>${defsHtml(o, '', true)}
       <h4>Ataques</h4>${attacksHtml(o, '', 6)}
+      ${emTreino() ? Treino.magicas(o) : ''}
       <h4>Atributos</h4>${attrsHtml(o)}</div>`;
     }
     function painelMestre() {
@@ -53,13 +54,13 @@
         const h = _mm();
         if (document.body.dataset.tv === '1')
             return h;
-        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '') + (HO() && papel ? HO().cartaoMesa() : '') + (BI() && papel ? BI().cartaoMesa() : '') + (papel ? MU().map(m => m.cartaoMesa()).join('') : '') + (SO() && papel === 'mestre' ? SO().cartaoMesa() : '');
+        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() + (emTreino() ? Treino.cartao() : '') : '') + (HO() && papel ? HO().cartaoMesa() : '') + (BI() && papel ? BI().cartaoMesa() : '') + (papel ? MU().map(m => m.cartaoMesa()).join('') : '') + (SO() && papel === 'mestre' ? SO().cartaoMesa() : '');
         return extra ? h.replace('<div class="dice-col">', `<div class="dice-col mc-col">${extra}`) : h;
     };
     /* ---------- O palco ---------- */
     const aba = { jogador: 'eu', mestre: 'alvo', '': 'alvo' };
     let selVista = null;
-    const ABAS = [['eu', 'Personagem'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['som', 'Sons'], ['rol', 'Rolagens']];
+    const ABAS = [['eu', 'Personagem'], ['tre', 'Alvos'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['som', 'Sons'], ['rol', 'Rolagens']];
     function tipo(card) {
         if (card.classList.contains('dice-panel'))
             return 'dados';
@@ -67,6 +68,8 @@
             return 'alvo';
         if (card.classList.contains('mc-jog'))
             return 'eu';
+        if (card.classList.contains('mc-alvos'))
+            return 'tre';
         if (card.classList.contains('mc-hand') || card.classList.contains('mc-bib') || card.classList.contains('mc-mundo'))
             return papel === 'mestre' ? 'camp' : 'ach';
         if (card.classList.contains('mc-som'))
@@ -123,7 +126,7 @@
         const mesa = root.querySelector('.mesa.tt'), col = mesa && mesa.querySelector('.dice-col'), main = mesa && mesa.querySelector('.tt-main');
         if (!col || !main)
             return;
-        const mestre = !!root.querySelector('#ttMap') && papel !== 'jogador';
+        const mestre = !!root.querySelector('#ttMap'); // quem manda neste campo: o Mestre, ou o Jogador no treino
         // a grade dourada sobre o tampo, com a opacidade que o Mestre escolheu
         const grade = main.querySelector('.map svg > path:first-of-type'), mapa = main.querySelector('.map');
         if (grade && mapa) {

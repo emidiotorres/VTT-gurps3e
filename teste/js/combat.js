@@ -6,7 +6,7 @@
 const rT = (label, nh, who) => nh === null || nh === undefined || !Number.isFinite(+nh) ? '' : ` data-roll="test" data-l="${esc(label)}" data-n="${+nh}"${who ? ` data-who="${esc(who)}"` : ''}`;
 const rD = (label, e, t, who) => ` data-roll="dmg" data-l="${esc(label)}" data-e="${esc(e)}" data-t="${esc(t || '')}"${who ? ` data-who="${esc(who)}"` : ''}`;
 const MESA_CONDS = [['Atordoado', 'neg'], ['Caído', 'neg'], ['Agarrado', 'neg'], ['Sangrando', 'neg'], ['Cego', 'neg'], ['Inconsciente', 'neg'], ['Abençoado', 'pos'], ['Inspirado', 'pos']];
-function mesaState() { return sessionState.mesa = Object.assign({ mode: 'jogador', turn: null, filter: '' }, sessionState.mesa || {}); }
+function mesaState() { const D = campoDoJogador() ? treino() : sessionState; return D.mesa = Object.assign({ mode: 'jogador', turn: null, filter: '' }, D.mesa || {}); }
 function pvNote(cur, max, ht) {
     if (cur <= -5 * ht)
         return 'Morte automática.';
@@ -72,7 +72,7 @@ function renderMesa() {
     if (!root)
         return;
     const M = mesaState();
-    const head = `<div class="mesa-head"><h2>Mesa de Jogo</h2>
+    const head = `<div class="mesa-head"><h2>${emTreino() ? 'Campo de treino' : 'Mesa de Jogo'}</h2>
     <div class="seg" role="tablist" aria-label="Quem está jogando">
       <button type="button" role="tab" aria-selected="${M.mode === 'jogador'}" data-mact="mode" data-m="jogador">✦ Jogador</button>
       <button type="button" role="tab" aria-selected="${M.mode === 'mestre'}" data-mact="mode" data-m="mestre">⚜ Mestre</button>
@@ -185,18 +185,18 @@ document.addEventListener('click', ev => {
             return;
         case 'madd': {
             const data = JSON.parse(JSON.stringify(characterState));
-            S.master.chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), data.meta.jogador), addedAt: Date.now() });
+            campo().chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), data.meta.jogador), addedAt: Date.now() });
             toast(`${sheetName(data)} entrou na mesa.`);
             break;
         }
         case 'consult': {
-            const c = S.master.chars.find(x => x.id === id);
+            const c = campo().chars.find(x => x.id === id);
             if (c)
                 openSheetDialog(c.sheet);
             return;
         }
         case 'out': {
-            const c = S.master.chars.find(x => x.id === id);
+            const c = campo().chars.find(x => x.id === id);
             if (c.reserva) {
                 delete c.reserva;
                 c.track.out = false;
@@ -206,10 +206,10 @@ document.addEventListener('click', ev => {
             break;
         }
         case 'mremove': {
-            const c = S.master.chars.find(x => x.id === id);
+            const c = campo().chars.find(x => x.id === id);
             if (!armed(b, 'Confirmar remoção'))
                 return;
-            S.master.chars = S.master.chars.filter(x => x.id !== id);
+            campo().chars = campo().chars.filter(x => x.id !== id);
             break;
         }
         case 'turn':
@@ -217,7 +217,7 @@ document.addEventListener('click', ev => {
             break;
         // @ts-expect-error initOrder não usa este argumento: chamada mantida igual à do site.
         case 'next': {
-            const o = initOrder(S.master.chars);
+            const o = initOrder(campo().chars);
             if (!o.length)
                 return;
             const i = o.findIndex(x => x.c.id === M.turn);
@@ -277,21 +277,21 @@ updatePortrait();
    Regras: Módulo Básico 3e (págs. 95–110, 127 e 201–203) e Magia (págs. 6–10).
    ========================================================================== */
 /* ---------- Combatentes (PCs, inimigos do bestiário e alvo genérico) ---------- */
-function mesaNpcs() { const M = sessionState.master; if (!Array.isArray(M.npcs))
+function mesaNpcs() { const M = campo(); if (!Array.isArray(M.npcs))
     M.npcs = []; return M.npcs; }
 function trackFor(scope, id) {
     if (scope === 'n') {
         const n = mesaNpcs().find(x => x.id === id);
         return n ? n.track : null;
     }
-    return scope === 'p' ? playerTrack() : (sessionState.master.chars.find(c => c.id === id) || {}).track;
+    return scope === 'p' ? playerTrack() : (campo().chars.find(c => c.id === id) || {}).track;
 }
 function maxFor(scope, id, kind) {
     if (scope === 'n') {
         const n = mesaNpcs().find(x => x.id === id);
         return n ? (kind === 'pv' ? n.pvMax : n.pfMax) : 0;
     }
-    const sh = scope === 'p' ? playerSheet() : (sessionState.master.chars.find(c => c.id === id) || {}).sheet;
+    const sh = scope === 'p' ? playerSheet() : (campo().chars.find(c => c.id === id) || {}).sheet;
     const o = sheetView(sh).out;
     return kind === 'pv' ? o.pv : o.pf;
 }
@@ -336,7 +336,7 @@ function combatants(includePlayer) {
             list.push(cbFromSheet(sh, 'p', 'me', playerTrack()));
     }
     else
-        S.master.chars.filter(c => !c.reserva).forEach(c => { try {
+        campo().chars.filter(c => !c.reserva).forEach(c => { try {
             list.push(cbFromSheet(c.sheet, 'm', c.id, c.track));
         }
         catch (e) { } });
@@ -344,7 +344,7 @@ function combatants(includePlayer) {
     return list;
 }
 function initOrder() {
-    return combatants(false).filter(x => !x.track.out).map(x => ({ c: { id: x.key }, name: x.name, sp: x.speed, dx: x.dx, kind: x.kind }))
+    return combatants(campoDoJogador()).filter(x => !(x.npc && x.npc.parado)).filter(x => !x.track.out).map(x => ({ c: { id: x.key }, name: x.name, sp: x.speed, dx: x.dx, kind: x.kind }))
         .sort((a, b) => b.sp - a.sp || b.dx - a.dx);
 }
 /* ---------- Bestiário (animais do MB, pág. 141–145; humanoides são modelos prontos; GURPS Bestiary a partir da v1.16; GURPS Fantasy Bestiary depois) ---------- */
@@ -1480,7 +1480,7 @@ function bestiaryHtml() {
       <button type="button" class="btn" data-mact2="npccustom">Adicionar à mesa</button></details></div>`;
 }
 function mesaMaster() {
-    const S = sessionState, M = mesaState(), chars = S.master.chars, npcs = mesaNpcs();
+    const S = sessionState, M = mesaState(), chars = campo().chars, npcs = mesaNpcs();
     const order = initOrder();
     if (M.turn && !order.some(x => x.c.id === M.turn))
         M.turn = order.length ? order[0].c.id : null;
@@ -1599,11 +1599,11 @@ const TT = {
     fmtMod(n) { return n > 0 ? '+' + n : n === 0 ? '0' : '−' + Math.abs(n); },
     list() {
         const S = sessionState, out = [];
-        S.master.chars.filter(c => !c.reserva).forEach(c => { try {
+        campo().chars.filter(c => !c.reserva).forEach(c => { try {
             out.push(cbFromSheet(c.sheet, 'm', c.id, c.track));
         }
         catch (e) { } });
-        if (!S.master.chars.length && papel !== 'mestre') {
+        if (!campo().chars.length && papel !== 'mestre') {
             const sh = playerSheet();
             if (sh) {
                 try {
@@ -1686,7 +1686,7 @@ function mesaMap() {
         return `<div class="mcard tt-sel"><h3>${esc(sel.name)} <small>${sel.kind === 'npc' ? 'inimigo' : 'personagem'} · Desl. ${sel.move} · Vel. ${String(sel.speed).replace('.', ',')}</small></h3>
       ${trackerHtml('pv', sel.track.pv ?? sel.pvMax, sel.pvMax, sel.scope, sel.id, pvNote(sel.track.pv ?? sel.pvMax, sel.pvMax, sel.ht))}
       <div class="tt-size" title="Espaço que a criatura ocupa no tabuleiro (vem do livro; dá para ajustar)">Ocupa <span class="stepper sm"><button type="button" data-tt="hex" data-v="-1" aria-label="Ocupar menos hexes">−</button><output>${sn}</output><button type="button" data-tt="hex" data-v="1" aria-label="Ocupar mais hexes">+</button></span> hex${sn > 1 ? 'es' : ''}</div>
-      <div class="tt-defs"><span>Esquiva <b>${sel.defs.esquiva}</b></span><span>Aparar <b>${sel.defs.aparar ?? '—'}</b></span><span>Bloqueio <b>${sel.defs.bloqueio ?? '—'}</b></span></div>
+      <div class="tt-defs"><span>Esquiva <b>${sel.defs.esquiva ?? '—'}</b></span><span>Aparar <b>${sel.defs.aparar ?? '—'}</b></span><span>Bloqueio <b>${sel.defs.bloqueio ?? '—'}</b></span></div>
       ${others.length ? `<h4>Distâncias</h4><ul class="tt-dist">${others.map(({ x, d }) => `<li><span>${esc(x.name)}</span><b>${d} hex</b><small title="Modificador de distância (MB, pág. 201)">${d <= 1 ? 'corpo a corpo' : 'dist. ' + TT.fmtMod(TT.rangeMod(d))}</small></li>`).join('')}</ul>` : ''}
     </div>`;
     })() : `<div class="mcard tt-sel m-empty"><b>Clique num token</b>para ver PV, defesas e a distância até os outros.</div>`;
@@ -1943,7 +1943,7 @@ document.addEventListener('click', e => {
             break;
         }
         case 'npcdel':
-            S.master.npcs = mesaNpcs().filter(n => n.id !== b.dataset.id);
+            campo().npcs = mesaNpcs().filter(n => n.id !== b.dataset.id);
             break;
         case 'npcout': {
             const n = mesaNpcs().find(x => x.id === b.dataset.id);
@@ -1953,7 +1953,7 @@ document.addEventListener('click', e => {
         case 'npcclear':
             if (!armed(b, 'Confirmar: tirar todos'))
                 return;
-            S.master.npcs = [];
+            campo().npcs = [];
             break;
         case 'evoadd': {
             const sh = playerSheet();
