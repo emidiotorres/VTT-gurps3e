@@ -247,6 +247,11 @@ const MagiaMapa = (function () {
             MV().enviarMeu();
         return `gastou ${n} ${k.toUpperCase()}`;
     }
+    /* regra da casa (Daniel, 29/12/2026): passou na mágica de projétil, acertou. A campanha pode voltar à regra do livro */
+    function semArremesso(m) {
+        const R = m.op.scope === 'm' ? masterProfile().rules : campaignProfile ? campaignProfile.rules : m.op.sheet.campaign;
+        return m.modo === 'projetil' && ((R || {}).magiaDireta ?? true);
+    }
     function lancar() {
         const m = mira, k = conta(m, m.alvo);
         if (!k || k.longe)
@@ -264,6 +269,10 @@ const MagiaMapa = (function () {
                 return;
             }
             if (m.modo === 'projetil' || m.modo === 'jato') {
+                if (semArremesso(m)) {
+                    acertou(m, k, `Funcionou e acertou: ${gasto}.`);
+                    return;
+                }
                 m.fase = 'atacar';
                 m.msg = `A mágica funcionou: ${gasto}.`;
                 redesenhar();
@@ -301,17 +310,27 @@ const MagiaMapa = (function () {
         depois(m, () => {
             const bom = r.cls === 'ok' || r.cls === 'crit-ok';
             m.certeiro = r.cls === 'crit-ok';
-            if (bom && danoDe(m)) {
-                m.fase = 'dano';
-                m.msg = m.certeiro ? 'Acertou em cheio: o alvo não tem defesa.' : 'Acertou.';
-                redesenhar();
+            if (bom) {
+                acertou(m, k, m.certeiro ? 'Acertou em cheio: o alvo não tem defesa.' : 'Acertou.');
                 return;
             }
             if (mira === m)
                 mira = null;
-            toast(bom ? `${m.s.name} acertou.` : `${m.s.name} errou.`);
-            criar(m, forma(m, k), { alvos: bom ? k.toks.map(t => ({ k: t.key })) : [], errou: !bom, def: bom && !m.certeiro, efeito: bom, inst: true });
+            toast(`${m.s.name} errou.`);
+            criar(m, forma(m, k), { alvos: [], errou: true, def: false, efeito: false, inst: true });
         });
+    }
+    function acertou(m, k, msg) {
+        if (danoDe(m)) {
+            m.fase = 'dano';
+            m.msg = msg;
+            redesenhar();
+            return;
+        }
+        if (mira === m)
+            mira = null;
+        toast(`${m.s.name} acertou.`);
+        criar(m, forma(m, k), { alvos: k.toks.map(t => ({ k: t.key })), errou: false, def: !m.certeiro, efeito: true, inst: true });
     }
     function rolarDano() {
         const m = mira, k = conta(m, m.alvo), D = danoDe(m);
