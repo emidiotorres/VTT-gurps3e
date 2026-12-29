@@ -12,10 +12,13 @@
     const atual = () => lista().find(s => s.status === 'andamento');
     const pcs = () => M().chars.filter(c => !c.npc);
     const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const mesmoDia = t => new Date(t).toDateString() === new Date().toDateString();
     const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const dia = d => { if (!d)
         return ''; const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, ''); };
     const dur = ms => `${Math.floor(ms / 3600000)}h${String(Math.floor(ms / 60000) % 60).padStart(2, '0')}`;
+    /* tempo de jogo: "antes" guarda o que já foi jogado quando a sessão é retomada */
+    const tempo = s => (s.antes || 0) + (s.inicio ? (s.fim || Date.now()) - s.inicio : 0);
     const ptsDe = s => Object.values(s.recompensas || {}).reduce((a, r) => Math.max(a, +r.pts || 0), 0);
     const nova = () => {
         const L = lista(), s = { id: uid(), n: (L.reduce((a, x) => Math.max(a, x.n), 0) || 0) + 1, titulo: '', data: '', status: 'preparo', inicio: null, fim: null,
@@ -51,7 +54,7 @@
         if (M().cfecha && s) {
             const pres = s.presentes.length;
             return `<div class="mcard ctl-now ctl-fecha"><h3>Encerrar a sessão ${s.n}?</h3>
-        <p class="hint">Duração: ${dur(Date.now() - s.inicio)} · início ${hora(s.inicio)}, fim agora</p>
+        <p class="hint">Duração: ${dur(tempo(s))} · início ${hora(s.inicio)}, fim agora</p>
         <label class="ctl-ck"><input type="checkbox" id="ctlEstado" checked> Guardar o estado da mesa (PV, PF e condições de cada um)</label>
         <label class="ctl-ck"><input type="checkbox" id="ctlPts" ${pres ? 'checked' : 'disabled'}> Dar <input type="number" id="ctlPtsN" value="2" min="0" max="20" class="ctl-n"> pontos a cada presente${pres ? ` (${pres})` : ' (marque os presentes no Resumo)'}, onde ainda não houver</label>
         <label class="ctl-ck"><input type="checkbox" id="ctlProx" checked> Criar a sessão ${s.n + 1} em preparo, com a lista de "Preparar a próxima"</label>
@@ -59,8 +62,8 @@
         }
         if (s)
             return `<div class="mcard ctl-now"><div><small>Sessão em andamento</small><h3>Sessão ${s.n}${s.titulo ? ' · ' + esc(s.titulo) : ''}</h3>
-        <p class="hint">Começou ${s.data === hoje() ? 'hoje' : dia(s.data)} às ${hora(s.inicio)}</p></div>
-      <div class="ctl-stats"><div><span>Duração</span><b class="ctl-dur">${dur(Date.now() - s.inicio)}</b></div><div><span>Vez de</span><b>${esc(vezDe())}</b></div><div><span>Presentes</span><b>${s.presentes.length}</b></div></div>
+        <p class="hint">${s.antes ? 'Retomada' : 'Começou'} ${mesmoDia(s.inicio) ? 'hoje' : new Date(s.inicio).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace(/\./g, '')} às ${hora(s.inicio)}</p></div>
+      <div class="ctl-stats"><div><span>Duração</span><b class="ctl-dur">${dur(tempo(s))}</b></div><div><span>Vez de</span><b>${esc(vezDe())}</b></div><div><span>Presentes</span><b>${s.presentes.length}</b></div></div>
       <div class="ctl-btns"><button type="button" class="btn" data-ctl="mesa">🎲 Ir para a mesa</button><button type="button" class="btn primary" data-ctl="fechar">Encerrar sessão</button></div></div>`;
         const prep = lista().find(x => x.status === 'preparo'), n = prep ? prep.n : (lista().reduce((a, x) => Math.max(a, x.n), 0) + 1);
         return `<div class="mcard ctl-now m-empty"><div><small>Nenhuma sessão em andamento</small><h3>${prep && prep.titulo ? `Próxima: ${esc(prep.titulo)}` : 'Pronto para jogar?'}</h3>
@@ -72,7 +75,7 @@
         return `<div class="mcard ctl-hist"><h3>Histórico das sessões <button type="button" class="btn ghost sm" data-ctl="nova">＋ Nova</button></h3>
       ${L.length ? `<ol>${L.map(s => `<li><button type="button" class="${sel && sel.id === s.id ? 'on' : ''}" data-ctl="sel" data-id="${s.id}"><span class="ctl-num">${s.n}</span>
         <span><b>${esc(s.titulo || (s.status === 'preparo' ? 'Próxima sessão' : 'Sem título'))}</b><small>${s.status === 'andamento' ? (s.data === hoje() ? 'Hoje' : dia(s.data)) + ' · em andamento'
-            : s.status === 'preparo' ? 'Em preparo' + (s.data ? ' · ' + dia(s.data) : '') : [dia(s.data), s.fim && s.inicio ? dur(s.fim - s.inicio) : '', ptsDe(s) ? '+' + ptsDe(s) + ' pts' : ''].filter(Boolean).join(' · ')}</small></span></button></li>`).join('')}</ol>`
+            : s.status === 'preparo' ? 'Em preparo' + (s.data ? ' · ' + dia(s.data) : '') : [dia(s.data), s.fim && s.inicio ? dur(tempo(s)) : '', ptsDe(s) ? '+' + ptsDe(s) + ' pts' : ''].filter(Boolean).join(' · ')}</small></span></button></li>`).join('')}</ol>`
             : '<p class="hint">Nenhuma sessão ainda. Comece uma acima ou crie a próxima em "＋ Nova".</p>'}</div>`;
     }
     function sub(s, k) {
@@ -81,7 +84,7 @@
             const nomes = [...new Set(pcs().map(c => sheetName(c.sheet)).concat(s.presentes))];
             return `<div class="ctl-grid"><label>Título<input data-ctlf="titulo" value="${esc(s.titulo)}" placeholder="Ex.: A cripta sob o mosteiro"></label>
           <label>Data<input type="date" data-ctlf="data" value="${esc(s.data || '')}"></label></div>
-        ${s.inicio ? `<p class="hint">Início ${hora(s.inicio)} · duração ${dur((s.fim || Date.now()) - s.inicio)}${on ? ' e contando' : ''}</p>` : ''}
+        ${s.inicio ? `<p class="hint">Início ${hora(s.inicio)} · duração ${dur(tempo(s))}${on ? ' e contando' : ''}</p>` : ''}
         <h4>Presentes</h4>${nomes.length ? `<div class="ctl-pres">${nomes.map(n => `<label class="ctl-ck"><input type="checkbox" data-ctlpres="${esc(n)}" ${s.presentes.includes(n) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>`
                 : '<p class="hint">Importe as fichas dos jogadores em "Personagens e NPCs" para marcar quem veio.</p>'}
         <h4>Resumo da sessão</h4><textarea data-ctlf="resumo" rows="6" placeholder="O que aconteceu, em poucas linhas. Pode ser escrito durante o jogo ou no fim.">${esc(s.resumo)}</textarea>`;
@@ -113,6 +116,23 @@
       <h4>Ganchos que ficaram abertos</h4><textarea data-ctlf="ganchos" rows="3">${esc(s.ganchos)}</textarea>
       <p class="hint">Ao encerrar, o que não foi feito desta lista e os ganchos passam para a próxima sessão.</p>`;
     }
+    /* Recomeçar: continuar de onde parou, ou voltar a sessão ao preparo como se não tivesse sido jogada */
+    function cartaoRecomecar(s) {
+        const a = atual(), outra = a && a.id !== s.id ? a : null, naMesa = M().chars.length + mesaNpcs().length;
+        return `<div class="ctl-re"><h4>Recomeçar a sessão ${s.n}</h4>
+      ${s.status === 'encerrada' ? `<div class="ctl-re-op"><div><b>Continuar de onde parou</b><small>${outra ? `A sessão ${outra.n} está em andamento. Encerre-a antes.` : 'A sessão volta a ficar em andamento, com o registro, os presentes e o tempo já jogado.'}</small></div>
+        <button type="button" class="btn" data-ctl="recontinua" ${outra ? 'disabled' : ''}>Continuar</button></div>` : ''}
+      <div class="ctl-re-op"><div><b>Recomeçar do zero</b><small>Apaga o registro, os presentes, os pontos dados, o estado guardado e a duração. Ficam o título, os NPCs, as notas, o tesouro, os itens e a lista de preparo.</small>
+        ${(s.resumo || '').trim() ? '<label class="ctl-ck"><input type="checkbox" id="ctlReResumo"> Apagar também o resumo</label>' : ''}
+        ${naMesa ? '<label class="ctl-ck"><input type="checkbox" id="ctlReMesa" checked> Na mesa, devolver PV e PF a todos e tirar as condições</label>' : ''}</div>
+        <button type="button" class="btn primary" data-ctl="rezero">Recomeçar do zero</button></div>
+      <div class="ctl-btns"><button type="button" class="btn ghost" data-ctl="revolta">Cancelar</button></div></div>`;
+    }
+    function mesaInteira() {
+        M().chars.concat(mesaNpcs()).forEach(c => { if (!c.track)
+            return; Object.assign(c.track, { pv: c.pvMax ?? null, pf: c.pvMax === undefined ? null : c.pfMax ?? null, entries: [], updated: Date.now() }); delete c.track.out; });
+        mesaState().turn = null;
+    }
     function detalhe() {
         const s = selecionada();
         if (!s)
@@ -120,7 +140,9 @@
         const k = M().csub || 'resumo';
         return `<div class="mcard ctl-det"><div class="ctl-det-head"><span class="ctl-num big">${s.n}</span><div><h3>${esc(s.titulo || (s.status === 'preparo' ? 'Próxima sessão' : 'Sem título'))}</h3>
         <small>${s.status === 'preparo' ? 'Em preparo' : s.status === 'andamento' ? 'Em andamento' : 'Encerrada'}${s.data ? ' · ' + dia(s.data) : ''}</small></div>
-        ${s.status !== 'andamento' ? `<button type="button" class="btn ghost sm" data-ctl="sesdel" data-id="${s.id}">Apagar sessão</button>` : ''}</div>
+        <span class="ctl-btns">${s.status === 'preparo' ? (atual() || lista().find(x => x.status === 'preparo') === s ? '' : `<button type="button" class="btn sm" data-ctl="comecar" data-id="${s.id}">▶ Começar esta sessão</button>`) : `<button type="button" class="btn sm" data-ctl="recomecar">Recomeçar</button>`}
+        ${s.status === 'andamento' ? '<button type="button" class="btn sm" data-ctl="fechar">Encerrar sessão</button>' : `<button type="button" class="btn ghost sm" data-ctl="sesdel" data-id="${s.id}">Apagar sessão</button>`}</span></div>
+      ${s.status !== 'preparo' && M().crec === s.id ? cartaoRecomecar(s) : ''}
       <div class="seg ctl-subs" role="tablist">${SUBS.map(([v, l]) => `<button type="button" role="tab" aria-selected="${k === v}" data-ctl="sub" data-v="${v}">${l}</button>`).join('')}</div>
       <div class="ctl-sub">${sub(s, k)}</div></div>`;
     }
@@ -211,7 +233,7 @@
         if (a === 'comecar') {
             if (atual())
                 return;
-            const x = lista().find(y => y.status === 'preparo') || nova();
+            const x = lista().find(y => y.id === b.dataset.id && y.status === 'preparo') || lista().find(y => y.status === 'preparo') || nova();
             Object.assign(x, { status: 'andamento', inicio: Date.now(), data: hoje() });
             if (!x.presentes.length)
                 x.presentes = pcs().map(c => sheetName(c.sheet));
@@ -224,7 +246,16 @@
         }
         if (a === 'fechar') {
             S.cfecha = true;
-            redesenhar();
+            delete S.crec;
+            S.ctab = 'sessoes';
+            saveSession();
+            if (document.body.dataset.view !== 'sessao')
+                setView('sessao');
+            else
+                renderSession();
+            const c = document.querySelector('.ctl-fecha');
+            if (c)
+                c.scrollIntoView({ block: 'center' });
             return;
         }
         if (a === 'fechavolta') {
@@ -259,6 +290,48 @@
         }
         if (!s)
             return;
+        if (a === 'recomecar') {
+            if (S.crec === s.id)
+                delete S.crec;
+            else
+                S.crec = s.id;
+            S.cfecha = false;
+            redesenhar();
+            return;
+        }
+        if (a === 'revolta') {
+            delete S.crec;
+            redesenhar();
+            return;
+        }
+        if (a === 'recontinua') {
+            if (atual() || s.status !== 'encerrada')
+                return;
+            s.antes = tempo(s);
+            Object.assign(s, { status: 'andamento', inicio: Date.now(), fim: null });
+            s.registro.push({ id: uid(), t: Date.now(), text: 'Sessão retomada', auto: true });
+            delete S.crec;
+            redesenhar();
+            toast(`Sessão ${s.n} retomada.`);
+            return;
+        }
+        if (a === 'rezero') {
+            const resumo = $('ctlReResumo') && $('ctlReResumo').checked, mesa = $('ctlReMesa') && $('ctlReMesa').checked;
+            Object.values(s.recompensas || {}).forEach(r => { delete r.pts; });
+            Object.assign(s, { status: 'preparo', inicio: null, fim: null, data: '', registro: [], presentes: [], estado: null });
+            delete s.antes;
+            if (resumo)
+                s.resumo = '';
+            s.preparar.forEach(p => { p.done = false; });
+            if (mesa)
+                mesaInteira();
+            S.cfecha = false;
+            delete S.crec;
+            S.csub = 'resumo';
+            redesenhar();
+            toast(`Sessão ${s.n} pronta para começar de novo.`);
+            return;
+        }
         if (a === 'sesdel') {
             if (!armed(b, 'Confirmar'))
                 return;
@@ -359,7 +432,7 @@
     });
     // duração e "vez de" ao vivo
     setInterval(() => { const s = atual(), d = document.querySelector('.ctl-dur'); if (s && d && document.body.dataset.view === 'sessao')
-        d.textContent = dur(Date.now() - s.inicio); }, 30000);
+        d.textContent = dur(tempo(s)); }, 30000);
     // Início: o cartão do Mestre mostra a sessão em andamento
     function fillHomeMestre() {
         const card = document.querySelector('[data-papel-card="mestre"] .hc-desc');

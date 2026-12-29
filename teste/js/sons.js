@@ -283,6 +283,8 @@ const Sons = (function () {
         const v = MV() && MV().como === 'mestre' && MV().conectado;
         if (est.onde === 'aqui')
             return 'Só este aparelho toca.';
+        if (!v && MV() && MV().tvPerto())
+            return est.onde === 'tv' ? 'Só a tela da TV toca.' : 'Este aparelho e a tela da TV tocam.';
         if (!v)
             return 'A mesa não está ao vivo: por enquanto só este aparelho toca.';
         if (est.onde === 'tv')

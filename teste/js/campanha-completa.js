@@ -118,6 +118,7 @@ const CampanhaCompleta = (function () {
         M.config = Object.assign(base, C, { books: Object.assign({}, base.books, C.books) });
         M.ctab = 'sessoes';
         delete M.cfecha;
+        delete M.crec;
         // sem o tabuleiro no arquivo ("Exportar mesa" antigo): na mesma campanha ele fica; em outra, começa vazio
         const T = Object.assign({}, mesaState()), veio = lida.mesa;
         if (veio || !igual) {
