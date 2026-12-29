@@ -353,3 +353,8 @@ body[data-papel="mestre"] .views [data-view-btn="mesa"]{ order:1; } /* Mestre: C
 .btn.sm{ min-height:28px; padding:2px 10px; font-size:13px; }
 .ctl-tabs, .ctl-subs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
 .ctl-tabs button, .ctl-subs button{ flex:none; white-space:nowrap; }
+
+/* Recomeçar uma sessão */
+.ctl-re{ border:1px solid var(--accent); border-radius:12px; padding:12px 14px; margin-bottom:12px; } .ctl-re h4{ margin:0 0 6px; } .ctl-re .ctl-btns{ justify-content:flex-end; }
+.ctl-re-op{ display:flex; gap:16px; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); margin-bottom:10px; } .ctl-re-op small{ display:block; color:var(--muted); margin:2px 0; } .ctl-re-op .btn{ flex:none; }
+.ctl-det-head > .ctl-btns{ flex:none; }

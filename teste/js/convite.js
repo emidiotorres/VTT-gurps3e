@@ -37,6 +37,7 @@ const Nuvem = (function () {
     let cn = ler(CN_KEY), cj = ler(CJ_KEY);
     let ocupado = false, timer = null, enviado = null, membros = null, membrosDe = null;
     const user = () => Cloud.user;
+    const soTV = new URLSearchParams(location.search).get('tv') === '1'; // a tela da TV só mostra: quem grava na nuvem é a aba do Mestre
     const EN = () => (typeof Entrada !== 'undefined' && Entrada) || null; // vem depois (entrada.js)
     const MV = () => (typeof MesaViva !== 'undefined' && MesaViva) || null; // MesaViva vem depois (mesa-viva.js)
     const US = () => (typeof Usuarios !== 'undefined' && Usuarios) || null; // vem depois (usuarios.js)
@@ -119,7 +120,7 @@ const Nuvem = (function () {
             MV().religar();
     }
     async function enviar(forcar) {
-        if (!ligadaAqui())
+        if (soTV || !ligadaAqui())
             return false;
         if (ocupado) {
             clearTimeout(timer);
@@ -663,6 +664,8 @@ const Nuvem = (function () {
     const _save = saveSession;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
     saveSession = function () {
+        if (soTV)
+            return;
         _save();
         if (ligadaAqui()) {
             clearTimeout(timer);
@@ -689,7 +692,7 @@ const Nuvem = (function () {
             cj = null;
             gravar(CJ_KEY, null);
         }
-        if (u && ligadaAqui()) {
+        if (u && ligadaAqui() && !soTV) {
             sb().then(c => c.from('campanhas').select('atualizado_em,codigo_convite,convite_aberto').eq('id', cn.id).maybeSingle()).then(({ data }) => {
                 if (!data) {
                     cn = null;
