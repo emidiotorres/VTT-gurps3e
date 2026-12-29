@@ -7,7 +7,7 @@
    Aberto direto do computador (file://), o navegador não deixa ler os .json;
    nesse caso usamos data/dados-offline.js, se ele existir (vem no pacote de teste).
    ========================================================================== */
-const VERSAO = '1.42';
+const VERSAO = '1.42.1';
 /* Partes guardadas para versões futuras: o arquivo delas em js/ não é carregado e a guia some da Campanha.
    Os dados que já existem continuam na campanha, na exportação e na importação. Para voltar com uma, tire o nome desta lista. */
 const INATIVAS = ['calendario', 'mural'];
