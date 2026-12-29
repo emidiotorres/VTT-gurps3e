@@ -133,7 +133,7 @@
             const com = !!mapa.querySelector('.tt-bg');
             mapa.classList.toggle('com-fundo', com);
             const a = +((grade.getAttribute('stroke') || '').match(/,([\d.]+)\)$/) || [0, .5])[1];
-            grade.style.stroke = com ? '' : `rgba(222,190,120,${Math.min(1, a * .75).toFixed(2)})`;
+            grade.style.stroke = com ? '' : `rgba(var(--tp-fio,222,190,120),${Math.min(1, a * .75).toFixed(2)})`;
         }
         // a ordem de ação vira a fila de retratos sobre o mapa
         const cards = [...col.children].filter(c => c.classList.contains('mcard'));

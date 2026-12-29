@@ -24,7 +24,7 @@ function applyBlockIcons() {
     Object.entries(BLOCK_ICONS).forEach(([id, src]) => { const h = document.getElementById(id); if (!h || h.classList.contains('fx-gi'))
         return; h.style.setProperty('--gi', `url("${src}")`); h.classList.add('fx-gi'); });
 }
-const THEME_FX = { grimorio: 'embers', pergaminho: 'dust', pedra: 'snow', neon: 'rain' };
+const THEME_FX = { grimorio: 'embers', pergaminho: 'dust', pedra: 'snow', neon: 'rain', branco: 'dust', preto: 'dust' };
 /* ---------- Fundo com partículas (profundidade: as do "fundo" são menores, mais lentas e mais apagadas) ---------- */
 const Scene = (function () {
     const cv = document.createElement('canvas');
@@ -205,7 +205,8 @@ const Scene = (function () {
         let k = THEME_FX[document.documentElement.dataset.theme] || 'dust', c = cs.getPropertyValue('--accent').trim() || '#d6aa55';
         if (view === 'ficha' && R.p) {
             k = R.p;
-            c = R.c;
+            if (!/^(branco|preto)$/.test(document.documentElement.dataset.theme))
+                c = R.c;
         }
         color2 = cs.getPropertyValue('--accent-2').trim() || color2;
         if (!on) {
