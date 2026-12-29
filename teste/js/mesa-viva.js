@@ -514,7 +514,7 @@ const MesaViva = (function () {
         const foots = s.tokens.filter(t => t.hx > 1).map(t => `<path d="${TT.foot(t, t.hx).map(h => TT.hexD(h, G.size)).join('')}" class="tt-foot ${t.npc ? 'npc' : ''}"/>`).join('');
         const vez = s.ordem.find(o => o.key === s.vez);
         const ef = EF() && !TV ? EF().barraJogador(s, uidMeu) : { sw: '', opts: '' };
-        const mapa = `<div class="map-wrap" id="mvWrap"><div class="map ${EF() && EF().jogFerr === 'area' ? 'ef-pintando' : ''}" id="mvMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${zoom})">
+        const mapa = `<div class="map-wrap" id="mvWrap"><div class="map ${EF() && ['area', 'regua'].includes(EF().jogFerr) ? 'ef-pintando' : ''}" id="mvMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${zoom})">
         ${fundo && fundoId === s.mapa.fundo ? `<img class="tt-bg" src="${esc(fundo)}" alt="" style="width:${dim.w}px;height:${dim.h}px">` : ''}
         <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${s.mapa.fundo ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>${foots}${EF() ? EF().svgJogador(s, G) : ''}
           <path id="mvHi" fill="rgba(255,215,0,.28)" stroke="#ffd700" stroke-width="2"/></svg>${tokens}<div class="drag-tip" id="mvTip" hidden></div></div></div>`;
@@ -666,6 +666,8 @@ const MesaViva = (function () {
         }
         if (alvoAtual && alvoAtual.como !== 'mestre' && document.body.dataset.view === 'mesa' && mesaState().mode === 'mapa' && !snap)
             redesenhar();
+        if (typeof BarraLateral !== 'undefined')
+            BarraLateral.sincronizar();
     }
     function redesenhar() {
         if (document.body.dataset.view !== 'mesa')

@@ -216,7 +216,7 @@ const Entregas = (function () {
         if (p.abrir && !document.querySelector('dialog[open]'))
             await abrir(l.id);
         else
-            toast(`O Mestre mostrou: ${l.nome}. Está na gaveta da Mesa.`);
+            toast(`O Mestre mostrou: ${l.nome}. Está em Achados, na barra da Mesa.`);
     }
     let grupo = null;
     const pronta = () => !!minha() && linhasDe === minha() && linhas.length > 0;

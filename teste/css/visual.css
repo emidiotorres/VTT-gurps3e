@@ -145,10 +145,7 @@ html[data-visual="mapa"] #mesaView.palco .tt-main::before{ content:""; position:
 html[data-visual="mapa"][data-theme="neon"] #mesaView.palco .tt-main, html[data-visual="mapa"][data-theme="pedra"] #mesaView.palco .tt-main{ background:radial-gradient(ellipse 75% 65% at 50% 45%,var(--surface-2),var(--bg) 85%); box-shadow:inset 0 0 0 1px var(--gold-line); }
 html[data-visual="mapa"][data-theme="neon"] #mesaView.palco .tt-main::before, html[data-visual="mapa"][data-theme="pedra"] #mesaView.palco .tt-main::before{ background:var(--accent); }
 html[data-visual="mapa"] #mesaView.palco .mesa-head h2{ font-size:20px; letter-spacing:.05em; opacity:1; font-weight:400; }
-html[data-visual="mapa"] .pl-gaveta{ border-color:var(--line); background:var(--vidro); box-shadow:none; }
-html[data-visual="mapa"] .pl-abas, html[data-visual="mapa"] .pl-dados{ background:none; }
-html[data-visual="mapa"] .pl-abas button{ font-family:var(--title); font-weight:400; font-size:15px; letter-spacing:.03em; }
-html[data-visual="mapa"] .pl-abas button[aria-selected="true"]{ background:none; }
+html[data-visual="mapa"] .pl-dados{ background:none; }
 html[data-visual="mapa"] .m-attr, html[data-visual="mapa"] .m-sub button, html[data-visual="mapa"] .m-def, html[data-visual="mapa"] .mc-lista li{ background:var(--input); border-color:var(--line); }
 html[data-visual="mapa"] .m-attr b, html[data-visual="mapa"] .m-def b{ font-weight:400; }
 html[data-visual="mapa"] .mcard h3{ letter-spacing:.03em; }
