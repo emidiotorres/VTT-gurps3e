@@ -92,11 +92,21 @@
             return '';
         return `<div class="pl-ordem" role="list" aria-label="Ordem de ação">${chips ? `<span class="pl-rot">Ordem</span>${chips}` : '<span class="pl-rot">Fora de combate</span>'}${btns ? `<span class="pl-btns">${btns}</span>` : ''}</div>`;
     }
+    /* Altura da barra do topo: medir a cada desenho da Mesa obrigava o navegador a refazer a página inteira */
+    let alturaVista = 0;
+    function medirBarra() {
+        const h = (document.querySelector('.appbar') || {}).offsetHeight || 64;
+        if (h !== alturaVista) {
+            alturaVista = h;
+            document.documentElement.style.setProperty('--appbar-h', h + 'px');
+        }
+    }
     function montarPalco() {
         const root = $('mesaView'), M = mesaState();
         const palco = M.mode === 'mapa' && document.body.dataset.tv !== '1';
         root.classList.toggle('palco', palco);
-        document.documentElement.style.setProperty('--appbar-h', ((document.querySelector('.appbar') || {}).offsetHeight || 64) + 'px');
+        if (!alturaVista)
+            medirBarra();
         const head = root.querySelector('.mesa-head');
         if (head && !head.querySelector('.pl-mais')) { // Exportar e Importar mesa vão para o menu ⋯
             const io = head.querySelector('.sess-io');
@@ -215,5 +225,7 @@
             n.scrollTop = sy;
         } }, 0);
     }, true);
-    addEventListener('resize', () => document.documentElement.style.setProperty('--appbar-h', ((document.querySelector('.appbar') || {}).offsetHeight || 64) + 'px'));
+    if (window.ResizeObserver && document.querySelector('.appbar'))
+        new ResizeObserver(medirBarra).observe(document.querySelector('.appbar'));
+    addEventListener('resize', medirBarra);
 })();

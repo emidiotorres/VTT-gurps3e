@@ -17,8 +17,11 @@ html[data-visual="mapa"] body[data-view="inicio"] .vi-relevo{ opacity:.95; }
 html[data-visual="mapa"][data-theme="pergaminho"] .vi-relevo{ opacity:.45; }
 html[data-visual="mapa"] body{ font-size:15.5px; line-height:1.5; }
 
+html[data-visual="mapa"] .vi-relevo.pintado{ background:none; -webkit-mask:none; mask:none; }
+.vi-relevo img{ display:none; } .vi-relevo.pintado img{ display:block; width:100%; height:100%; object-fit:cover; }
+
 /* 2. barra do topo: texto e um traço dourado no lugar das pílulas */
-html[data-visual="mapa"] .appbar{ background:color-mix(in srgb,var(--bg) 86%,transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); box-shadow:none; }
+html[data-visual="mapa"] .appbar{ background:color-mix(in srgb,var(--bg) 95%,transparent); border-bottom:1px solid var(--line); box-shadow:none; }
 html[data-visual="mapa"] .views{ background:none; border:0; gap:10px; }
 html[data-visual="mapa"] .views button{ font-family:var(--title); font-weight:400; font-size:17px; letter-spacing:.06em; border-radius:0; padding:6px 10px; }
 html[data-visual="mapa"] .views button[aria-selected="true"]{ background:none !important; color:var(--accent); box-shadow:none !important; }
@@ -76,7 +79,7 @@ html[data-visual="mapa"] .identity{ background:none; border:0; box-shadow:none; 
 html[data-visual="mapa"] .identity input{ border-bottom-color:var(--line); }
 html[data-visual="mapa"] .identity input#nome{ font-size:38px; font-weight:400; color:var(--ink); height:auto; line-height:1.15; border-bottom-color:transparent; }
 html[data-visual="mapa"] .identity label, html[data-visual="mapa"] .field label{ letter-spacing:.04em; text-transform:none; font-size:13px; font-weight:400; }
-html[data-visual="mapa"] .ledger{ background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(12px); color:var(--ink-soft); border-color:var(--gold-line); }
+html[data-visual="mapa"] .ledger{ background:color-mix(in srgb,var(--bg) 96%,transparent); color:var(--ink-soft); border-color:var(--gold-line); }
 html[data-visual="mapa"] .ledger-total .big{ font-size:42px; font-weight:400; color:var(--accent); }
 html[data-visual="mapa"] .ledger-parts{ font-size:14px; } html[data-visual="mapa"] .ledger-parts b{ color:var(--ink); }
 html[data-visual="mapa"] .ledger-left{ background:none; color:var(--accent); border-color:var(--gold-line); }
@@ -157,7 +160,7 @@ html[data-visual="mapa"] .seg button:is([aria-selected="true"],[aria-pressed="tr
 
 /* ---------- Janelas ---------- */
 html[data-visual="mapa"] dialog{ border:1px solid var(--gold-line); border-radius:16px; box-shadow:0 40px 120px #000, 0 0 90px -40px var(--accent); }
-html[data-visual="mapa"] dialog::backdrop{ background:color-mix(in srgb,var(--bg) 78%,transparent); backdrop-filter:blur(3px); }
+html[data-visual="mapa"] dialog::backdrop{ background:color-mix(in srgb,var(--bg) 84%,transparent); }
 html[data-visual="mapa"][data-theme="pergaminho"] dialog::backdrop{ background:rgba(47,37,27,.55); }
 html[data-visual="mapa"] .dlg-head{ background:var(--surface); border-bottom-color:var(--line); padding:16px 20px; }
 html[data-visual="mapa"] :is(.dlg-head,.dlg-x) h2{ font-weight:400; font-size:24px !important; color:var(--ink) !important; letter-spacing:.03em; }

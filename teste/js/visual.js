@@ -83,6 +83,49 @@
     relevo.className = 'vi-relevo';
     relevo.setAttribute('aria-hidden', 'true');
     document.body.prepend(relevo);
+    /* O relevo pintado uma vez só, na cor do tema. Com a máscara do CSS o navegador recortava o desenho de novo a cada quadro.
+       Até a imagem chegar (ou se falhar) vale a máscara. */
+    const mapa = new Image();
+    function pintarRelevo() {
+        const cor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        if (!mapa.naturalWidth || !cor || relevo.dataset.cor === cor)
+            return;
+        relevo.classList.remove('pintado'); // a máscara cobre a troca de tema
+        const tela = document.createElement('canvas'), g = tela.getContext('2d');
+        if (!g)
+            return;
+        tela.width = mapa.naturalWidth;
+        tela.height = mapa.naturalHeight;
+        g.drawImage(mapa, 0, 0);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = cor;
+        g.fillRect(0, 0, tela.width, tela.height);
+        relevo.dataset.cor = cor;
+        try {
+            tela.toBlob(b => {
+                if (!b || relevo.dataset.cor !== cor)
+                    return; // trocou de tema no meio do caminho
+                const nova = new Image(), url = URL.createObjectURL(b);
+                nova.onload = () => {
+                    if (relevo.dataset.cor !== cor) {
+                        URL.revokeObjectURL(url);
+                        return;
+                    }
+                    const velha = relevo.querySelector('img');
+                    relevo.replaceChildren(nova);
+                    relevo.classList.add('pintado');
+                    if (velha)
+                        URL.revokeObjectURL(velha.src);
+                };
+                nova.alt = '';
+                nova.src = url;
+            }, 'image/webp', .9);
+        }
+        catch (e) { } // aberto direto do computador o navegador não deixa: fica a máscara
+    }
+    mapa.onload = pintarRelevo;
+    mapa.src = 'assets/images/relevo-mapa.webp';
+    new MutationObserver(pintarRelevo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     trocar(document.body);
     enfeitar();
     let pedido = 0;
