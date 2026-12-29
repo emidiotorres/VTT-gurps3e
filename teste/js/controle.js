@@ -4,7 +4,7 @@
    O que já existia (configurações, arsenal, NPCs e mapas) entra nas guias como está.
    As sessões ficam em masterProfile().sessoes e, como NPCs e mapas, não vão no arquivo dos jogadores. */
 (function () {
-    const GUIAS = [['sessoes', 'Sessões'], ['personagens', 'Personagens e NPCs'], ['biblioteca', 'Biblioteca'], ['mapas', 'Mapas'], ['calendario', 'Calendário'], ['mural', 'Mural'], ['handouts', 'Handouts'], ['linguas', 'Línguas'], ['livro', 'Livro'], ['arsenal', 'Arsenal'], ['lixeira', 'Lixeira e histórico'], ['config', 'Configurações']];
+    const GUIAS = [['sessoes', 'Sessões'], ['personagens', 'Personagens e NPCs'], ['biblioteca', 'Biblioteca'], ['mapas', 'Mapas'], ['calendario', 'Calendário'], ['mural', 'Mural'], ['handouts', 'Handouts'], ['linguas', 'Línguas'], ['livro', 'Livro'], ['arsenal', 'Arsenal'], ['lixeira', 'Lixeira e histórico'], ['config', 'Configurações']].filter(([k]) => !INATIVAS.includes(k));
     const SUBS = [['resumo', 'Resumo'], ['registro', 'Registro'], ['estado', 'Estado da mesa'], ['recompensas', 'Recompensas'], ['notas', '🔒 Notas do Mestre'], ['preparar', 'Preparar a próxima']];
     const M = () => sessionState.master;
     const lista = () => { const P = masterProfile(); if (!Array.isArray(P.sessoes))
@@ -147,7 +147,7 @@
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
     renderSession = function () {
         _rs();
-        const root = $('sessionView'), P = masterProfile(), tab = M().ctab || 'sessoes';
+        const root = $('sessionView'), P = masterProfile(), tab = GUIAS.some(([k]) => k === M().ctab) ? M().ctab : 'sessoes';
         const pega = sel => { const el = root.querySelector(sel); if (el)
             el.remove(); return el; };
         const head = pega('.sess-head'), cfg = pega('.camp-panel'), ars = pega('.ars-camp'), npc = pega('.npc-camp'), map = pega('.map-camp');

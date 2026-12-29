@@ -7,7 +7,10 @@
    Aberto direto do computador (file://), o navegador não deixa ler os .json;
    nesse caso usamos data/dados-offline.js, se ele existir (vem no pacote de teste).
    ========================================================================== */
-const VERSAO = '1.34';
+const VERSAO = '1.35';
+/* Partes guardadas para versões futuras: o arquivo delas em js/ não é carregado e a guia some da Campanha.
+   Os dados que já existem continuam na campanha, na exportação e na importação. Para voltar com uma, tire o nome desta lista. */
+const INATIVAS = ['calendario', 'mural'];
 const DB = {};
 (function () {
     /* arquivo de dados → nome no DB. Os arquivos com vários grupos (null) entram com os nomes de dentro. */
@@ -45,12 +48,15 @@ const DB = {};
         });
     }
     function carregarScripts() {
-        SCRIPTS.forEach((n, i) => {
+        const selo = document.querySelector('.selo-teste');
+        if (selo)
+            selo.textContent += ' · ' + VERSAO; // só existe na pasta teste/
+        SCRIPTS.filter(n => !INATIVAS.includes(n)).forEach((n, i, L) => {
             const s = document.createElement('script');
             s.src = 'js/' + n + '.js?v=' + VERSAO;
             s.async = false; // async = false: roda na ordem da lista
             s.onerror = () => erro('Não consegui carregar js/' + n + '.js. Recarregue a página (Ctrl+F5).');
-            if (i === SCRIPTS.length - 1)
+            if (i === L.length - 1)
                 s.onload = () => { clearTimeout(seguranca); mostrar(); };
             document.body.appendChild(s);
         });
