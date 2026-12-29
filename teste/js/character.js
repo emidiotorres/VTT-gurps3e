@@ -25,7 +25,7 @@ function defaultState() {
         meta: { nome: '', jogador: '', raca: 'Humano', idade: '', altura: '', peso: '', aparencia: '', historia: '' },
         campaign: { points: 100, disLimit: -40, quirkLimit: 5, nhCap: 0, wealth: 1000, freeSpells: false,
             literate: false, useDefaults: true, hitLocation: true, shieldDamage: false, ignoreEnc: false, campaignDis: false,
-            mana: 'normal', illiterateMage: true, amLimits: true, coldIron: false, lycan: true, clerical: true,
+            mana: 'normal', magiaDireta: true, illiterateMage: true, amLimits: true, coldIron: false, lycan: true, clerical: true,
             racialBuyoff: true, koboldLimits: true, dwarfEnc: 'kg', races: null,
             amCinematic: false, amAttrLimit: false,
             psiUnusual: '0', psiCap: '0', psiDouble: '0', psiMax25: false, psiSideFx: true,
@@ -394,6 +394,7 @@ const OPT_RULES = [
         ] },
     { g: 'Magia', plugin: 'magia', items: [
             { k: 'mana', sel: [['nula', 'Nula'], ['baixa', 'Baixa (−5, só magos)'], ['normal', 'Normal (só magos)'], ['alta', 'Alta (qualquer um)'], ['muito_alta', 'Muito alta (qualquer um)']], l: 'Nível de mana da campanha', d: 'Define quem realiza mágicas e com que redutor. Magia, pág. 6.' },
+            { k: 'magiaDireta', l: 'Mágica de projétil acerta sem teste de arremesso', d: 'Regra da casa: passou no teste da mágica, o projétil acerta. O alvo ainda pode se defender. Desligado, vale o livro: depois da mágica, um teste de Arremesso de Mágica para acertar. Magia, pág. 94.' },
             { k: 'illiterateMage', l: 'Mago analfabeto paga o dobro', d: 'Mágicas que exigem AM 2+ ou IQ 13+ custam o dobro (mínimo 2) para quem não é alfabetizado. Magia, pág. 92.' },
             { k: 'amLimits', l: 'Permitir limitações da Aptidão Mágica', d: 'Uma Única Escola, Solitária, Sol, Estrelas e Lua. Magia, pág. 93.' },
             { k: 'coldIron', l: 'Ferro frio', d: 'Magos não usam armadura nem carregam equipamento de ferro; a ficha avisa. Regra opcional, Magia, pág. 94.' },
