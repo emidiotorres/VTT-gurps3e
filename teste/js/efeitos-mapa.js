@@ -227,6 +227,12 @@ const Efeitos = (function () {
         tip.style.top = (b.y + G.size * .95) + 'px';
         tip.style.background = '';
     }
+    function medir(G, a) {
+        preview(G, a);
+        const d = TT.dist(a, { c: a.c2, r: a.r2 }), tip = $(arr.tip);
+        if (tip)
+            tip.textContent = d <= 1 ? `${d} hex · corpo a corpo` : `${d} hex · dist. ${TT.fmtMod(TT.rangeMod(d))}`;
+    }
     function pintar(G, h) {
         const N = nevoa(G), o = opcoes(G), cells = TT.foot(h, o.pincel === 3 ? 19 : o.pincel === 2 ? 7 : 1);
         let mudou = false;
@@ -277,6 +283,11 @@ const Efeitos = (function () {
             arr = { tipo: 'area', map: '#mvMap', tip: 'mvTip', G, jogador: true, z: MesaViva.zoom, a: { id: uid(), f: jog.forma, c: h.c, r: h.r, raio: 0, c2: h.c, r2: h.r, cor: jog.cor, nome: jog.nome.trim() } };
             preview(G, arr.a);
         }
+        else if (mapJ && jog.ferr === 'regua' && typeof MesaViva !== 'undefined' && MesaViva && MesaViva.snap) { // só mede: nada vai ao Mestre
+            const s = MesaViva.snap.mapa, G = { cols: s.cols, rows: s.rows, size: s.size }, at = local(ev, mapJ, MesaViva.zoom), h = TT.clamp(TT.pick(at.x, at.y, G.size), G);
+            arr = { tipo: 'regua', map: '#mvMap', tip: 'mvTip', G, jogador: true, z: MesaViva.zoom, a: { f: 'linha', c: h.c, r: h.r, c2: h.c, r2: h.r, cor: 'luz' } };
+            medir(G, arr.a);
+        }
         else
             return;
         ev.preventDefault();
@@ -300,6 +311,11 @@ const Efeitos = (function () {
                 arr.a.raio = Math.min(40, TT.dist(arr.a, h));
             preview(G, arr.a);
         }
+        else if (arr.tipo === 'regua') {
+            arr.a.c2 = h.c;
+            arr.a.r2 = h.r;
+            medir(G, arr.a);
+        }
         else if (chave(h) !== arr.ult) {
             arr.ult = chave(h);
             pintar(G, h);
@@ -310,6 +326,10 @@ const Efeitos = (function () {
             return;
         const x = arr;
         arr = null;
+        if (x.tipo === 'regua') {
+            MesaViva.redesenhar();
+            return;
+        }
         if (x.tipo === 'area') {
             if (x.jogador) {
                 MesaViva.pedirArea({ op: 'add', a: x.a });
@@ -344,7 +364,7 @@ const Efeitos = (function () {
     }
     function barraJogador(snap, uidMeu) {
         const minhas = x => x.dono && x.dono === uidMeu;
-        const sw = `<span class="seg" role="group" aria-label="Ferramenta"><button type="button" aria-pressed="${jog.ferr === 'mover'}" data-ef="ferr" data-v="mover">✋ Mover</button><button type="button" aria-pressed="${jog.ferr === 'area'}" data-ef="ferr" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button></span>`;
+        const sw = `<span class="seg" role="group" aria-label="Ferramenta"><button type="button" aria-pressed="${jog.ferr === 'mover'}" data-ef="ferr" data-v="mover">✋ Mover</button><button type="button" aria-pressed="${jog.ferr === 'regua'}" data-ef="ferr" data-v="regua" title="Arraste no mapa para medir">📏 Régua</button><button type="button" aria-pressed="${jog.ferr === 'area'}" data-ef="ferr" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button></span>`;
         return { sw, opts: jog.ferr === 'area' ? opcoesArea(jog, snap.areas || [], minhas) : '' };
     }
     /* o tabuleiro dos jogadores e da TV: áreas, névoa (opaca) e ícones */

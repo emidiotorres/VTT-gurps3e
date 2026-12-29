@@ -1,0 +1,80 @@
+/* Barra lateral do Tabuleiro e janela dos atalhos (src/barra-lateral.ts). */
+#mesaView.palco > .mesa.tt{ position:relative; grid-template-columns:52px minmax(0,1fr) 340px; gap:10px; }
+#mesaView.palco > .mesa.tt.sem-painel{ grid-template-columns:52px minmax(0,1fr); }
+/* a coluna tem 52 px; aberta, a barra passa por cima do mapa sem empurrar nada */
+.lt-barra{ position:relative; z-index:12; grid-column:1; grid-row:1; width:52px; min-height:0; box-sizing:border-box; display:flex; flex-direction:column; gap:2px; padding:6px; overflow:hidden auto; scrollbar-width:none;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:14px; transition:width .14s ease-out; }
+.lt-barra::-webkit-scrollbar{ display:none; }
+.lt-barra.aberta{ width:246px; box-shadow:0 12px 34px rgba(0,0,0,.5); }
+.lt-barra hr{ flex:none; width:100%; height:1px; margin:4px 0; border:0; background:var(--line); }
+.lt-b{ flex:none; display:flex; align-items:center; gap:12px; width:100%; min-width:0; height:38px; padding:0 9px; border:0; border-radius:9px; background:transparent; color:var(--ink); font:inherit; font-size:14px; font-weight:600; text-align:left; white-space:nowrap; cursor:pointer; overflow:hidden; }
+.lt-b:hover{ background:color-mix(in srgb,var(--accent) 14%,transparent); }
+.lt-b:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.lt-b[aria-pressed="true"]{ background:color-mix(in srgb,var(--accent) 24%,transparent); box-shadow:inset 3px 0 0 var(--accent); }
+.lt-b .lt-ic{ flex:none; width:20px; display:grid; place-items:center; font-style:normal; font-size:18px; line-height:1; color:var(--accent); }
+html[data-visual="mapa"] .lt-b .lt-ic .vi-ln{ width:20px !important; height:20px !important; vertical-align:0 !important; margin:0; }
+.lt-b > span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.lt-barra:not(.aberta) :is(.lt-b > span,.lt-b kbd){ opacity:0; }
+.lt-b kbd, .lt-tecla{ font-family:var(--num,inherit); font-size:12px; line-height:1; color:var(--muted); border:1px solid var(--line-strong); border-radius:5px; padding:4px 7px; background:var(--input,transparent); }
+
+/* janelas de Mapas e Grade, coladas na barra */
+.lt-janela{ position:absolute; z-index:11; left:62px; top:0; width:290px; max-height:100%; box-sizing:border-box; overflow:auto; scrollbar-width:thin; padding:14px; background:var(--surface); border:1px solid var(--line-strong); border-radius:14px; box-shadow:0 12px 34px rgba(0,0,0,.5); }
+.lt-janela[hidden]{ display:none; }
+.lt-janela h3{ margin:0 0 10px; font-family:var(--title); font-size:17px; font-weight:var(--title-weight,600); color:var(--accent); }
+.lt-janela h3 small{ color:var(--muted); font-size:13px; }
+.lt-mapas{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.lt-mapa{ display:grid; gap:5px; align-content:start; min-width:0; padding:4px 4px 7px; border:1px solid var(--line); border-radius:9px; background:transparent; color:var(--ink); font:inherit; font-size:12.5px; line-height:1.25; text-align:left; cursor:pointer; }
+.lt-mapa img{ width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:6px; background:var(--surface-2); }
+.lt-mapa span{ padding:0 3px; overflow-wrap:anywhere; }
+.lt-mapa:hover{ border-color:var(--accent); } .lt-mapa.on{ border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); cursor:default; }
+.lt-acoes{ display:grid; gap:6px; margin-top:12px; } .lt-acoes .btn.sm{ min-height:34px; padding:4px 12px; font-size:13px; text-align:left; }
+#mesaView.palco .lt-janela .tt-pop{ position:static; width:auto; max-height:none !important; padding:0; border:0; background:none; box-shadow:none; }
+
+/* o mapa: o que sobra por cima dele */
+#mesaView.palco .tt-main{ grid-column:2; grid-row:1; }
+#mesaView.palco .map-wrap{ padding:60px 28px 76px; }
+#mesaView.palco .tt-main > .tt-zoom{ position:absolute; z-index:5; right:12px; bottom:14px; margin:0; }
+#mesaView.palco .tt-main:not(:has(> .tt-bar)) .ef-opts{ top:12px; }
+#mesaView.palco .tt-main:has(> .tt-bar):has(> .ef-opts) .map-wrap{ padding-top:112px; } /* Jogador: a vez e as opções da Área, uma embaixo da outra */
+.pl-ordem{ left:12px; right:158px; width:fit-content; max-width:calc(100% - 170px); margin:0 auto; transform:none; box-sizing:border-box; }
+/* com muita gente na fila, os nomes rolam e os botões do turno continuam à vista */
+.pl-ordem .pl-btns{ position:sticky; right:-8px; flex:none; padding-right:8px; background:rgb(var(--tp-fundo,18,14,10)); }
+#mesaView.palco .pl-gaveta{ grid-column:3; grid-row:1; }
+
+/* título, linha "ao vivo" e guias numa linha só */
+#mesaView.palco .mesa-head h2{ margin-right:0; }
+#mesaView.palco .mesa-head .seg{ margin-left:auto; }
+#mesaView.palco .mesa-head > .mv-barra{ flex:1 1 300px; min-width:0; margin:0; padding:0 4px; border:0; background:none; flex-wrap:nowrap; }
+#mesaView.palco .mesa-head > .mv-barra + .seg{ margin-left:0; }
+#mesaView.palco .mesa-head > .mv-barra :is(.mv-st,.mv-ult){ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; }
+#mesaView.palco .mesa-head > .mv-barra .mv-ult{ margin-left:auto; }
+/* estes três estão na barra lateral; "Rolar escondido" continua à vista enquanto estiver ligado */
+#mesaView.palco .mesa-head > .mv-barra :is([data-mv="tv"],[data-ctl="fechar"],.mv-esc:not(:has(:checked))){ display:none; }
+
+/* painel da direita escondido: só os dados aparecem, no canto, quando alguém rola */
+#mesaView.palco .sem-painel .pl-gaveta{ position:absolute; z-index:8; right:12px; bottom:66px; width:300px; visibility:hidden; opacity:0; transition:opacity .2s; pointer-events:none; }
+#mesaView.palco .sem-painel .pl-gaveta > :not(.pl-dados){ display:none; }
+#mesaView.palco .sem-painel .pl-gaveta :is(.mod-row,.dice-ctl){ display:none; }
+body.lt-rolou #mesaView.palco .sem-painel .pl-gaveta{ visibility:visible; opacity:1; }
+
+/* só o mapa */
+body.lt-foco[data-view="mesa"]:has(#mesaView.palco) :is(.appbar,.mesa-head){ display:none; }
+body.lt-foco[data-view="mesa"] #mesaView.palco{ height:100dvh; padding:8px; }
+
+/* atalhos */
+.lt-teclas{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:0 26px; }
+.lt-teclas li{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.lt-tecla{ min-width:44px; min-height:32px; font-size:14px; font-weight:700; color:var(--ink); cursor:pointer; }
+.lt-tecla:hover, .lt-tecla.ouvindo{ border-color:var(--accent); color:var(--accent); }
+#atalhosDialog h3{ margin:6px 0 0; font-size:15px; }
+
+@media (prefers-reduced-motion:reduce){ .lt-barra{ transition:none; } }
+/* tela estreita: a barra vira uma fileira de ícones acima do mapa */
+@media (max-width:900px){
+  #mesaView.palco > .mesa.tt, #mesaView.palco > .mesa.tt.sem-painel{ grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; }
+  .lt-barra, .lt-barra.aberta{ width:auto; flex-direction:row; overflow:auto hidden; box-shadow:none; }
+  .lt-barra hr{ width:1px; height:26px; margin:6px 3px; } .lt-b{ width:38px; padding:0 9px; } .lt-b > span, .lt-b kbd{ display:none; }
+  #mesaView.palco .tt-main{ grid-column:1; grid-row:2; } #mesaView.palco .pl-gaveta{ grid-column:1; grid-row:3; }
+  .lt-janela{ left:0; top:60px; max-height:60dvh; } .lt-teclas{ grid-template-columns:1fr; }
+  #mesaView.palco .mesa-head > .mv-barra{ flex-basis:100%; flex-wrap:wrap; }
+}

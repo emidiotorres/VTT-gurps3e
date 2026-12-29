@@ -1,9 +1,9 @@
 "use strict";
 /* Mesa com o Tabuleiro no centro (etapa 1) e o "palco" da Mesa.
-   A Mesa abre direto no Tabuleiro, que ocupa a tela toda como um tampo de mesa. Por cima do mapa ficam as ferramentas
-   (no alto) e a ordem de ação (embaixo, como uma fila de retratos). À direita (no celular, embaixo) fica uma gaveta com guias
+   A Mesa abre direto no Tabuleiro, que ocupa a tela toda como um tampo de mesa. Por cima do mapa fica
+   a ordem de ação (embaixo, como uma fila de retratos). À direita (no celular, embaixo) fica uma gaveta com guias
    que mudam com o papel: o Jogador vê o próprio personagem, o token escolhido e as rolagens; o Mestre vê o token escolhido
-   e a campanha (NPCs e mapas). Os dados ficam sempre à mão, no pé da gaveta.
+   e a campanha (NPCs). As ferramentas e os mapas da campanha ficam na barra da esquerda (barra-lateral.ts). Os dados ficam sempre à mão, no pé da gaveta.
    As guias antigas continuam como "Ficha completa" e "Painel do Mestre". */
 (function () {
     const P = () => masterProfile();
@@ -38,15 +38,12 @@
       <h4>Atributos</h4>${attrsHtml(o)}</div>`;
     }
     function painelMestre() {
-        const npcs = Array.isArray(P().npcs) ? P().npcs : [], mapas = Array.isArray(P().mapas) ? P().mapas : [], G = TT.st();
+        const npcs = Array.isArray(P().npcs) ? P().npcs : [];
         const naMesa = new Set(sessionState.master.chars.filter(c => c.npc).map(c => c.npc));
         return `<div class="mcard mc-painel mc-mest"><h3>NPCs da campanha <small>${npcs.length}</small></h3>
         ${npcs.length ? `<ul class="mc-lista">${npcs.map(n => `<li><span>${esc(n.nome)}${naMesa.has(n.id) ? ' <small>na mesa</small>' : ''}</span><button type="button" class="btn sm" data-npc="mesa" data-id="${esc(n.id)}">＋ Mesa</button></li>`).join('')}</ul>`
             : '<p class="hint">Crie NPCs em Campanha → Personagens e NPCs.</p>'}
-        <p class="hint">Inimigos do bestiário: guia Painel do Mestre.</p></div>
-      <div class="mcard mc-painel mc-mapas"><h3>Mapas da campanha <small>${mapas.length}</small></h3>
-        ${mapas.length ? `<ul class="mc-lista">${mapas.map(m => `<li class="${G.campMap === m.id ? 'on' : ''}"><span>${esc(m.nome)}${G.campMap === m.id ? ' <small>aberto</small>' : ''}</span>${G.campMap === m.id ? '' : `<button type="button" class="btn sm" data-mapa="abrir" data-id="${esc(m.id)}">Abrir</button>`}</li>`).join('')}</ul>`
-            : '<p class="hint">Guarde mapas em Campanha → Mapas.</p>'}</div>`;
+        <p class="hint">Inimigos do bestiário: guia Painel do Mestre.</p></div>`;
     }
     const _mm = mesaMap;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
@@ -144,11 +141,6 @@
                 main.insertAdjacentHTML('beforeend', f);
             ord.remove();
         }
-        // a ajuda vira um botão "?"
-        const hint = main.querySelector('.tt-hint');
-        const bar = main.querySelector('.tt-bar');
-        if (hint && bar)
-            bar.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost sm pl-ajuda" title="${esc(hint.textContent.trim())}" data-pl="ajuda" aria-label="Ajuda do tabuleiro">?</button>`);
         // a gaveta com guias
         const grupos = {};
         cards.filter(c => c !== ord).forEach(c => { const k = tipo(c); (grupos[k] = grupos[k] || []).push(c); });
@@ -168,6 +160,7 @@
         tem.forEach(([k]) => { const sec = document.createElement('section'); sec.dataset.aba = k; sec.hidden = k !== ativa; grupos[k].forEach(c => sec.appendChild(c)); cont.appendChild(sec); });
         (grupos.dados || []).forEach(c => gav.querySelector('.pl-dados').appendChild(c));
         col.replaceWith(gav);
+        BarraLateral.montar(); // ferramentas e mapas na barra da esquerda
     }
     /* Com a barra em mais de uma linha, as opções de Área e Névoa descem para não cobrir os botões */
     function descerOpcoes() {
@@ -175,22 +168,11 @@
         if (bar)
             ef.style.top = bar.offsetTop + bar.offsetHeight + 8 + 'px';
     }
-    /* A janela da Grade abre por cima do mapa, sempre inteira: o mapa corta o que passa da borda dele */
-    function posicionarGrade() {
-        const d = document.querySelector('#mesaView.palco .tt-cfg[open]'), pop = d && d.querySelector('.tt-pop'), main = d && d.closest('.tt-main');
-        if (!pop || !main)
-            return;
-        const b = d.getBoundingClientRect(), m = main.getBoundingClientRect(), folga = 8;
-        const topo = Math.max(folga, b.bottom + 6);
-        pop.style.left = Math.max(m.left + folga, Math.min(b.left, m.right - folga - pop.offsetWidth)) + 'px';
-        pop.style.top = topo + 'px';
-        pop.style.maxHeight = Math.max(120, Math.min(m.bottom, innerHeight) - folga - topo) + 'px';
-    }
     const _rm = renderMesa;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
     renderMesa = function () {
         const c0 = document.querySelector('#mesaView .pl-conteudo'), sc = c0 ? c0.scrollTop : 0;
-        const gradeAberta = !!document.querySelector('#mesaView .tt-cfg[open]');
+        const lugar = BarraLateral.antes();
         _rm();
         const seg = document.querySelector('#mesaView .mesa-head .seg');
         if (seg) {
@@ -209,23 +191,9 @@
         if (c1)
             c1.scrollTop = sc;
         descerOpcoes();
-        const cfg = document.querySelector('#mesaView .tt-cfg');
-        if (cfg && gradeAberta) { // mudar um valor redesenha a Mesa: a janela continua aberta
-            cfg.open = true;
-            posicionarGrade();
-        }
+        BarraLateral.depois(lugar);
     };
-    document.addEventListener('toggle', ev => {
-        const d = ev.target;
-        if (d.classList && d.classList.contains('tt-cfg'))
-            posicionarGrade();
-    }, true);
-    addEventListener('resize', () => { descerOpcoes(); posicionarGrade(); });
-    addEventListener('scroll', ev => {
-        const d = ev.target;
-        if (!(d instanceof Element) || !d.classList.contains('tt-pop'))
-            posicionarGrade();
-    }, true);
+    addEventListener('resize', descerOpcoes);
     document.addEventListener('click', ev => {
         const b = ev.target.closest('[data-pl]');
         if (!b)
@@ -236,8 +204,6 @@
             g.querySelectorAll('[data-pl="aba"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
             g.querySelectorAll('.pl-conteudo > section').forEach(s => { s.hidden = s.dataset.aba !== b.dataset.v; });
         }
-        else if (b.dataset.pl === 'ajuda')
-            toast(b.title);
     });
     // entrar na Mesa pela barra do topo abre o Tabuleiro
     document.querySelectorAll('[data-view-btn="mesa"]').forEach(b => b.addEventListener('click', () => {

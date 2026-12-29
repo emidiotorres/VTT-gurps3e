@@ -33,16 +33,12 @@ body:not([data-view="mesa"]) #mesaView.palco{ display:none !important; }
 /* ferramentas flutuando no alto */
 #mesaView.palco .tt-bar{ position:absolute; z-index:5; top:12px; left:12px; right:12px; margin:0; pointer-events:none; }
 #mesaView.palco .tt-bar > *{ pointer-events:auto; }
-#mesaView.palco .tt-bar .seg, #mesaView.palco .tt-bar > .btn, #mesaView.palco .tt-zoom, #mesaView.palco .tt-cfg summary, #mesaView.palco .mv-vez{
+#mesaView.palco .tt-bar .seg, #mesaView.palco .tt-bar > .btn, #mesaView.palco .tt-zoom, #mesaView.palco .mv-vez{
   background:rgba(var(--tp-fundo,18,14,10),.92); border:1px solid rgba(var(--tp-fio,222,190,120),.28); border-radius:999px; color:var(--tp-texto,#f3e7cf); box-shadow:0 4px 14px rgba(0,0,0,.35); }
 #mesaView.palco .tt-bar > .btn{ min-height:34px; padding:4px 14px; font-size:13px; }
 #mesaView.palco .tt-zoom{ padding:2px 4px; margin-left:auto; } #mesaView.palco .tt-zoom .btn{ border:0; min-height:30px; background:transparent; color:inherit; }
-#mesaView.palco .tt-cfg summary{ padding:6px 14px; font-size:13px; }
-#mesaView.palco .tt-pop{ position:fixed; top:auto; left:auto; box-sizing:border-box; overflow-y:auto; }
-#mesaView.palco .tt-bar:has(.tt-cfg[open]){ z-index:6; } /* acima da ordem de ação e das opções de área */
 #mesaView.palco .mv-vez{ padding:6px 14px; font-size:13px; }
 #mesaView.palco .tt-bar .seg button{ color:var(--tp-texto,#f3e7cf); font-size:13px; }
-#mesaView.palco .pl-ajuda{ width:34px; min-height:34px; padding:0; border-radius:50%; background:rgba(var(--tp-fundo,18,14,10),.72); color:var(--tp-texto,#f3e7cf); border-color:rgba(var(--tp-fio,222,190,120),.28); }
 #mesaView.palco .ef-opts{ position:absolute; z-index:5; top:58px; left:12px; right:12px; }
 
 /* a ordem de ação: fila de retratos embaixo */
