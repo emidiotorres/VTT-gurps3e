@@ -38,9 +38,12 @@ const RACE_ICONS = {
     ff_guerreiro_inseto: 'assets/icons/raca-ff_guerreiro_inseto.png',
     ff_homem_inseto: 'assets/icons/raca-ff_homem_inseto.png',
     ff_homem_peixe: 'assets/icons/raca-ff_homem_peixe.png',
+    ff_homem_selvagem: 'assets/icons/raca-ff_homem_selvagem.png',
     ff_leprechaun: 'assets/icons/raca-ff_leprechaun.png',
     ff_meio_ogro: 'assets/icons/raca-ff_meio_ogro.png',
     ff_onocentauro: 'assets/icons/raca-ff_onocentauro.png',
+    ff_povo_alado: 'assets/icons/raca-ff_povo_alado.png',
+    ff_sasquatch: 'assets/icons/raca-ff_sasquatch.png',
     ff_tritao: 'assets/icons/raca-ff_tritao.png',
 };
 /* id do título do bloco → imagem. Bloco sem desenho continua com o caractere. */
