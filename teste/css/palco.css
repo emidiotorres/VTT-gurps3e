@@ -143,3 +143,21 @@ button.pl-chip{ cursor:pointer; } button.pl-chip:hover{ border-color:rgba(222,19
 #premiosBox{ max-width:var(--maxw); margin:10px auto 0; padding:0 24px; } #premiosBox:empty{ display:none; }
 #premiosBox .rc-box{ margin:0; }
 @media (max-width:900px){ #premiosBox{ padding:0 12px; } }
+
+/* ---------- Mágicas direcionadas (magia-mapa.ts) ---------- */
+#mesaView.palco .mg-barra{ z-index:7; right:auto; max-width:calc(100% - 24px); box-sizing:border-box; }
+.mg-barra .mg-nome{ font-size:15px; color:#f6dfa9; }
+.mg-passo{ display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+.mg-onde{ font-weight:700; } .mg-onde.pede{ color:#ffd98a; }
+.mg-conta, .mg-msg{ font-size:13px; color:rgba(243,231,207,.85); } .mg-aviso{ color:#ff9d8f; font-size:13px; }
+#mesaView .mg-lista{ position:absolute; z-index:6; right:12px; bottom:84px; width:290px; max-height:46%; overflow:auto; scrollbar-width:thin; border:1px solid rgba(222,190,120,.3); border-radius:12px; background:rgba(18,14,10,.92); color:#f3e7cf; font-size:13px; }
+.mg-lista summary{ padding:7px 12px; cursor:pointer; font-weight:700; } .mg-lista ul{ list-style:none; margin:0; padding:0; }
+.mg-item{ padding:7px 10px; border-top:1px solid rgba(222,190,120,.18); }
+.mg-cab{ display:flex; align-items:baseline; gap:6px; padding-left:8px; border-left:3px solid; background:none !important; }
+.mg-cab.ef-fogo{ border-color:#ff8a3d; } .mg-cab.ef-gelo{ border-color:#7fd0ff; } .mg-cab.ef-veneno{ border-color:#8be06a; } .mg-cab.ef-luz{ border-color:#ffe98a; } .mg-cab.ef-trevas{ border-color:#b48ae0; }
+.mg-cab small{ flex:1; color:rgba(243,231,207,.7); } .mg-cab button{ border:0; background:transparent; color:inherit; font-size:18px; line-height:1; cursor:pointer; padding:0 4px; }
+.mg-item > .btn{ margin-top:6px; } .mg-lista .btn.sm{ min-height:26px; padding:2px 9px; font-size:12px; }
+.mg-lista .btn.sm:not(.primary){ color:#f3e7cf; border-color:rgba(222,190,120,.3); background:transparent; }
+.mg-alvos li{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding-top:5px; } .mg-alvos li > span{ flex:1 1 90px; } .mg-alvos em{ font-style:normal; color:#f6dfa9; }
+.mg-linha{ fill:none !important; stroke-width:2.5; stroke-dasharray:7 5; stroke-linecap:round; pointer-events:none; }
+.mg-linha.rastro{ stroke-width:4; stroke-dasharray:none; } .mg-linha.longe{ stroke:#ff5a4e; }

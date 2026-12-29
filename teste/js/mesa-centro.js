@@ -34,7 +34,7 @@
       ${condsHtml(t, 'p', 'me')}
       <h4>Defesas</h4>${defsHtml(o, '', true)}
       <h4>Ataques</h4>${attacksHtml(o, '', 6)}
-      ${emTreino() ? Treino.magicas(o) : ''}
+      ${MagiaMapa.lista(o, 'me')}
       <h4>Atributos</h4>${attrsHtml(o)}</div>`;
     }
     function painelMestre() {
