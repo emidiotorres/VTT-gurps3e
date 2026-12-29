@@ -328,3 +328,7 @@ body[data-tv="1"] #handoutDialog .ho-cv{ width:auto; height:auto; max-width:96vw
 /* campanha completa em arquivo */
 .cc-btns{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; } .cc-aviso{ padding:10px 12px; border:1px solid var(--red); border-radius:10px; }
 #handoutDialog .ho-para{ justify-self:start; } #handoutDialog #hoAviso{ margin:0; } #handoutDialog .ho-quem:has([data-hopara]:not(:checked)){ opacity:.65; }
+
+/* ---------- Campo de treino do Jogador ---------- */
+.mc-alvos .cl-row{ display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 10px; }
+.tt-sel .m-defs{ margin-top:10px; } .tt-sel .tt-dist + .m-conds{ margin-top:10px; }

@@ -45,7 +45,7 @@ const MesaViva = (function () {
             return m ? { id: m, como: 'tv' } : j ? { id: j.id, como: 'tv' } : null;
         if (papel === 'mestre' && m)
             return { id: m, como: 'mestre' };
-        if (papel === 'jogador' && j)
+        if (papel === 'jogador' && j && !(typeof Treino !== 'undefined' && Treino.sozinho))
             return { id: j.id, como: 'jogador' };
         return null;
     }
