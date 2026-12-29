@@ -140,7 +140,7 @@ html[data-visual="mapa"] .vx-mode .dm small{ display:block; margin:0; white-spac
 
 /* ---------- Tabuleiro (palco) e mesa do Mestre ---------- */
 html[data-visual="mapa"]{ --vidro:color-mix(in srgb,var(--bg) 78%,transparent); }
-html[data-visual="mapa"] #mesaView.palco .tt-main{ background:radial-gradient(ellipse 75% 65% at 50% 45%,#1b150d,#070503 85%); box-shadow:inset 0 0 0 1px rgba(222,190,120,.2), 0 24px 60px rgba(0,0,0,.45); }
+html[data-visual="mapa"] #mesaView.palco .tt-main{ background:radial-gradient(ellipse 75% 65% at 50% 45%,#1b150d,#070503 85%); box-shadow:inset 0 0 0 1px rgba(var(--tp-fio,222,190,120),.2), 0 24px 60px rgba(0,0,0,.45); }
 html[data-visual="mapa"] #mesaView.palco .tt-main::before{ content:""; position:absolute; inset:0; z-index:-1; background:#d3b277; opacity:.28; -webkit-mask:url("../assets/images/relevo-mapa.webp") 50% 50%/cover no-repeat; mask:url("../assets/images/relevo-mapa.webp") 50% 50%/cover no-repeat; }
 html[data-visual="mapa"][data-theme="neon"] #mesaView.palco .tt-main, html[data-visual="mapa"][data-theme="pedra"] #mesaView.palco .tt-main{ background:radial-gradient(ellipse 75% 65% at 50% 45%,var(--surface-2),var(--bg) 85%); box-shadow:inset 0 0 0 1px var(--gold-line); }
 html[data-visual="mapa"][data-theme="neon"] #mesaView.palco .tt-main::before, html[data-visual="mapa"][data-theme="pedra"] #mesaView.palco .tt-main::before{ background:var(--accent); }
@@ -177,9 +177,9 @@ html[data-visual="mapa"] .dlg-tabs button{ background:none; font-family:var(--sa
 html[data-visual="mapa"] .dlg-tabs button[aria-selected="true"]{ background:var(--accent-soft); color:var(--accent); border-color:var(--gold-line); }
 html[data-visual="mapa"] .mcard.gm-card{ margin-top:0; }
 /* sobre o tampo escuro do tabuleiro o texto é sempre claro, também no Pergaminho */
-html[data-visual="mapa"] #mesaView.palco :is(.pl-btns .btn,.tt-bar > .btn,.ef-opts .btn){ color:#f3e7cf; border-color:rgba(222,190,120,.3); }
-html[data-visual="mapa"] #mesaView.palco :is(.pl-btns .btn,.tt-bar > .btn,.ef-opts .btn):hover{ background:rgba(222,190,120,.16); border-color:rgba(222,190,120,.7); }
-html[data-visual="mapa"] #mesaView.palco :is(.tt-bar,.ef-opts) .seg button:is([aria-selected="true"],[aria-pressed="true"]){ background:rgba(222,190,120,.18); color:#f6dfa9; }
+html[data-visual="mapa"] #mesaView.palco :is(.pl-btns .btn,.tt-bar > .btn,.ef-opts .btn){ color:var(--tp-texto,#f3e7cf); border-color:rgba(var(--tp-fio,222,190,120),.3); }
+html[data-visual="mapa"] #mesaView.palco :is(.pl-btns .btn,.tt-bar > .btn,.ef-opts .btn):hover{ background:rgba(var(--tp-fio,222,190,120),.16); border-color:rgba(var(--tp-fio,222,190,120),.7); }
+html[data-visual="mapa"] #mesaView.palco :is(.tt-bar,.ef-opts) .seg button:is([aria-selected="true"],[aria-pressed="true"]){ background:rgba(var(--tp-fio,222,190,120),.18); color:var(--tp-forte,#f6dfa9); }
 html[data-visual="mapa"][data-theme="pergaminho"] #mesaView.palco .tt-main .vi-ln{ color:#e2c388; }
-html[data-visual="mapa"] #mesaView.palco .ef-opts .seg{ background:rgba(0,0,0,.35); border-color:rgba(222,190,120,.3); }
+html[data-visual="mapa"] #mesaView.palco .ef-opts .seg{ background:rgba(0,0,0,.35); border-color:rgba(var(--tp-fio,222,190,120),.3); }
 html[data-visual="mapa"] :is(#castDialog,#combatDialog) :is(input[type="number"],input[type="text"],select){ min-height:38px; padding:5px 10px; border:1px solid var(--line-strong); border-radius:8px; background-color:var(--input); color:var(--ink); }
