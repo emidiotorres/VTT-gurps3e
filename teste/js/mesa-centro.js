@@ -169,10 +169,28 @@
         (grupos.dados || []).forEach(c => gav.querySelector('.pl-dados').appendChild(c));
         col.replaceWith(gav);
     }
+    /* Com a barra em mais de uma linha, as opções de Área e Névoa descem para não cobrir os botões */
+    function descerOpcoes() {
+        const ef = document.querySelector('#mesaView.palco .ef-opts'), bar = ef && document.querySelector('#mesaView.palco .tt-bar');
+        if (bar)
+            ef.style.top = bar.offsetTop + bar.offsetHeight + 8 + 'px';
+    }
+    /* A janela da Grade abre por cima do mapa, sempre inteira: o mapa corta o que passa da borda dele */
+    function posicionarGrade() {
+        const d = document.querySelector('#mesaView.palco .tt-cfg[open]'), pop = d && d.querySelector('.tt-pop'), main = d && d.closest('.tt-main');
+        if (!pop || !main)
+            return;
+        const b = d.getBoundingClientRect(), m = main.getBoundingClientRect(), folga = 8;
+        const topo = Math.max(folga, b.bottom + 6);
+        pop.style.left = Math.max(m.left + folga, Math.min(b.left, m.right - folga - pop.offsetWidth)) + 'px';
+        pop.style.top = topo + 'px';
+        pop.style.maxHeight = Math.max(120, Math.min(m.bottom, innerHeight) - folga - topo) + 'px';
+    }
     const _rm = renderMesa;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
     renderMesa = function () {
         const c0 = document.querySelector('#mesaView .pl-conteudo'), sc = c0 ? c0.scrollTop : 0;
+        const gradeAberta = !!document.querySelector('#mesaView .tt-cfg[open]');
         _rm();
         const seg = document.querySelector('#mesaView .mesa-head .seg');
         if (seg) {
@@ -190,7 +208,24 @@
         const c1 = document.querySelector('#mesaView .pl-conteudo');
         if (c1)
             c1.scrollTop = sc;
+        descerOpcoes();
+        const cfg = document.querySelector('#mesaView .tt-cfg');
+        if (cfg && gradeAberta) { // mudar um valor redesenha a Mesa: a janela continua aberta
+            cfg.open = true;
+            posicionarGrade();
+        }
     };
+    document.addEventListener('toggle', ev => {
+        const d = ev.target;
+        if (d.classList && d.classList.contains('tt-cfg'))
+            posicionarGrade();
+    }, true);
+    addEventListener('resize', () => { descerOpcoes(); posicionarGrade(); });
+    addEventListener('scroll', ev => {
+        const d = ev.target;
+        if (!(d instanceof Element) || !d.classList.contains('tt-pop'))
+            posicionarGrade();
+    }, true);
     document.addEventListener('click', ev => {
         const b = ev.target.closest('[data-pl]');
         if (!b)
