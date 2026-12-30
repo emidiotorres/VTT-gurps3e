@@ -602,7 +602,10 @@ const MesaViva = (function () {
             redesenhar();
         };
         document.addEventListener('pointerup', fim);
-        document.addEventListener('pointercancel', fim);
+        document.addEventListener('pointercancel', () => { if (d) {
+            d = null;
+            redesenhar();
+        } }); // interrompido: o token volta
     })();
     /* ---------- Rolagens: as dos jogadores aparecem para todos; o Mestre pode rolar escondido ---------- */
     function novaRolagem(r, minha) {
@@ -804,7 +807,7 @@ const MesaViva = (function () {
                 return;
             canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
             canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() });
-        } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => { enviarPerto(); enviarEstado(false); }, tvPerto, temTV: () => tvPerto() || pessoas().some(p => p.papel === 'tv'), get como() { return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, enviarMeu, get conectado() { return conectado; }, get snap() { return snap; }, get zoom() { return zoom; },
+        } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => { enviarPerto(); enviarEstado(false); }, tvPerto, temTV: () => tvPerto() || pessoas().some(p => p.papel === 'tv'), get como() { return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, enviarMeu, get conectado() { return conectado; }, get snap() { return snap; }, get zoom() { return zoom; }, porZoom(z) { zoom = z; },
         pedirArea(p) { const m = meu(); if (m)
             pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();
