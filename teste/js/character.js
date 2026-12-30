@@ -394,7 +394,7 @@ const OPT_RULES = [
         ] },
     { g: 'Magia', plugin: 'magia', items: [
             { k: 'mana', sel: [['nula', 'Nula'], ['baixa', 'Baixa (−5, só magos)'], ['normal', 'Normal (só magos)'], ['alta', 'Alta (qualquer um)'], ['muito_alta', 'Muito alta (qualquer um)']], l: 'Nível de mana da campanha', d: 'Define quem realiza mágicas e com que redutor. Magia, pág. 6.' },
-            { k: 'magiaDireta', l: 'Mágica de projétil acerta sem teste de arremesso', d: 'Regra da casa: passou no teste da mágica, o projétil acerta. O alvo ainda pode se defender. Desligado, vale o livro: depois da mágica, um teste de Arremesso de Mágica para acertar. Magia, pág. 94.' },
+            { k: 'magiaDireta', l: 'Mágica de projétil ou jato acerta sem segundo teste', d: 'Regra da casa: passou no teste da mágica, ela acerta. O alvo ainda pode se defender. Desligado, vale o livro: depois da mágica, um teste de Arremesso de Mágica (projétil) ou de Jato Mágico (jato) para acertar. Magia, pág. 94.' },
             { k: 'illiterateMage', l: 'Mago analfabeto paga o dobro', d: 'Mágicas que exigem AM 2+ ou IQ 13+ custam o dobro (mínimo 2) para quem não é alfabetizado. Magia, pág. 92.' },
             { k: 'amLimits', l: 'Permitir limitações da Aptidão Mágica', d: 'Uma Única Escola, Solitária, Sol, Estrelas e Lua. Magia, pág. 93.' },
             { k: 'coldIron', l: 'Ferro frio', d: 'Magos não usam armadura nem carregam equipamento de ferro; a ficha avisa. Regra opcional, Magia, pág. 94.' },

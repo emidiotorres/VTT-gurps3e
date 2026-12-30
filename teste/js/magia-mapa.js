@@ -247,10 +247,10 @@ const MagiaMapa = (function () {
             MV().enviarMeu();
         return `gastou ${n} ${k.toUpperCase()}`;
     }
-    /* regra da casa (Daniel, 29/12/2026): passou na mágica de projétil, acertou. A campanha pode voltar à regra do livro */
+    /* regra da casa (Daniel, 29/12/2026): passou na mágica de projétil ou de jato, acertou. A campanha pode voltar à regra do livro */
     function semArremesso(m) {
         const R = m.op.scope === 'm' ? masterProfile().rules : campaignProfile ? campaignProfile.rules : m.op.sheet.campaign;
-        return m.modo === 'projetil' && ((R || {}).magiaDireta ?? true);
+        return (R || {}).magiaDireta ?? true;
     }
     function lancar() {
         const m = mira, k = conta(m, m.alvo);
@@ -270,7 +270,7 @@ const MagiaMapa = (function () {
             }
             if (m.modo === 'projetil' || m.modo === 'jato') {
                 if (semArremesso(m)) {
-                    acertou(m, k, `Funcionou e acertou: ${gasto}.`);
+                    acertou(m, k, `Funcionou${k.alvo ? ' e acertou' : ''}: ${gasto}.`);
                     return;
                 }
                 m.fase = 'atacar';
@@ -503,8 +503,10 @@ const MagiaMapa = (function () {
         previa(p);
     }, true);
     document.addEventListener('pointercancel', () => { toque = null; }, true);
-    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && mira && !mira.esperando && !document.querySelector('dialog[open]'))
-        fechar(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && mira && !mira.esperando && !document.querySelector('dialog[open]')) {
+        ev.stopImmediatePropagation();
+        fechar();
+    } }, true); // o Esc cancela só a mira, sem fechar a guia da barra lateral
     /* ---------- Mágicas no mapa: aplicar dano, cura e resistência ---------- */
     const espera = mg => (mg.alvos || []).some(x => !x.r);
     const FATOR = t => /corte/.test(t) ? 1.5 : /perf/.test(t) ? 2 : 1; // depois da RD, como nas armas (Módulo Básico, Dano)
@@ -551,7 +553,8 @@ const MagiaMapa = (function () {
         if (!areas.length)
             return ''; // a mais nova em cima
         const L = V ? [] : TT.list(), eu = V && Cloud.user ? Cloud.user.id : null;
-        return `<details class="mg-lista" ${listaAberta ? 'open' : ''}><summary>Mágicas no mapa <b>${areas.length}</b></summary><ul>${areas.map(a => {
+        // enquanto a pessoa mira, a lista fica fechada para não cobrir os alvos
+        return `<details class="mg-lista" ${listaAberta && !mirando() ? 'open' : ''}><summary>Mágicas no mapa <b>${areas.length}</b></summary><ul>${areas.map(a => {
             const mg = a.mg, pode = !V || (a.dono && a.dono === eu);
             return `<li class="mg-item"><div class="mg-cab ef-${esc(a.cor)}"><b>${esc(a.nome)}</b><small>${esc([mg.quem, mg.errou ? 'errou' : mg.inst ? '' : mg.dur].filter(Boolean).join(' · '))}</small>${pode ? `<button type="button" data-mg="tirar" data-id="${esc(a.id)}" aria-label="Encerrar ${esc(a.nome)}" title="Encerrar a mágica">×</button>` : ''}</div>${V ? '' : `${mg.por ? `<button type="button" class="btn sm" data-mg="turno" data-id="${esc(a.id)}" title="Todos os que estão na área agora">💥 Dano do turno ${esc(mg.por.e)}</button>` : ''}${(mg.alvos || []).length ? `<ul class="mg-alvos">${mg.alvos.map(al => linhaAlvo(a, al, L)).join('')}</ul>` : ''}`}</li>`;
         }).join('')}</ul></details>`;
