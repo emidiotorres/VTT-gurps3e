@@ -59,6 +59,21 @@ function comFichaDeNpc(st, fn) {
         CoreEngine.camp = antes.campaign;
     }
 }
+/* o mesmo para o Jogador: a ficha avulsa segue a campanha em que ele entrou ou, sem campanha, o que já vem marcado nela */
+function comFichaDoJogador(st, fn) {
+    const antes = characterState, conta = derived;
+    try {
+        characterState = st;
+        if (campaignProfile)
+            applyProfile(campaignProfile);
+        return fn();
+    }
+    finally {
+        characterState = antes;
+        derived = conta;
+        CoreEngine.camp = antes.campaign;
+    }
+}
 (function () {
     const chip = $('papelChip');
     function aplicarPapel() {
