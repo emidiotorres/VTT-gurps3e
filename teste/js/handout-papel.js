@@ -12,15 +12,15 @@ const HandoutPapel = (function () {
     const MODELOS = {
         carta: { n: 'Carta', h: 1200, mx: 110, my: 120, papel: ['#efdfb8', '#c9a86c'], tinta: '#3a2615', letra: 'mao', titulo: '"IM Fell English"', tt: 50, assDir: true,
             ex: { titulo: '', texto: 'Meu caro amigo,\n\nEscreva aqui o recado.', ass: 'Um aliado' } },
-        procurado: { n: 'Cartaz de procurado', h: 1200, mx: 90, my: 100, papel: ['#e6cf9d', '#b98f52'], tinta: '#2c1a0d', letra: 'antiga', titulo: '"Pirata One"', tt: 120, centro: true,
+        procurado: { n: 'Cartaz de procurado', h: 1200, mx: 110, my: 112, papel: ['#e6cf9d', '#b98f52'], tinta: '#2c1a0d', letra: 'antiga', titulo: '"Pirata One"', tt: 120, centro: true,
             ex: { titulo: 'Procurado', texto: 'Vivo ou morto.\nRecompensa: 500 moedas de prata.', ass: 'Por ordem do Barão' } },
-        grimorio: { n: 'Página de grimório', h: 1200, mx: 125, my: 130, papel: ['#e2cc9a', '#96703e'], tinta: '#331a10', letra: 'antiga', titulo: '"Pirata One"', tt: 66,
+        grimorio: { n: 'Página de grimório', h: 1200, mx: 140, my: 165, papel: ['#e2cc9a', '#96703e'], tinta: '#331a10', letra: 'antiga', titulo: '"Pirata One"', tt: 66,
             ex: { titulo: 'Do Fogo e da Sombra', texto: 'Escreva aqui o que a página revela.', ass: '' } },
-        bilhete: { n: 'Bilhete', h: 620, mx: 80, my: 80, papel: ['#f0e6cb', '#d3bd8f'], tinta: '#2a2a3a', letra: 'mao', titulo: '"Caveat"', tt: 48,
+        bilhete: { n: 'Bilhete', h: 600, mx: 95, my: 85, papel: ['#f0e6cb', '#d3bd8f'], tinta: '#2a2a3a', letra: 'mao', titulo: '"Caveat"', tt: 48,
             ex: { titulo: '', texto: 'Meia-noite, no cais velho. Venha só.', ass: '' } },
-        documento: { n: 'Documento datilografado', h: 1200, mx: 105, my: 115, papel: ['#f4f1e6', '#ddd6c2'], tinta: '#22211f', letra: 'maquina', titulo: '"Special Elite"', tt: 42,
+        documento: { n: 'Documento datilografado', h: 1200, mx: 130, my: 140, papel: ['#f4f1e6', '#ddd6c2'], tinta: '#22211f', letra: 'maquina', titulo: '"Special Elite"', tt: 42,
             ex: { titulo: 'Relatório confidencial', texto: 'Escreva aqui o conteúdo do documento.', ass: 'Agente responsável' } },
-        terminal: { n: 'Tela futurista', h: 1000, mx: 85, my: 110, papel: ['#071a24', '#030b12'], tinta: '#8ff3ff', letra: 'digital', titulo: '"Oxanium"', tt: 44,
+        terminal: { n: 'Tela futurista', h: 1200, mx: 115, my: 125, papel: ['#071a24', '#030b12'], tinta: '#8ff3ff', letra: 'digital', titulo: '"Oxanium"', tt: 44,
             ex: { titulo: 'Mensagem recebida', texto: 'Escreva aqui a transmissão.', ass: 'Fim da transmissão' } },
     };
     const LACRES = { nenhum: ['Sem lacre', ''], vermelho: ['Vermelho', '#8f1d1a'], azul: ['Azul', '#1f3f78'], verde: ['Verde', '#23603a'], preto: ['Preto', '#26221f'] };
@@ -38,6 +38,41 @@ const HandoutPapel = (function () {
             imagens.set(src, new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }));
         }
         return imagens.get(src);
+    }
+    /* papéis e lacres prontos. Aberto como arquivo (file://) a imagem impediria salvar o PNG, então vale o papel desenhado */
+    const artes = new Map();
+    function arte(n) {
+        if (location.protocol === 'file:')
+            return Promise.resolve(null);
+        if (!artes.has(n))
+            artes.set(n, new Promise(ok => {
+                const i = new Image(), falhou = () => { artes.delete(n); ok(null); };
+                i.onload = () => ok(i);
+                i.onerror = falhou;
+                setTimeout(() => { if (!i.complete)
+                    falhou(); }, 8000);
+                i.src = 'assets/papeis/' + n + '.webp';
+            }));
+        return artes.get(n);
+    }
+    /* folha mais alta que a imagem: topo e pé inteiros, e a faixa do meio repetida em espelho para não deformar os enfeites */
+    function folha(g, H, im) {
+        const k = W / im.width, h = im.height * k;
+        if (H <= h + 1) {
+            g.drawImage(im, 0, 0, W, H);
+            return;
+        }
+        const a = h * .45, f = h * .1, n = Math.max(1, Math.round((H - 2 * a) / f)) | 1, p = (H - 2 * a) / n;
+        g.drawImage(im, 0, 0, im.width, a / k, 0, 0, W, a + .5);
+        for (let i = 0; i < n; i++) {
+            g.save();
+            g.translate(0, a + (i % 2 ? i + 1 : i) * p);
+            if (i % 2)
+                g.scale(1, -1);
+            g.drawImage(im, 0, a / k, im.width, f / k, 0, 0, W, p + .5);
+            g.restore();
+        }
+        g.drawImage(im, 0, (h - a) / k, im.width, a / k, 0, H - a, W, a);
     }
     const fontes = (L) => Promise.race([Promise.all(L.map(f => document.fonts.load(`40px ${f}`, 'Aãç').catch(() => []))), new Promise(ok => setTimeout(ok, 2500))]);
     function quebrar(g, texto, larg) {
@@ -207,7 +242,39 @@ const HandoutPapel = (function () {
         }
         g.restore();
     }
-    function lacre(g, x, y, cor, sinal, r) {
+    function lacreDeCera(g, x, y, sinal, selo) {
+        g.save();
+        g.translate(x, y);
+        g.shadowColor = 'rgba(0,0,0,.5)';
+        g.shadowBlur = 10;
+        g.shadowOffsetY = 5;
+        g.drawImage(selo, -76, -76, 152, 152);
+        g.shadowColor = 'transparent';
+        const marca = (cor, d) => {
+            g.fillStyle = cor;
+            if (sinal) {
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                g.font = fonte('"Marcellus SC"', sinal.length > 1 ? 38 : 58);
+                g.fillText(sinal, d, d);
+                return;
+            }
+            g.beginPath();
+            for (let i = 0; i < 16; i++) {
+                const t = i * Math.PI / 8 - Math.PI / 2, q = i % 2 ? 11 : i % 4 ? 22 : 34;
+                g[i ? 'lineTo' : 'moveTo'](Math.cos(t) * q + d, Math.sin(t) * q + d);
+            }
+            g.fill();
+        };
+        marca('rgba(255,225,215,.32)', 1.6);
+        marca('rgba(0,0,0,.42)', 0);
+        g.restore();
+    }
+    function lacre(g, x, y, cor, sinal, r, selo) {
+        if (selo) {
+            lacreDeCera(g, x, y, sinal, selo);
+            return;
+        }
         g.save();
         g.translate(x, y);
         g.shadowColor = 'rgba(0,0,0,.5)';
@@ -254,11 +321,12 @@ const HandoutPapel = (function () {
     async function desenhar(cv, c) {
         const M = MODELOS[c.modelo] || MODELOS.carta, L = LETRAS[c.letra] || LETRAS[M.letra], vez = String(+(cv.dataset.vez || 0) + 1);
         cv.dataset.vez = vez;
-        const [img] = await Promise.all([imagem(c.img), fontes([L.f, M.titulo, '"Marcellus SC"'])]);
+        const comLacre = !!LACRES[c.lacre] && c.lacre !== 'nenhum';
+        const [img, fundo, selo] = await Promise.all([imagem(c.img), arte(MODELOS[c.modelo] ? c.modelo : 'carta'), comLacre ? arte('lacre-' + c.lacre) : null, fontes([L.f, M.titulo, '"Marcellus SC"'])]);
         if (cv.dataset.vez !== vez)
             return; // já pediram um desenho mais novo
         const g = cv.getContext('2d'), larg = W - 2 * M.mx, titulo = (c.titulo || '').trim(), ass = (c.ass || '').trim(), texto = (c.texto || '').replace(/\s+$/, '');
-        const cor = LACRES[c.lacre] && c.lacre !== 'nenhum' ? LACRES[c.lacre][1] : '';
+        const cor = comLacre ? LACRES[c.lacre][1] : '';
         // 1) medidas: o texto encolhe até caber; se nem assim couber, a folha cresce
         let tt = M.tt, linT = [];
         if (titulo)
@@ -289,7 +357,10 @@ const HandoutPapel = (function () {
         cv.height = H;
         const r = sorteio(c.semente);
         g.save();
-        papel(g, H, M, c, r);
+        if (fundo)
+            folha(g, H, fundo);
+        else
+            papel(g, H, M, c, r);
         let y = M.my;
         g.fillStyle = M.tinta;
         g.textBaseline = 'top';
@@ -335,7 +406,7 @@ const HandoutPapel = (function () {
         if (c.mancha && c.mancha !== 'nenhuma')
             manchas(g, H, c.mancha, r);
         if (cor)
-            lacre(g, W - M.mx - 58, H - M.my - 44, cor, (c.sinal || '').trim().slice(0, 2), r);
+            lacre(g, W - M.mx - 58, H - M.my - 44, cor, (c.sinal || '').trim().slice(0, 2), r, selo);
         g.restore();
     }
     return { desenhar, MODELOS, LETRAS, LACRES, MANCHAS };
