@@ -1,0 +1,91 @@
+/* Temas Branco e preto (fundo branco, letras pretas) e Preto e branco (fundo preto, letras brancas). Só na tela.
+   Nada de cor na interface: só ficam coloridos os avisos (PV, erro, acerto) e as áreas de mágica e condições do Tabuleiro.
+   As variáveis --tp-* são as cores do tampo da Mesa (css/palco.css e css/visual.css). */
+html[data-theme="branco"]{
+  --bg:#fff; --bg-glow:transparent; --bg-glow2:transparent;
+  --surface:#fff; --surface-hi:#fff; --surface-2:#f2f2f2; --input:#fff;
+  --ink:#000; --ink-soft:#262626; --muted:#595959; --line:#d0d0d0; --line-strong:#767676;
+  --accent:#000; --accent-soft:rgba(0,0,0,.07); --accent-2:#404040;
+  --primary:#000; --primary-hi:#2b2b2b; --primary-ink:#fff;
+  --mark:rgba(0,0,0,.14); --mark-ink:#000;
+  --red:#b3140c; --red-bg:#fbe9e8; --ok:#1c6b2c; --warnc:#8a5200;
+  --race:#262626; --race-bg:rgba(0,0,0,.05); --race-line:#767676;
+  --focus:#000; --shadow:0 10px 28px rgba(0,0,0,.14); --shadow-sm:none;
+  --frame:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,.1));
+  --die-face:#1c1c1c; --die-edge:#000; --die-pip:#fff; --die-pip-red:#fff; --die-shine:#5a5a5a; --die-shade:0,0,0;
+  --tp-fio:0,0,0; --tp-fundo:255,255,255; --tp-texto:#000; --tp-forte:#000; --tp-suave:0,0,0; --tp-vez:0,0,0;
+  --peca:#fff; --peca-ink:#000; --peca-npc:#000; --peca-npc-ink:#fff;
+  color-scheme:light;
+}
+html[data-theme="preto"]{
+  --bg:#000; --bg-glow:transparent; --bg-glow2:transparent;
+  --surface:#000; --surface-hi:#0a0a0a; --surface-2:#161616; --input:#000;
+  --ink:#fff; --ink-soft:#dedede; --muted:#a6a6a6; --line:#333; --line-strong:#7a7a7a;
+  --accent:#fff; --accent-soft:rgba(255,255,255,.12); --accent-2:#bdbdbd;
+  --primary:#fff; --primary-hi:#fff; --primary-ink:#000;
+  --mark:rgba(255,255,255,.24); --mark-ink:#fff;
+  --red:#ff8a80; --red-bg:rgba(255,90,78,.16); --ok:#8fd694; --warnc:#f0c060;
+  --race:#dedede; --race-bg:rgba(255,255,255,.07); --race-line:#7a7a7a;
+  --focus:#fff; --shadow:0 10px 28px rgba(0,0,0,.6); --shadow-sm:none;
+  --frame:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.1));
+  --die-face:#fff; --die-edge:#c4c4c4; --die-pip:#000; --die-pip-red:#000; --die-shade:0,0,0;
+  --tp-fio:255,255,255; --tp-fundo:0,0,0; --tp-texto:#fff; --tp-forte:#fff; --tp-suave:255,255,255; --tp-vez:255,255,255;
+  --peca:#fff; --peca-ink:#000; --peca-npc:#000; --peca-npc-ink:#fff;
+  color-scheme:dark;
+}
+html:is([data-theme="branco"],[data-theme="preto"]){ --rc:var(--accent) !important; --rcx:var(--accent) !important; --gold-line:color-mix(in srgb,var(--accent) 40%,transparent); }
+
+/* ---------- os dois ---------- */
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) .vi-relevo{ opacity:.16; }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) body[data-view="inicio"] .vi-relevo{ opacity:.4; }
+html:is([data-theme="branco"],[data-theme="preto"]) :is(.bl-front,.l-front){ background:var(--accent); }
+html:is([data-theme="branco"],[data-theme="preto"]) :is(.brand-logo,.home-logo img){ filter:none; }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) .hc-gem i.hc-img{ background:var(--accent); }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) .tray{ background:var(--surface-2); border-color:var(--line-strong); box-shadow:none; }
+html:is([data-theme="branco"],[data-theme="preto"]) .tray-idle{ color:var(--muted); }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) .hd-die .face{ background:var(--die-face) !important; box-shadow:inset 0 0 0 1px var(--die-edge) !important; }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) .hd-die .face i{ background:var(--die-pip) !important; box-shadow:none !important; }
+html:is([data-theme="branco"],[data-theme="preto"]) .rr-verdict.crit-ok{ color:var(--primary-ink); background:var(--primary); border-color:var(--primary); box-shadow:none; }
+html:is([data-theme="branco"],[data-theme="preto"]) :is(.race-medal .rm-face){ color:var(--primary-ink); background:var(--primary); border-color:var(--primary); box-shadow:none; text-shadow:none; }
+html:is([data-theme="branco"],[data-theme="preto"]) .race-medal .rm-ico{ background:var(--primary-ink); }
+/* etiquetas sem cor: o texto delas já diz o que é */
+html:is([data-theme="branco"],[data-theme="preto"]) :is(.tag.cut,.tag.imp,.tag.cr,.diff,.vx-trait em,.ars-k.armadura,.ars-k.distancia,.ars-k.item,.tag-restricao){ color:var(--ink); border-color:var(--line-strong); background:transparent; }
+/* fadiga em cinza; no painel do Mestre o PV cheio é da cor do texto e só ganha cor quando baixa */
+html:is([data-theme="branco"],[data-theme="preto"]) .res-pv .fill.ok{ background:var(--accent); }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) .vx-res.pf .vx-bar span, html:is([data-theme="branco"],[data-theme="preto"]) .res-pf .fill.ok{ background:var(--muted); box-shadow:none; }
+
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView .map:not(.com-fundo) > svg > path:first-of-type{ stroke:rgba(var(--tp-fio),.4); fill:transparent; }
+
+/* Mesa: tampo liso, com peça branca para personagem e preta para NPC */
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .tt-main{ background:var(--bg); box-shadow:inset 0 0 0 1px var(--line-strong); }
+html[data-visual]:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .tt-main::before{ background:var(--accent); opacity:.1; }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .tt-main::after{ box-shadow:none; }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .token{ background:var(--peca); color:var(--peca-ink); border-color:var(--peca-ink); box-shadow:0 0 0 2px var(--peca), 0 4px 10px rgba(0,0,0,.45); }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .token.npc{ background:var(--peca-npc); color:var(--peca-npc-ink); border-color:var(--peca-npc-ink); box-shadow:0 0 0 2px var(--peca-npc), 0 4px 10px rgba(0,0,0,.45); }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .token.turn{ box-shadow:0 0 0 3px var(--bg), 0 0 0 7px var(--accent); }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView.palco .token.sel{ outline-color:var(--accent); }
+html:is([data-theme="branco"],[data-theme="preto"]) .pl-chip i{ background:var(--peca); color:var(--peca-ink); border-color:var(--line-strong); }
+html:is([data-theme="branco"],[data-theme="preto"]) .pl-chip.npc i{ background:var(--peca-npc); color:var(--peca-npc-ink); border-color:var(--line-strong); }
+html:is([data-theme="branco"],[data-theme="preto"]) .pl-chip.turn{ background:var(--primary); color:var(--primary-ink); border-color:var(--primary); box-shadow:none; }
+html:is([data-theme="branco"],[data-theme="preto"]) .tt-foot{ fill:rgba(128,128,128,.25); stroke:var(--accent); }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView .map:not(.com-fundo) :is(#ttHi,#mvHi,#ttLine):not([stroke="#ff5a4e"]){ stroke:var(--accent); }
+html:is([data-theme="branco"],[data-theme="preto"]) #mesaView .map:not(.com-fundo) path:is(#ttHi,#mvHi){ fill:rgba(128,128,128,.3); }
+
+/* ---------- só no fundo branco: o que foi feito para tampo escuro ---------- */
+html[data-theme="branco"] :is(.block h2,.attr .abbr,.ledger .big,.home-ask,.home-card b,.logo-face b,.vx-attr .ab){ text-shadow:none !important; }
+html[data-theme="branco"] :is(section.block,.attr,.home-card,.vx-portrait,.vx-frame){ box-shadow:none !important; }
+html[data-visual][data-theme="branco"] .home-card:is(:hover,:focus-visible){ box-shadow:0 12px 30px rgba(0,0,0,.16) !important; }
+html[data-visual][data-theme="branco"] dialog{ box-shadow:0 30px 80px rgba(0,0,0,.35); }
+html[data-visual][data-theme="branco"] dialog::backdrop{ background:rgba(0,0,0,.5); }
+html[data-visual][data-theme="branco"] .fab-dice{ box-shadow:0 4px 14px rgba(0,0,0,.25); }
+html[data-theme="branco"] .ledger-parts .warn, html[data-theme="branco"] .ledger-left.neg{ color:var(--red); }
+html[data-theme="branco"] .vx-bar{ background:#d0d0d0; }
+html[data-theme="branco"] .map-wrap{ background:#fff; }
+
+html[data-theme="branco"] #mesaView.palco .map{ filter:none; }
+html[data-theme="branco"] #mesaView.palco .token em{ background:#fff; color:#000; }
+html[data-theme="branco"] .pl-chip{ background:rgba(0,0,0,.05); }
+html[data-theme="branco"] :is(.ef-nome,.ef-opts .seg){ background:#fff !important; color:#000; }
+html[data-theme="branco"] .ef-chip, html[data-theme="branco"] .ef-chip.ef-luz{ color:#000; }
+html[data-theme="branco"] .mg-onde.pede{ color:#000; text-decoration:underline; }
+html[data-theme="branco"] .mg-aviso{ color:var(--red); }

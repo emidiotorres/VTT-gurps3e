@@ -103,7 +103,37 @@ function renderSession() {
 }
 /* ---------- Ficha do jogador na Mesa ---------- */
 function playerSheet() { const P = sessionState.player; return P.source === 'current' ? characterState : P.sheet; }
+/* ---------- Campo do Jogador ----------
+   O Jogador nunca usa sessionState.master nem sessionState.mesa: são do Mestre, que pode estar neste mesmo navegador.
+   O campo dele fica em sessionState.treino { npcs, mesa, track }. Sem a mesa de um Mestre, é o campo de treino (treino.ts). */
+function campoDoJogador() { return typeof papel !== 'undefined' && papel === 'jogador' && document.body.dataset.tv !== '1'; }
+function treino() {
+    const S = sessionState;
+    if (!S.treino || typeof S.treino !== 'object')
+        S.treino = {};
+    const T = S.treino;
+    T.chars = [];
+    if (!Array.isArray(T.npcs))
+        T.npcs = [];
+    return T;
+}
+/** Treinando: papel de Jogador e fora da mesa ao vivo. */
+function emTreino() { return campoDoJogador() && !(typeof MesaViva !== 'undefined' && MesaViva && MesaViva.como === 'jogador'); }
+/** Quem está em campo: o do Jogador ou o do Mestre. */
+function campo() { return campoDoJogador() ? treino() : sessionState.master; }
+/* PV, PF e condições do treino são à parte dos da mesa ao vivo. Trocou de personagem, recomeça cheio (as anotações ficam). */
+function trackDeTreino(sh) {
+    const T = treino(), nome = sheetName(sh), velho = T.track || sessionState.player.track;
+    if (!T.track || T.track.charName !== nome) {
+        T.track = newTrack(nome, sh && sh.meta ? sh.meta.jogador : '');
+        if (velho)
+            T.track.notes = velho.notes || '';
+    }
+    return T.track;
+}
 function playerTrack() {
+    if (emTreino())
+        return trackDeTreino(playerSheet());
     const P = sessionState.player, sh = playerSheet();
     if (!P.track)
         P.track = newTrack(sheetName(sh), sh && sh.meta ? sh.meta.jogador : '');
@@ -141,10 +171,10 @@ document.addEventListener('click', ev => {
     }
 });
 /* ---------- Arquivos ---------- */
-function pickFiles(multi, cb) {
+function pickFiles(multi, cb, aceita = 'application/json,.json') {
     const inp = document.createElement('input');
     inp.type = 'file';
-    inp.accept = 'application/json,.json';
+    inp.accept = aceita;
     inp.multiple = !!multi;
     inp.onchange = () => { if (inp.files.length)
         cb([...inp.files]); };
@@ -225,10 +255,13 @@ async function importSession(file) {
                 alert('O arquivo de sessão está incompleto (sem dados de acompanhamento).');
                 return;
             }
-            const cur = S.player.track;
+            const cur = emTreino() ? treino().track : S.player.track;
             if (cur && (cur.entries.length || cur.inventory.length || cur.diary.length) && !confirm(`Substituir o acompanhamento atual pelo de “${data.character || data.track.charName}”?`))
                 return;
-            S.player.track = data.track;
+            if (emTreino())
+                treino().track = data.track;
+            else
+                S.player.track = data.track;
             S.player.sheet = data.sheet || null;
             S.player.source = data.sheet ? 'import' : 'current';
             S.mode = 'jogador';

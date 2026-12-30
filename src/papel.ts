@@ -10,6 +10,38 @@ const PAPEIS = {
 let papel = null;
 try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } catch (e) {}
 
+/* põe uma cópia do NPC na mesa. A cópia guarda de onde veio (npc), para acompanhar as mudanças da ficha */
+/* abre na Ficha um NPC já preenchido, ainda sem salvar na campanha (usado pelo gerador) */
+let abrirNpcNovo: (st: Ficha) => void = () => {};
+function npcNaMesa(n){ const data = JSON.parse(JSON.stringify(n.sheet)); sessionState.master.chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), 'NPC'), addedAt: Date.now(), npc: n.id }); }
+
+/* ---------- O NPC segue as regras da campanha do Mestre ----------
+   Com um NPC aberto na Ficha, campaignProfile passa a ser a campanha do Mestre (pontos, limites, livros, regras, restrições e arsenal).
+   Isso não é gravado: a campanha em que a pessoa joga (CAMPAIGN_KEY) volta quando o NPC é salvo ou cancelado.
+   npcPontos, na ficha, é a pontuação própria de um NPC; sem ele, valem os pontos da campanha. */
+function perfilDosNpcs(){ const P = profileForPlayers(masterProfile()); delete P.premios; return P; } // as recompensas são dos jogadores
+function regrasNoNpc(){
+  if (!editandoNpc()) return;
+  campaignProfile = perfilDosNpcs(); aplicarRegrasNpc();
+}
+function aplicarRegrasNpc(){
+  applyProfile(campaignProfile); const S = characterState;
+  if (!Array.isArray(campaignProfile.races)) S.campaign.races = null; // sem lista na campanha, todas valem
+  if (Number.isFinite(S.npcPontos)) S.campaign.points = S.npcPontos;
+}
+function regrasDoJogador(){ try { campaignProfile = JSON.parse(localStorage.getItem(CAMPAIGN_KEY)) || null; } catch (e) { campaignProfile = null; } }
+/* roda fn com uma ficha avulsa no lugar da aberta e as regras dos NPCs valendo; no fim, tudo volta */
+function comFichaDeNpc<T>(st: Ficha, fn: () => T): T {
+  const antes = characterState, perfil = campaignProfile, conta = derived;
+  try { characterState = st; campaignProfile = perfilDosNpcs(); aplicarRegrasNpc(); return fn(); }
+  finally { characterState = antes; campaignProfile = perfil; derived = conta; CoreEngine.camp = antes.campaign; }
+}
+/* o mesmo para o Jogador: a ficha avulsa segue a campanha em que ele entrou ou, sem campanha, o que já vem marcado nela */
+function comFichaDoJogador<T>(st: Ficha, fn: () => T): T {
+  const antes = characterState, conta = derived;
+  try { characterState = st; if (campaignProfile) applyProfile(campaignProfile); return fn(); }
+  finally { characterState = antes; derived = conta; CoreEngine.camp = antes.campaign; }
+}
 (function(){
   const chip = $('papelChip');
   function aplicarPapel(){
@@ -45,7 +77,9 @@ try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } cat
   // uma tela fora do papel (por exemplo, aberta por um atalho) não fica presa: volta ao Início
   const _sv = setView;
   // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
-  setView = function(v){ const P = PAPEIS[papel], npc = v === 'ficha' && localStorage.getItem('gurps3e.npc.edicao'); if (v !== 'inicio' && !npc && !(P && P.telas.includes(v))) v = 'inicio'; _sv(v); };
+  setView = function(v){ const P = PAPEIS[papel], npc = v === 'ficha' && localStorage.getItem('gurps3e.npc.edicao'); if (v !== 'inicio' && !npc && !(P && P.telas.includes(v))) v = 'inicio';
+    if (npc) { regrasNoNpc(); renderStatic(); updateCharacterSheet(); npcBar(); } // o Mestre pode ter mudado a campanha no meio
+    _sv(v); };
 
   // Ficha livre: sem campanha do Mestre, o jogador escolhe pontos, limites e livros
   const box = $('campaignBox');
@@ -66,28 +100,32 @@ try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } cat
     const bar = $('npcBar'), E = npcEdit(); if (!bar) return;
     bar.hidden = !E;
     if (E) bar.innerHTML = `<span><b>⚜ ${E.id ? 'Editando' : 'Criando'} um NPC</b> para ${masterProfile().name ? 'a campanha ' + esc(masterProfile().name) : 'a sua campanha'}. A sua ficha volta quando você terminar.</span>
-      <span class="npc-bar-btns"><button type="button" class="btn primary" data-npc="salvar">💾 Salvar na campanha</button><button type="button" class="btn ghost" data-npc="cancelar">Cancelar</button></span>`;
+      <label class="npc-pts">Pontos deste NPC <input type="number" step="5" min="0" data-npcpts value="${characterState.campaign.points}" title="A campanha usa ${+masterProfile().points || 0}. Mude aqui só para este NPC."></label>
+      <span class="npc-bar-btns"><button type="button" class="btn ghost" data-ge="abrirjanela">🎲 Sortear ficha</button><button type="button" class="btn primary" data-npc="salvar">💾 Salvar na campanha</button><button type="button" class="btn ghost" data-npc="cancelar">Cancelar</button></span>`;
   }
-  function npcAbrir(id){
+  function npcAbrir(id, nova: Ficha | null = null){
     if (npcEdit()) { setView('ficha'); return; }
     const n = id && npcList().find(x => x.id === id);
     try { localStorage.setItem(NPC_EDIT_KEY, JSON.stringify({ id: n ? n.id : null, backup: characterState })); }
     catch (e) { toast('O navegador bloqueou o salvamento. Não dá para criar o NPC agora.'); return; }
-    if (n) abrirFicha(n.sheet);
-    else { abrirFicha(defaultState()); characterState.meta.jogador = 'NPC'; renderStatic(); updateCharacterSheet(); saveLocal(false); }
-    npcBar(); setView('ficha');
+    abrirFicha(n ? n.sheet : nova || defaultState()); if (!n) characterState.meta.jogador = 'NPC';
+    setView('ficha'); saveLocal(false); // o setView põe as regras da campanha
   }
   function npcFechar(salvar){
     const E = npcEdit(); if (!E) return;
+    let salvo = null, antes = null;
     if (salvar) {
       const sheet = JSON.parse(JSON.stringify(characterState)), L = npcList(), i = L.findIndex(x => x.id === E.id);
       const item = { id: E.id || uid(), nome: sheetName(sheet), sheet, updated: new Date().toISOString() };
-      if (i >= 0) L[i] = item; else L.push(item);
+      if (i >= 0) { antes = L[i]; L[i] = item; } else L.push(item);
+      salvo = item;
       saveSession(); toast(`${item.nome} salvo nos NPCs da campanha.`);
     }
-    localStorage.removeItem(NPC_EDIT_KEY);
+    localStorage.removeItem(NPC_EDIT_KEY); regrasDoJogador();
     abrirFicha(E.backup || defaultState());
+    if (salvo && typeof Fichas !== 'undefined' && Fichas) Fichas.npcSalvo(salvo, antes);
     npcBar(); setView('sessao');
+    if (salvo && !antes && typeof Fichas !== 'undefined' && Fichas) Fichas.abrir('npc:' + salvo.id, true); // acabou de nascer: onde ele aparece?
   }
   function npcSecHtml(){
     const L = npcList();
@@ -114,12 +152,10 @@ try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } cat
     else if (a === 'editar') npcAbrir(id);
     else if (a === 'salvar') npcFechar(true);
     else if (a === 'cancelar') { if (!armed(b, 'Descartar mudanças?')) return; npcFechar(false); }
-    else if (a === 'apagar') { if (!armed(b, 'Confirmar')) return; const P = masterProfile(); P.npcs = npcList().filter(x => x.id !== id); saveSession(); renderSession(); }
+    else if (a === 'apagar') { if (!armed(b, 'Confirmar')) return; const P = masterProfile(); P.npcs = npcList().filter(x => x.id !== id); if (typeof Fichas !== 'undefined' && Fichas) Fichas.soltarTudo('npc:' + id); saveSession(); renderSession(); }
     else if (a === 'mesa') {
       const n = npcList().find(x => x.id === id); if (!n) return;
-      const data = JSON.parse(JSON.stringify(n.sheet));
-      sessionState.master.chars.push({ id: uid(), sheet: data, track: newTrack(sheetName(data), 'NPC'), addedAt: Date.now(), npc: n.id });
-      saveSession(); toast(`${n.nome} entrou na mesa (guia Mestre).`);
+      npcNaMesa(n); saveSession(); toast(`${n.nome} entrou na mesa (guia Mestre).`);
     }
   });
 
@@ -156,7 +192,7 @@ try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } cat
   function mapaSalvarDoTabuleiro(){
     const G = TT.st(); if (!G.bg) { toast('Ponha uma imagem de fundo no tabuleiro antes de salvar o mapa.'); return; }
     const L = mapList(), i = L.findIndex(x => x.id === G.campMap && x.bg === G.bg), old = i >= 0 ? L[i] : null; // imagem trocada = mapa novo
-    const m = { id: old ? old.id : uid(), nome: old ? old.nome : 'Mapa ' + (L.length + 1), bg: G.bg, cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, updated: new Date().toISOString() };
+    const m = { ...(old || {}), id: old ? old.id : uid(), nome: old ? old.nome : 'Mapa ' + (L.length + 1), bg: G.bg, cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, updated: new Date().toISOString() };
     if (old) L[i] = m; else L.push(m);
     if (gravarMapas(() => { if (old) L[i] = old; else L.pop(); })) { G.campMap = m.id; G.campMapNome = m.nome; saveSession(); toast(`${m.nome} ${old ? 'atualizado' : 'salvo'} nos mapas da campanha.`); renderMesa(); }
   }
@@ -196,8 +232,12 @@ try { const p = localStorage.getItem(PAPEL_KEY); if (PAPEIS[p]) papel = p; } cat
     const m = mapList().find(x => x.id === el.dataset.mapnome); if (!m) return;
     m.nome = el.value.trim() || m.nome; const G = TT.st(); if (G.campMap === m.id) G.campMapNome = m.nome; saveSession();
   });
-  npcBar();
-
-  aplicarPapel();
-  updateCharacterSheet();
+  document.addEventListener('change', ev => {
+    const el = ev.target; if (!el.dataset || el.dataset.npcpts === undefined) return;
+    const v = Math.round(+el.value), S = characterState; if (el.value === '' || !Number.isFinite(v) || v === +masterProfile().points) delete S.npcPontos; else S.npcPontos = v;
+    regrasNoNpc(); renderStatic(); updateCharacterSheet(); saveLocal(false); npcBar();
+  });
+  abrirNpcNovo = st => npcAbrir(null, st);
+  if (npcEdit()) { regrasNoNpc(); renderStatic(); }
+  npcBar(); aplicarPapel(); updateCharacterSheet();
 })();

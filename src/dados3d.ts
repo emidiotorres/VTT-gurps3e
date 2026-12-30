@@ -138,7 +138,7 @@ const Dados3D = (function(){
   /* ---------- Desenho ---------- */
   function cores(el: Element){
     const c = getComputedStyle(el), v = (n: string) => c.getPropertyValue(n).trim();
-    return { face: v('--die-face') || '#f1e5cc', borda: v('--die-edge') || '#cdb68b', pinta: v('--die-pip') || '#5a1d16', um: v('--die-pip-red') || '#a8281c' };
+    return { face: v('--die-face') || '#f1e5cc', borda: v('--die-edge') || '#cdb68b', pinta: v('--die-pip') || '#5a1d16', um: v('--die-pip-red') || '#a8281c', brilho: v('--die-shine') || '#fff', sombra: v('--die-shade') || '84,50,14' };
   }
   type Cores = ReturnType<typeof cores>;
   /* Contorno convexo de um conjunto de pontos */
@@ -177,9 +177,9 @@ const Dados3D = (function(){
       const placa: number[][] = [], rc = .15, m = PLACA - rc;
       [[m, m, 0], [-m, m, 1], [-m, -m, 2], [m, -m, 3]].forEach(([u, v, k]) => { for (let i = 0; i <= 6; i++) { const a = (k + i / 6) * Math.PI / 2; placa.push(noPlano(u + Math.cos(a) * rc, v + Math.sin(a) * rc)); } });
       const [fx, fy, fk] = noPlano(0, 0), claro = g.createRadialGradient(fx - s * .2, fy - s * .25, 0, fx - s * .2, fy - s * .25, s * 1.02 * fk);
-      claro.addColorStop(0, '#fff'); claro.addColorStop(.55, c.face); claro.addColorStop(1, c.borda);
+      claro.addColorStop(0, c.brilho); claro.addColorStop(.55, c.face); claro.addColorStop(1, c.borda);
       tracar(g, placa); g.fillStyle = claro; g.fill();
-      const tom = sombraTom(n); if (tom > .01) { g.fillStyle = `rgba(84,50,14,${tom.toFixed(3)})`; g.fill(); }
+      const tom = sombraTom(n); if (tom > .01) { g.fillStyle = `rgba(${c.sombra},${tom.toFixed(3)})`; g.fill(); }
       const rp = f.v === 1 ? .135 : .096;
       for (const p of PIPS[f.v]) {
         const [u, v] = POS[p], bola: number[][] = [], luz: number[][] = [];

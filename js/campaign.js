@@ -297,6 +297,10 @@ function renderProfileEditor() {
       <button type="button" class="btn primary" data-cact="export">📤 Exportar Configurações</button>
       <button type="button" class="btn ghost" data-cact="fromsheet">Copiar das Configurações de jogo da ficha aberta</button>
       <button type="button" class="btn ghost" data-cact="newprofile">Nova campanha</button></div>
+    <section class="block pf-sec cc-sec"><header><h2>🔒 Campanha completa (só do Mestre)</h2></header>
+      <p class="hint">“Exportar Configurações”, acima, é o arquivo dos jogadores: regras, livros, limites e itens. Este aqui leva <b>tudo</b>: NPCs, ligações, sessões, mapas, Biblioteca, fichas e o tabuleiro. <b>Ele tem os seus segredos: não envie aos jogadores.</b> A lixeira, o histórico e os sons que você adicionou ficam só neste navegador.</p>
+      <div class="cc-btns"><button type="button" class="btn" data-cc="exportar">📤 Exportar campanha completa</button><button type="button" class="btn ghost" data-cc="importar">📥 Importar campanha completa</button></div>
+      <p class="hint">Importar substitui a campanha aberta. Antes de trocar, o site mostra o que há no arquivo.</p></section>
     <section class="block pf-sec"><header><h2>Identificação da campanha</h2></header><div class="pf-grid">
       ${f('name', 'Nome da campanha')}${f('gm', 'Nome do Mestre')}${f('setting', 'Cenário ou ambientação')}${f('system', 'Sistema e edição')}</div>${f('description', 'Descrição da campanha', 'area')}</section>
     <section class="block pf-sec"><header><h2>Livros e Suplementos da Campanha</h2></header>
@@ -321,17 +325,14 @@ function renderProfileEditor() {
         <div>${f('magicNotes', 'Orientações sobre magia e habilidades especiais', 'area')}${f('extraInfo', 'Informações adicionais para os jogadores', 'area')}</div></div></section>
   </div>`;
 }
-/* O que os jogadores recebem (arquivo exportado ou campanha na nuvem): NPCs, mapas e sessões ficam só com o Mestre */
+/* O que os jogadores recebem (arquivo exportado ou campanha na nuvem): só as configurações e o arsenal.
+   É uma lista do que pode sair: NPCs, mapas, sessões, handouts e qualquer campo novo ficam só com o Mestre. */
+const camposDosJogadores = () => [...Object.keys(newProfile()), 'arsenal'];
 function profileForPlayers(P) {
     const dc = defaultState().campaign;
     OPT_RULES.forEach(g => g.items.forEach(it => { if (it.k && !it.races && !it.consult && P.rules[it.k] === undefined)
         P.rules[it.k] = dc[it.k]; }));
-    const out = JSON.parse(JSON.stringify(P));
-    delete out._exported;
-    delete out.npcs;
-    delete out.mapas;
-    delete out.sessoes;
-    delete out.fichas;
+    const out = JSON.parse(JSON.stringify(Object.fromEntries(camposDosJogadores().filter(k => P[k] !== undefined).map(k => [k, P[k]]))));
     return out;
 }
 function exportProfile() {
@@ -358,6 +359,27 @@ function exportProfile() {
     rerenderSession();
     toast(`Configurações exportadas (versão ${P.version}). Envie o arquivo aos jogadores.`);
 }
+/* a campanha que estava aberta sai da frente. Se ela está na nuvem, a cópia de lá fica como está: a ligação é desfeita antes */
+async function novaCampanha() {
+    const nv = (typeof Nuvem !== 'undefined' && Nuvem) || null, naNuvem = !!(nv && nv.campanhaMestre), antes = masterProfile();
+    if (!confirm('Começar uma configuração de campanha nova? A atual será substituída neste navegador' + (naNuvem ? '. A cópia dela na nuvem continua guardada.' : ' (exporte antes se quiser guardá-la).')))
+        return;
+    if (nv) {
+        let ok = false;
+        try {
+            ok = await nv.antesDeTrocar(false);
+        }
+        catch (e) { }
+        if (masterProfile() !== antes)
+            return; // veio outra versão da nuvem enquanto enviava: a pessoa decide de novo
+        if (!ok && !confirm('As últimas mudanças desta campanha não chegaram à nuvem e vão se perder. Começar a nova mesmo assim?'))
+            return;
+    }
+    sessionState.master.config = newProfile();
+    if (nv)
+        nv.trocou(false);
+    rerenderSession();
+}
 /* ---------- Eventos ---------- */
 document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-cact]');
@@ -382,10 +404,8 @@ document.addEventListener('click', ev => {
             exportProfile();
             return;
         case 'newprofile':
-            if (!confirm('Começar uma configuração de campanha nova? A atual será substituída neste navegador (exporte antes se quiser guardá-la).'))
-                return;
-            sessionState.master.config = newProfile();
-            break;
+            novaCampanha();
+            return;
         case 'fromsheet': {
             const c = characterState.campaign;
             ['points', 'disLimit', 'quirkLimit', 'nhCap', 'wealth'].forEach(k => P[k] = c[k]);

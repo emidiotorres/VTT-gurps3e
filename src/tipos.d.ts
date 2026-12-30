@@ -140,3 +140,14 @@ interface Campo extends HTMLElement { value?: any; checked?: boolean; files?: Fi
 
 interface EventTarget { closest?(seletor: string): any; matches?: any; value?: any; checked?: any; files?: any; [x: string]: any }
 interface Window { GURPS_DADOS?: any; supabase?: any }
+
+/* ---------- Gerador de personagens (gerador.ts e magos.ts) ---------- */
+/** d = descrição curta; escolas ('*' = qualquer); quantas = peso da quantidade de mágicas; so = NH alvo de quem tem uma mágica só. */
+interface PlanoDeMago {
+  d: string; escolas: string[]; quantas: number; assina: string[][]; uma?: boolean; so?: number; raso?: boolean; sorteia?: number; amMax?: number;
+  sobe?: number; min?: number; tec?: boolean; idade?: [number, number]; quer?: string[];
+}
+interface TipoDoGerador {
+  n: string; g: 'medieval' | 'moderno' | 'mago'; at: [number, number, number, number]; tem?: string[]; adv: string[]; dis: string[]; disCerta?: string[];
+  pf: string[]; po: string[]; armas: string[][]; escudo?: number; arm: number; itens?: [string, number, number][]; letrado?: boolean; fogo?: boolean; livro?: string; mago?: PlanoDeMago;
+}

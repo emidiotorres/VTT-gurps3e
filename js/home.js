@@ -24,7 +24,7 @@ function applyBlockIcons() {
     Object.entries(BLOCK_ICONS).forEach(([id, src]) => { const h = document.getElementById(id); if (!h || h.classList.contains('fx-gi'))
         return; h.style.setProperty('--gi', `url("${src}")`); h.classList.add('fx-gi'); });
 }
-const THEME_FX = { grimorio: 'embers', pergaminho: 'dust', pedra: 'snow', neon: 'rain' };
+const THEME_FX = { grimorio: 'embers', pergaminho: 'dust', pedra: 'snow', neon: 'rain', branco: 'dust', preto: 'dust' };
 /* ---------- Fundo com partículas (profundidade: as do "fundo" são menores, mais lentas e mais apagadas) ---------- */
 const Scene = (function () {
     const cv = document.createElement('canvas');
@@ -32,8 +32,8 @@ const Scene = (function () {
     cv.setAttribute('aria-hidden', 'true');
     document.body.insertBefore(cv, document.body.firstChild);
     const ctx = cv.getContext('2d');
-    let W = 0, H = 0, parts = [], kind = '', color = '#d6aa55', color2 = '#ff3ea8', raf = 0, mx = .5, my = .5, last = 0;
-    function resize() { const d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    let W = 0, H = 0, parts = [], kind = '', color = '#d6aa55', color2 = '#ff3ea8', raf = 0, espera = 0, mx = .5, my = .5, last = 0;
+    function resize() { const d = 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     const rnd = (a, b) => a + Math.random() * (b - a);
     function spawn(init) {
         const z = rnd(.25, 1), p = { z, x: rnd(0, W), y: init ? rnd(0, H) : 0, a: rnd(0, 6.28), va: rnd(-.03, .03), t: rnd(0, 6.28), life: rnd(200, 600) };
@@ -190,18 +190,23 @@ const Scene = (function () {
             draw(p);
         }
         ctx.globalAlpha = 1;
-        raf = requestAnimationFrame(frame);
+        agendar();
     }
+    /* Cada quadro faz o navegador remontar a tela inteira: 30 por segundo bastam para partículas lentas */
+    function agendar() { espera = window.setTimeout(() => { espera = 0; raf = requestAnimationFrame(frame); }, 25); }
     function stop() { if (raf)
-        cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, W, H); }
+        cancelAnimationFrame(raf); clearTimeout(espera); raf = espera = 0; ctx.clearRect(0, 0, W, H); }
     function update() {
-        const on = document.documentElement.dataset.fx === 'full' && !document.hidden;
-        const view = document.body.dataset.view, rk = document.documentElement.dataset.race || 'humano', R = RACE_FX[rk] || RACE_FX.humano;
+        const view = document.body.dataset.view;
+        // na Mesa e na Campanha as partículas ficam paradas: lá a tela precisa responder na hora
+        const on = document.documentElement.dataset.fx === 'full' && !document.hidden && view !== 'mesa' && view !== 'sessao';
+        const rk = document.documentElement.dataset.race || 'humano', R = RACE_FX[rk] || RACE_FX.humano;
         const cs = getComputedStyle(document.documentElement);
         let k = THEME_FX[document.documentElement.dataset.theme] || 'dust', c = cs.getPropertyValue('--accent').trim() || '#d6aa55';
         if (view === 'ficha' && R.p) {
             k = R.p;
-            c = R.c;
+            if (!/^(branco|preto)$/.test(document.documentElement.dataset.theme))
+                c = R.c;
         }
         color2 = cs.getPropertyValue('--accent-2').trim() || color2;
         if (!on) {
@@ -217,7 +222,7 @@ const Scene = (function () {
             for (let i = 0; i < n; i++)
                 parts.push(spawn(true));
         }
-        if (!raf) {
+        if (!raf && !espera) {
             last = 0;
             raf = requestAnimationFrame(frame);
         }

@@ -1,10 +1,10 @@
 "use strict";
 /* Tema visual e foto do personagem */
 /* ==========================================================================
-   TEMA VISUAL (grimório · pergaminho · pedra · neon)
+   TEMA VISUAL (grimório · pergaminho · pedra · neon · branco · preto)
    ========================================================================== */
 const THEME_KEY = 'gurps3e.theme.v1';
-const THEMES = { grimorio: 'Grimório sombrio', pergaminho: 'Pergaminho refinado', pedra: 'Pedra e aço', neon: 'Neon (cyberpunk)' };
+const THEMES = { grimorio: 'Grimório sombrio', pergaminho: 'Pergaminho refinado', pedra: 'Pedra e aço', neon: 'Neon (cyberpunk)', branco: 'Branco e preto', preto: 'Preto e branco' };
 function applyTheme(t) {
     if (!THEMES[t])
         t = 'grimorio';

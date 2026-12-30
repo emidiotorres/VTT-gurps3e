@@ -6,8 +6,9 @@
    Os dados ficam no tabuleiro do Mestre (TT.st().areas e TT.st().nevoa) e vão aos jogadores pela mesa ao vivo. */
 const Efeitos = (function () {
     const CORES = [['fogo', 'Fogo'], ['gelo', 'Gelo'], ['veneno', 'Veneno'], ['luz', 'Luz'], ['trevas', 'Trevas']];
-    const ICONES = { 'Atordoado': '💫', 'Caído': '⤓', 'Agarrado': '✊', 'Sangrando': '🩸', 'Cego': '🙈', 'Inconsciente': '💤', 'Abençoado': '✨', 'Inspirado': '🎵',
-        'Envenenado': '☠', 'Paralisado': '⛓', 'Invisível': '👻', 'Em chamas': '🔥', 'Congelado': '❄', 'Com medo': '😱', 'Ferido': '🩹' };
+    /* condição → nome em DESENHOS (src/desenhos.ts), sem o "condicao-" */
+    const ICONES = { 'Atordoado': 'atordoado', 'Caído': 'caido', 'Agarrado': 'agarrado', 'Sangrando': 'sangrando', 'Cego': 'cego', 'Inconsciente': 'inconsciente', 'Abençoado': 'abencoado', 'Inspirado': 'inspirado',
+        'Envenenado': 'envenenado', 'Paralisado': 'paralisado', 'Invisível': 'invisivel', 'Em chamas': 'em_chamas', 'Congelado': 'congelado', 'Com medo': 'com_medo', 'Ferido': 'ferido' };
     // TT.st() devolve um objeto novo a cada chamada: as opções e a névoa são completadas no lugar, sem trocar o objeto
     const completa = (o, d) => { Object.keys(d).forEach(k => { if (o[k] === undefined)
         o[k] = d[k]; }); return o; };
@@ -49,11 +50,28 @@ const Efeitos = (function () {
     const caminho = (cells, s) => cells.map(h => TT.hexD(h, s)).join('');
     function rotulo(a, G) {
         const p = a.f === 'linha' ? (() => { const x = TT.center(a.c, a.r, G.size), y = TT.center(a.c2, a.r2, G.size); return { x: (x.x + y.x) / 2, y: (x.y + y.y) / 2 }; })() : TT.center(a.c, a.r, G.size);
-        const txt = (a.nome || '') + (a.f === 'linha' ? '' : ` · raio ${a.raio}`);
+        const txt = (a.nome || '') + (a.f === 'linha' || a.mg ? '' : ` · raio ${a.raio}`);
+        // mágica lançada: o nome fica acima do desenho, para os tokens não o cobrirem
+        if (a.mg)
+            p.y = Math.max(12, Math.min(...celulas(a, G).map(h => TT.center(h.c, h.r, G.size).y), p.y) - G.size * 1.05);
         return txt.trim() ? `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" class="ef-rot">${esc(txt.replace(/^ · /, ''))}</text>` : '';
     }
+    /* mágica presa a um token (a marca anda com ele) e rastro de projétil: ver magia-mapa.ts */
+    function magiaSvg(G, a, cor) {
+        if (a.f === 'traco') {
+            const p = TT.center(a.c, a.r, G.size), q = TT.center(a.c2, a.r2, G.size);
+            return `<path d="M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}" class="mg-linha rastro ef-${cor}"/><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(G.size * .95).toFixed(1)}" class="ef-area ef-${cor}"/>`;
+        }
+        const t = G.tokens && G.tokens[a.key];
+        if (!t)
+            return '';
+        const npc = String(a.key).startsWith('n:') ? mesaNpcs().find(n => 'n:' + n.id === a.key) : null, n = t.hx || (npc && npc.hex) || 1, c = TT.center2(t, n, G.size);
+        const outras = (G.areasVistas = G.areasVistas || {}), i = outras[a.key] = (outras[a.key] || 0) + 1; // várias no mesmo token: um nome abaixo do outro
+        return `${i === 1 ? `<path d="${caminho(TT.foot(t, n), G.size)}" class="ef-area ef-${cor}"/>` : ''}<text x="${c.x.toFixed(1)}" y="${(c.y - G.size * (.75 + .87 * (Math.sqrt(n) - 1)) - 13 * i).toFixed(1)}" class="ef-rot">${esc(a.nome)}</text>`;
+    }
     function areasSvg(G, areas) {
-        return (areas || []).map(a => `<path d="${caminho(celulas(a, G), G.size)}" class="ef-area ef-${CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo'}"/>${rotulo(a, G)}`).join('');
+        G = Object.assign({}, G, { areasVistas: {} });
+        return (areas || []).map(a => a.f === 'alvo' || a.f === 'traco' ? magiaSvg(G, a, CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo') : `<path d="${caminho(celulas(a, G), G.size)}" class="ef-area ef-${CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo'}"/>${rotulo(a, G)}`).join('');
     }
     /* hexes cobertos: todos os que não foram revelados */
     function cobertos(G, vis) { const out = []; for (let c = 0; c < G.cols; c++)
@@ -71,7 +89,7 @@ const Efeitos = (function () {
         const L = (conds || []).filter(Boolean);
         if (!L.length)
             return '';
-        return `<span class="ef-icones">${L.slice(0, 4).map(t => `<i title="${esc(t)}">${ICONES[t] || esc(String(t).charAt(0).toUpperCase())}</i>`).join('')}${L.length > 4 ? `<i title="${esc(L.slice(4).join(', '))}">+${L.length - 4}</i>` : ''}</span>`;
+        return `<span class="ef-icones">${L.slice(0, 4).map(t => `<i title="${esc(t)}">${ICONES[t] ? `<b class="ef-de de-condicao-${ICONES[t]}"></b>` : esc(String(t).charAt(0).toUpperCase())}</i>`).join('')}${L.length > 4 ? `<i title="${esc(L.slice(4).join(', '))}">+${L.length - 4}</i>` : ''}</span>`;
     }
     /* ---------- Barra de opções das ferramentas novas (Mestre e jogo local) ---------- */
     function areaLista(areas, podeApagar) {
@@ -107,7 +125,7 @@ const Efeitos = (function () {
         const svg = defs + areasSvg(G, areas) + (N.on ? nevoaSvg(G, N.vis, o.opaca) : '') + '<path id="efPrev" class="ef-area ef-prev"/>';
         h = h.replace('<path id="ttHi"', svg + '<path id="ttHi"');
         // ferramentas novas ao lado de Mover e Régua
-        h = h.replace(/(data-tt="tool" data-v="regua"[^>]*>[^<]*<\/button>)/, `$1<button type="button" aria-pressed="${G.tool === 'area'}" data-tt="tool" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button><button type="button" aria-pressed="${G.tool === 'nevoa'}" data-tt="tool" data-v="nevoa" title="Névoa: esconder e revelar partes do mapa">🌫 Névoa</button>`);
+        h = h.replace(/(data-tt="tool" data-v="regua"[^>]*>[^<]*<\/button>)/, `$1<button type="button" aria-pressed="${G.tool === 'area'}" data-tt="tool" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button>${campoDoJogador() ? '' : `<button type="button" aria-pressed="${G.tool === 'nevoa'}" data-tt="tool" data-v="nevoa" title="Névoa: esconder e revelar partes do mapa">🌫 Névoa</button>`}`);
         const barra = G.tool === 'area' ? opcoesArea(o, areas, () => true) : G.tool === 'nevoa' ? opcoesNevoa(o, G) : '';
         if (barra)
             h = h.replace('<div class="map-wrap" id="ttWrap">', barra + '<div class="map-wrap" id="ttWrap">');
@@ -209,6 +227,12 @@ const Efeitos = (function () {
         tip.style.top = (b.y + G.size * .95) + 'px';
         tip.style.background = '';
     }
+    function medir(G, a) {
+        preview(G, a);
+        const d = TT.dist(a, { c: a.c2, r: a.r2 }), tip = $(arr.tip);
+        if (tip)
+            tip.textContent = d <= 1 ? `${d} hex · corpo a corpo` : `${d} hex · dist. ${TT.fmtMod(TT.rangeMod(d))}`;
+    }
     function pintar(G, h) {
         const N = nevoa(G), o = opcoes(G), cells = TT.foot(h, o.pincel === 3 ? 19 : o.pincel === 2 ? 7 : 1);
         let mudou = false;
@@ -259,6 +283,11 @@ const Efeitos = (function () {
             arr = { tipo: 'area', map: '#mvMap', tip: 'mvTip', G, jogador: true, z: MesaViva.zoom, a: { id: uid(), f: jog.forma, c: h.c, r: h.r, raio: 0, c2: h.c, r2: h.r, cor: jog.cor, nome: jog.nome.trim() } };
             preview(G, arr.a);
         }
+        else if (mapJ && jog.ferr === 'regua' && typeof MesaViva !== 'undefined' && MesaViva && MesaViva.snap) { // só mede: nada vai ao Mestre
+            const s = MesaViva.snap.mapa, G = { cols: s.cols, rows: s.rows, size: s.size }, at = local(ev, mapJ, MesaViva.zoom), h = TT.clamp(TT.pick(at.x, at.y, G.size), G);
+            arr = { tipo: 'regua', map: '#mvMap', tip: 'mvTip', G, jogador: true, z: MesaViva.zoom, a: { f: 'linha', c: h.c, r: h.r, c2: h.c, r2: h.r, cor: 'luz' } };
+            medir(G, arr.a);
+        }
         else
             return;
         ev.preventDefault();
@@ -282,6 +311,11 @@ const Efeitos = (function () {
                 arr.a.raio = Math.min(40, TT.dist(arr.a, h));
             preview(G, arr.a);
         }
+        else if (arr.tipo === 'regua') {
+            arr.a.c2 = h.c;
+            arr.a.r2 = h.r;
+            medir(G, arr.a);
+        }
         else if (chave(h) !== arr.ult) {
             arr.ult = chave(h);
             pintar(G, h);
@@ -292,6 +326,10 @@ const Efeitos = (function () {
             return;
         const x = arr;
         arr = null;
+        if (x.tipo === 'regua') {
+            MesaViva.redesenhar();
+            return;
+        }
         if (x.tipo === 'area') {
             if (x.jogador) {
                 MesaViva.pedirArea({ op: 'add', a: x.a });
@@ -326,7 +364,7 @@ const Efeitos = (function () {
     }
     function barraJogador(snap, uidMeu) {
         const minhas = x => x.dono && x.dono === uidMeu;
-        const sw = `<span class="seg" role="group" aria-label="Ferramenta"><button type="button" aria-pressed="${jog.ferr === 'mover'}" data-ef="ferr" data-v="mover">✋ Mover</button><button type="button" aria-pressed="${jog.ferr === 'area'}" data-ef="ferr" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button></span>`;
+        const sw = `<span class="seg" role="group" aria-label="Ferramenta"><button type="button" aria-pressed="${jog.ferr === 'mover'}" data-ef="ferr" data-v="mover">✋ Mover</button><button type="button" aria-pressed="${jog.ferr === 'regua'}" data-ef="ferr" data-v="regua" title="Arraste no mapa para medir">📏 Régua</button><button type="button" aria-pressed="${jog.ferr === 'area'}" data-ef="ferr" data-v="area" title="Desenhar a área de uma mágica">✨ Área</button></span>`;
         return { sw, opts: jog.ferr === 'area' ? opcoesArea(jog, snap.areas || [], minhas) : '' };
     }
     /* o tabuleiro dos jogadores e da TV: áreas, névoa (opaca) e ícones */
@@ -338,7 +376,17 @@ const Efeitos = (function () {
     /* o que vai aos jogadores no estado da mesa */
     function estado(G) {
         const N = nevoa(G);
-        return { areas: (G.areas || []).map(a => ({ id: a.id, f: a.f, c: a.c, r: a.r, raio: a.raio, c2: a.c2, r2: a.r2, cor: a.cor, nome: a.nome, dono: a.dono || null })),
+        // token escondido ou na névoa: os jogadores não veem a marca dele, o rastro que sai dele nem o nome de quem lançou
+        const chars = sessionState.master.chars;
+        const visto = k => {
+            const p = k && G.tokens[k];
+            if (!p || p.oculto)
+                return false;
+            const n = k.startsWith('n:') ? mesaNpcs().find(x => 'n:' + x.id === k) : null, c = k.startsWith('m:') ? chars.find(x => 'm:' + x.id === k) : null;
+            return !((n || (c && c.npc)) && N.on && coberto(G, N.vis, p, p.hx || (n && n.hex) || 1));
+        };
+        return { areas: (G.areas || []).filter(a => a.f === 'alvo' ? visto(a.key) : !(a.mg && (a.f === 'traco' || a.f === 'linha')) || visto(a.mg.de))
+                .map(a => Object.assign({ id: a.id, f: a.f, c: a.c, r: a.r, raio: a.raio, c2: a.c2, r2: a.r2, cor: a.cor, nome: a.nome, dono: a.dono || null }, a.key ? { key: a.key } : {}, a.mg ? { mg: { quem: visto(a.mg.de) ? a.mg.quem : '', dur: a.mg.dur, inst: !!a.mg.inst, errou: !!a.mg.errou } } : {})),
             nevoa: N.on ? Object.keys(N.vis) : null };
     }
     const escondidoNaNevoa = (G, p, n) => { const N = nevoa(G); return N.on && coberto(G, N.vis, p, n); };
@@ -351,11 +399,48 @@ const Efeitos = (function () {
         const a = p.a || {}, n = v => Math.max(0, Math.min(200, Math.round(+v) || 0));
         if (!Array.isArray(G.areas))
             G.areas = [];
-        if (G.areas.filter(x => x.dono === p.uid).length >= 6)
+        if (G.areas.filter(x => x.dono === p.uid && !(x.mg && x.mg.inst)).length >= 6 || G.areas.filter(x => x.dono === p.uid).length >= 20)
             return false;
-        G.areas.push({ id: String(a.id || uid()).slice(0, 40), f: a.f === 'linha' ? 'linha' : 'circulo', c: n(a.c), r: n(a.r), raio: Math.min(40, n(a.raio)), c2: n(a.c2), r2: n(a.r2),
+        const mg = magiaDoPedido(a.mg, p), f = ['circulo', 'linha'].concat(mg ? ['alvo', 'traco'] : []).includes(a.f) ? a.f : 'circulo';
+        if (f === 'alvo' && !G.tokens[a.key])
+            return false;
+        G.areas.push({ id: String(a.id || uid()).slice(0, 40), f, c: n(a.c), r: n(a.r), raio: Math.min(40, n(a.raio)), c2: n(a.c2), r2: n(a.r2),
             cor: CORES.some(c => c[0] === a.cor) ? a.cor : 'fogo', nome: String(a.nome || '').slice(0, 40), dono: p.uid });
+        const nova = G.areas[G.areas.length - 1];
+        if (f === 'alvo')
+            nova.key = String(a.key);
+        if (mg) {
+            nova.mg = mg;
+            toast(`${mg.quem}: ${nova.nome}`);
+        }
         return true;
     }
-    return { icones, svgJogador, barraJogador, estado, escondidoNaNevoa, pedidoArea, get jogFerr() { return jog.ferr; } };
+    /* o que o jogador diz da mágica dele: só entram campos conhecidos, e o dano espera o Mestre aplicar */
+    function magiaDoPedido(m, p) {
+        if (!m || typeof m !== 'object')
+            return null;
+        const G = TT.st(), c = sessionState.master.chars.find(x => x.membro === p.uid && 'm:' + x.id === p.key);
+        if (!c)
+            return null;
+        const num = (v, max) => Math.max(0, Math.min(max, Math.round(+v) || 0));
+        const out = { de: p.key, quem: sheetName(c.sheet), dur: String(m.dur || '').slice(0, 30), inst: !!m.inst, t: Date.now(), errou: !!m.errou, def: !!m.def, cura: !!m.cura, tipo: String(m.tipo || '').slice(0, 20),
+            alvos: (Array.isArray(m.alvos) ? m.alvos : []).slice(0, 40).filter(x => x && G.tokens[x.k]).map(x => Object.assign({ k: String(x.k) }, x.v == null ? {} : { v: num(x.v, 200) }, x.perto ? { perto: true } : {})) };
+        if (m.por && /^\d{1,2}D([+-]\d{1,2})?$/.test(m.por.e))
+            out.por = { e: m.por.e, tipo: String(m.por.tipo || '').slice(0, 20) };
+        if (m.res && Array.isArray(m.res.a))
+            out.res = { a: m.res.a.filter(x => ['ST', 'DX', 'IQ', 'HT'].includes(x)), mod: Math.max(-9, Math.min(9, Math.round(+m.res.mod) || 0)), m: num(m.res.m, 16), area: !!m.res.area };
+        return out;
+    }
+    /* hexágono que contém um ponto em coordenadas axiais (para apontar jatos) */
+    function hexDe(q, r) {
+        const s = -q - r;
+        let rq = Math.round(q), rr = Math.round(r);
+        const rs = Math.round(s), dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+        if (dq > dr && dq > ds)
+            rq = -rr - rs;
+        else if (dr > ds)
+            rr = -rq - rs;
+        return deAxial(rq, rr);
+    }
+    return { circulo, linha, caminho, hexDe, soltarFerramenta() { jog.ferr = 'mover'; }, icones, svgJogador, barraJogador, estado, escondidoNaNevoa, pedidoArea, get jogFerr() { return jog.ferr; } };
 })();
