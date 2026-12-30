@@ -155,6 +155,13 @@ const BarraLateral = (function () {
         const canto = document.createElement('div');
         canto.className = 'lt-dados pl-dados';
         canto.append(...dados);
+        const fecha = document.createElement('button');
+        fecha.type = 'button';
+        fecha.className = 'x lt-dx';
+        fecha.dataset.ltdx = '';
+        fecha.setAttribute('aria-label', 'Fechar os dados');
+        fecha.textContent = '×';
+        canto.append(fecha); // só no toque
         jan.hidden = !janela;
         // no alto do mapa sobra só o que não é ferramenta (a vez, para o Jogador); o zoom vai para o canto de baixo
         const zoom = bar.querySelector('.tt-zoom');
@@ -278,7 +285,12 @@ const BarraLateral = (function () {
             redesenhar();
         }
         else if (id === 'dados') {
-            pref.dados = !pref.dados;
+            if (GAVETA.matches && qual()) {
+                pref.dados = true;
+                guia[papel || ''] = '';
+            } // no celular os dados e a janela disputam o mesmo lugar
+            else
+                pref.dados = !pref.dados;
             guardar();
             document.body.classList.remove('lt-rolou');
             redesenhar();
@@ -304,6 +316,15 @@ const BarraLateral = (function () {
     document.addEventListener('click', ev => {
         if (ev.target.closest('[data-ltx]')) {
             guia[papel || ''] = '';
+            redesenhar();
+            return;
+        }
+        if (ev.target.closest('[data-ltdx]')) {
+            document.body.classList.remove('lt-rolou');
+            if (!(GAVETA.matches && qual())) {
+                pref.dados = false;
+                guardar();
+            }
             redesenhar();
             return;
         }
@@ -337,7 +358,7 @@ const BarraLateral = (function () {
     const _td = DiceTray.throwDice;
     DiceTray.throwDice = function (v) {
         _td.call(this, v);
-        if (pref.dados || !noTabuleiro())
+        if ((pref.dados && !(GAVETA.matches && qual())) || !noTabuleiro())
             return;
         document.body.classList.add('lt-rolou');
         clearTimeout(some);

@@ -36,6 +36,25 @@
             mais.focus();
         } }, true);
     }
+    /* ---------- Nome do personagem: a letra diminui até o nome caber (celular) ---------- */
+    const nome = $('nome'), estreita = matchMedia('(max-width:600px)');
+    function caber() {
+        if (!nome)
+            return;
+        nome.style.fontSize = '';
+        if (!estreita.matches || !nome.clientWidth)
+            return;
+        for (let t = parseFloat(getComputedStyle(nome).fontSize); t > 16 && nome.scrollWidth > nome.clientWidth; t--)
+            nome.style.fontSize = t - 1 + 'px';
+    }
+    if (nome) {
+        const _uc = updateCharacterSheet;
+        // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
+        updateCharacterSheet = function () { _uc(); caber(); };
+        nome.addEventListener('input', caber);
+        new ResizeObserver(caber).observe(nome.parentElement);
+        document.fonts.ready.then(caber);
+    }
     /* ---------- Guia aberta à vista ---------- */
     function centrar() {
         document.querySelectorAll('#sessionView :is(.ctl-tabs,.ctl-subs)').forEach(f => {
