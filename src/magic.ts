@@ -69,7 +69,9 @@ const PRE_ALIAS: Record<string, string> = {
   'metamorfosear outros':'Metamorfosear Outros (Forma)', 'chuva de granizo':'Granizo', 'ouvido aguc.':'Audição Aguçada',
   'visao aguc.':'Visão Aguçada', 'ouvido agucado':'Audição Aguçada', 'esconder objeto':'Esconder Objeto', 'percepcao de observ.':'Percepção de Observação', 'agua para vinho':'Água para Vinho'
 };
-function resolveSpellRef(text: string): MagicaDoLivro | null {
+const REF_MEMO = new Map<string, MagicaDoLivro | null>(), PRE_MEMO = new Map<string, string[][][]>(); // os textos dos livros não mudam: cada um é lido uma vez só
+function resolveSpellRef(text: string): MagicaDoLivro | null { if (!REF_MEMO.has(text)) REF_MEMO.set(text, lerSpellRef(text)); return REF_MEMO.get(text); }
+function lerSpellRef(text: string): MagicaDoLivro | null {
   const t = text.replace(/#/g,'').trim();
   const al = PRE_ALIAS[norm(t)]; if (al) return findSpell(al);
   const direct = findSpell(t); if (direct) return direct;
@@ -191,7 +193,7 @@ const MagicEngine: MotorDeMagia = {
   },
   /* Resultado: ok (true/false), faltando (lista legível), incertos */
   check(sp, C){
-    const tree = this.parse(sp.pre); const missing: string[] = [], unsure: string[] = [];
+    let tree = PRE_MEMO.get(sp.pre); if (!tree) PRE_MEMO.set(sp.pre, tree = this.parse(sp.pre)); const missing: string[] = [], unsure: string[] = [];
     let ok = true;
     for (const clause of tree) {
       const alts = clause.map(alt => alt.map(a => this.atom(a, C)));

@@ -1,6 +1,6 @@
 # VTT GURPS 3ª Edição
 
-Ficha e mesa virtual para GURPS 3e (versão 1.20.1).
+Ficha e mesa virtual para GURPS 3e (versão 2.0).
 
 Site: https://emidiotorres.github.io/VTT-gurps3e/
 
@@ -54,6 +54,26 @@ VTT-gurps3e/
 │   ├── entrada.ts      ficha criada na mesa, enviada ao Mestre e aprovada por ele
 │   ├── efeitos-mapa.ts áreas de mágica, névoa e ícones de condição no tabuleiro
 │   ├── recompensas.ts  recompensas das sessões chegando à ficha do jogador
+│   ├── limpar-campo.ts limpar o campo de batalha, desfazer e personagens guardados
+│   ├── handout-papel.ts desenho dos handouts (papel, letra, lacre e manchas) em canvas
+│   ├── handouts.ts     cartas e bilhetes do Mestre na tela dos jogadores e da TV
+│   ├── som-sintese.ts  ambientes, músicas e efeitos feitos pelo próprio navegador (sem arquivos)
+│   ├── sons.ts         mesa de som do Mestre, cenas, e o som na TV e nos aparelhos dos jogadores
+│   ├── arvore.ts       Árvore genealógica: o lugar de cada pessoa e as linhas da família
+│   ├── fichas.ts       Onde cada ficha de NPC ou personagem aparece: Biblioteca, mapas, sessões e handouts
+│   ├── entregas.ts     O que o Mestre mostra aos jogadores: mapa, calendário, mural e livro
+│   ├── tela-livre.ts   Quadro de arrastar e aproximar, usado pelo mapa do mundo e pelo mural
+│   ├── nomes.ts        Gerador de nomes
+│   ├── lixeira.ts      Lixeira e histórico de versões (neste navegador)
+│   ├── mapa-mundo.ts   Mapa do mundo: alfinetes, rotas, áreas e escala
+│   ├── calendario.ts   Calendário do mundo e linha do tempo (inativo: ver INATIVAS em app.ts)
+│   ├── mural.ts        Mural de investigação: imagens, recados e palavras num campo livre (inativo: ver INATIVAS em app.ts)
+│   ├── linguas.ts      Línguas inventadas: tradução, dicionário e alfabeto
+│   ├── livro.ts        Livro da campanha: PDF, EPUB e Word
+│   ├── bicho.ts        Inimigo do bestiário que vira NPC da campanha
+│   ├── gerador.ts      Sorteia fichas de NPC completas, dentro das regras da campanha
+│   ├── teia.ts         Teia de ligações: o desenho das entradas e das linhas entre elas
+│   ├── biblioteca.ts   Biblioteca do mundo: entradas, ligações, segredos e o que os jogadores já conhecem
 │   ├── mesa-centro.ts  Mesa com o Tabuleiro no centro (palco com gaveta de guias)
 │   └── painel.ts       painel do Início (personagens, campanhas, continuar a sessão)
 ├── data/
@@ -118,7 +138,7 @@ No iPhone, o app guarda os dados separado do Safari. Salve as fichas na nuvem ou
 Com login por e-mail e senha, as fichas ficam salvas no Supabase e abrem em qualquer aparelho.
 Sem login, o app funciona como antes, salvando só no navegador.
 
-1. Crie as tabelas rodando `supabase/personagens.sql` `supabase/campanhas.sql` e `supabase/usuarios.sql`, nesta ordem, no SQL Editor do Supabase. Em Realtime → Settings, desligue "Allow public access".
+1. Crie as tabelas rodando `supabase/personagens.sql`, `supabase/campanhas.sql`, `supabase/usuarios.sql` e `supabase/handouts.sql`, nesta ordem, no SQL Editor do Supabase. Em Realtime → Settings, desligue "Allow public access".
 2. Em Authentication → URL Configuration, use o endereço do site como Site URL.
 3. Em `src/cloud.ts`, preencha `CLOUD_CFG` com a Project URL e a Publishable key (ou anon key).
    Essas duas são públicas. Nunca coloque a chave secret / service_role no site.

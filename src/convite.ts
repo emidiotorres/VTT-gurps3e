@@ -16,6 +16,7 @@ const Nuvem = (function(){
   let cn = ler(CN_KEY), cj = ler(CJ_KEY);
   let ocupado = false, timer = null, enviado = null, membros = null, membrosDe = null;
   const user = () => Cloud.user;
+  const soTV = new URLSearchParams(location.search).get('tv') === '1'; // a tela da TV só mostra: quem grava na nuvem é a aba do Mestre
   const EN = () => (typeof Entrada !== 'undefined' && Entrada) || null; // vem depois (entrada.js)
   const MV = () => (typeof MesaViva !== 'undefined' && MesaViva) || null; // MesaViva vem depois (mesa-viva.js)
   const US = () => (typeof Usuarios !== 'undefined' && Usuarios) || null; // vem depois (usuarios.js)
@@ -59,7 +60,7 @@ const Nuvem = (function(){
     toast(`${P.name} está na nuvem. As próximas mudanças vão sozinhas.`); redesenhar(); if (MV()) MV().religar();
   }
   async function enviar(forcar?: boolean){
-    if (!ligadaAqui()) return false;
+    if (soTV || !ligadaAqui()) return false;
     if (ocupado) { clearTimeout(timer); timer = setTimeout(enviar, 2000); return false; }
     ocupado = true; pintar();
     const P = masterProfile(), json = dadosJson(), at = new Date().toISOString(), c = await sb();
@@ -277,7 +278,7 @@ const Nuvem = (function(){
     setView('mesa');
   }
   async function atualizarRegras(){
-    if (!cj || !user() || cj.user !== user().id) return;
+    if (!cj || !user() || cj.user !== user().id || editandoNpc()) return; // com um NPC aberto, a ficha na tela não é a do jogador
     const c = await sb(), r = await c.rpc('regras_da_campanha', { campanha: cj.id });
     if (r.error) return; // sem internet: fica com as regras que já estão aqui
     if (!r.data) { // o Mestre tirou o jogador (ou apagou a campanha)
@@ -287,6 +288,7 @@ const Nuvem = (function(){
     const resp = (r.data._fichas || {})[user().id] || null, mudou = JSON.stringify(resp) !== JSON.stringify(cj.resp || null);
     if (mudou) { cj.resp = resp; gravar(CJ_KEY, cj); if (EN()) EN().respondeu(resp); }
     if (r.data._hash && r.data._hash === cj.hash) return;
+    if (editandoNpc()) return;
     const P = Object.assign(newProfile(), r.data); delete P._hash; delete P._fichas;
     campaignProfile = P; saveProfile(); applyProfile(P); renderStatic(); updateCharacterSheet(); saveLocal(false);
     const primeira = !cj.hash; cj.hash = r.data._hash || null; gravar(CJ_KEY, cj);
@@ -334,6 +336,7 @@ const Nuvem = (function(){
   const _save = saveSession;
   // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
   saveSession = function(){
+    if (soTV) return;
     _save();
     if (ligadaAqui()) { clearTimeout(timer); timer = setTimeout(() => { if (dadosJson() !== enviado) { if (!cn.dirty) { cn.dirty = true; gravar(CN_KEY, cn); pintar(); } enviar(); } }, 1500); }
   };
@@ -342,7 +345,7 @@ const Nuvem = (function(){
   Cloud.onUser(u => {
     if (cn && u && cn.user !== u.id) { cn = null; gravar(CN_KEY, null); }
     if (cj && u && cj.user !== u.id) { cj = null; gravar(CJ_KEY, null); }
-    if (u && ligadaAqui()) {
+    if (u && ligadaAqui() && !soTV) {
       sb().then(c => c.from('campanhas').select('atualizado_em,codigo_convite,convite_aberto').eq('id', cn.id).maybeSingle()).then(({ data }) => {
         if (!data) { cn = null; gravar(CN_KEY, null); redesenhar(); return; }
         cn.codigo = data.codigo_convite; cn.aberto = data.convite_aberto; gravar(CN_KEY, cn);
@@ -376,6 +379,13 @@ const Nuvem = (function(){
     get campanhaMestre(){ return ligadaAqui() ? cn.id : null; },
     get campanhaJogador(){ return cj && user() && cj.user === user().id ? cj : null; },
     versaoRegras(){ return ligadaAqui() ? cn.at : null; },
+    /* outra campanha vai entrar no lugar da aberta (campanha-completa.ts). Antes: espera o envio em curso e manda o que falta da atual */
+    async antesDeTrocar(mesma: boolean){
+      if (!ligadaAqui()) return true; for (let i = 0; i < 20 && ocupado; i++) await new Promise(ok => setTimeout(ok, 300));
+      if (ocupado) return false; clearTimeout(timer); return mesma || dadosJson() === enviado || !!(await enviar());
+    },
+    /* depois: a mesma campanha segue ligada e vai para a nuvem; outra fica desligada, para não gravar por cima da que está lá */
+    trocou(mesma: boolean){ clearTimeout(timer); if (mesma && cn) { cn.dirty = true; enviado = null; } else cn = null; gravar(CN_KEY, cn); membros = null; redesenhar(); if (MV()) MV().religar(); },
     aceitarConvite, carregarMembros, presenca, atualizarRegras, levarAMesa,
     get membros(){ return membros && ligadaAqui() && membrosDe === cn.id ? membros : []; },
     get convitePendente(){ return codigoPendente; },

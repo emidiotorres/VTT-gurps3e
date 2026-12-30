@@ -1,13 +1,17 @@
 "use strict";
 /* Mesa com o Tabuleiro no centro (etapa 1) e o "palco" da Mesa.
-   A Mesa abre direto no Tabuleiro, que ocupa a tela toda como um tampo de mesa. Por cima do mapa ficam as ferramentas
-   (no alto) e a ordem de ação (embaixo, como uma fila de retratos). À direita (no celular, embaixo) fica uma gaveta com guias
-   que mudam com o papel: o Jogador vê o próprio personagem, o token escolhido e as rolagens; o Mestre vê o token escolhido
-   e a campanha (NPCs e mapas). Os dados ficam sempre à mão, no pé da gaveta.
+   A Mesa abre direto no Tabuleiro, que ocupa a tela toda como um tampo de mesa. Por cima do mapa fica
+   a ordem de ação (embaixo, como uma fila de retratos). As guias
+   abrem numa janela pela barra da esquerda (barra-lateral.ts) e mudam com o papel: o Jogador vê o próprio personagem, o token escolhido e as rolagens; o Mestre vê o token escolhido
+   e a campanha (NPCs). As ferramentas, os mapas e os dados também ficam nessa barra.
    As guias antigas continuam como "Ficha completa" e "Painel do Mestre". */
 (function () {
     const P = () => masterProfile();
     const RC = () => typeof Recompensas !== 'undefined' ? Recompensas : null;
+    const HO = () => typeof Handouts !== 'undefined' ? Handouts : null;
+    const BI = () => typeof Biblioteca !== 'undefined' ? Biblioteca : null;
+    const MU = () => [typeof Entregas !== 'undefined' && Entregas, typeof Calendario !== 'undefined' && Calendario, typeof MapaMundo !== 'undefined' && MapaMundo, typeof Mural !== 'undefined' && Mural].filter(Boolean); // o mundo
+    const SO = () => typeof Sons !== 'undefined' ? Sons : null;
     function painelJogador() {
         const sh = playerSheet();
         if (!sh)
@@ -30,18 +34,16 @@
       ${condsHtml(t, 'p', 'me')}
       <h4>Defesas</h4>${defsHtml(o, '', true)}
       <h4>Ataques</h4>${attacksHtml(o, '', 6)}
+      ${MagiaMapa.lista(o, 'me')}
       <h4>Atributos</h4>${attrsHtml(o)}</div>`;
     }
     function painelMestre() {
-        const npcs = Array.isArray(P().npcs) ? P().npcs : [], mapas = Array.isArray(P().mapas) ? P().mapas : [], G = TT.st();
+        const npcs = Array.isArray(P().npcs) ? P().npcs : [];
         const naMesa = new Set(sessionState.master.chars.filter(c => c.npc).map(c => c.npc));
         return `<div class="mcard mc-painel mc-mest"><h3>NPCs da campanha <small>${npcs.length}</small></h3>
         ${npcs.length ? `<ul class="mc-lista">${npcs.map(n => `<li><span>${esc(n.nome)}${naMesa.has(n.id) ? ' <small>na mesa</small>' : ''}</span><button type="button" class="btn sm" data-npc="mesa" data-id="${esc(n.id)}">＋ Mesa</button></li>`).join('')}</ul>`
             : '<p class="hint">Crie NPCs em Campanha → Personagens e NPCs.</p>'}
-        <p class="hint">Inimigos do bestiário: guia Painel do Mestre.</p></div>
-      <div class="mcard mc-painel mc-mapas"><h3>Mapas da campanha <small>${mapas.length}</small></h3>
-        ${mapas.length ? `<ul class="mc-lista">${mapas.map(m => `<li class="${G.campMap === m.id ? 'on' : ''}"><span>${esc(m.nome)}${G.campMap === m.id ? ' <small>aberto</small>' : ''}</span>${G.campMap === m.id ? '' : `<button type="button" class="btn sm" data-mapa="abrir" data-id="${esc(m.id)}">Abrir</button>`}</li>`).join('')}</ul>`
-            : '<p class="hint">Guarde mapas em Campanha → Mapas.</p>'}</div>`;
+        <p class="hint">Inimigos do bestiário: guia Painel do Mestre.</p></div>`;
     }
     const _mm = mesaMap;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
@@ -49,13 +51,11 @@
         const h = _mm();
         if (document.body.dataset.tv === '1')
             return h;
-        const extra = papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() : '';
+        const extra = (papel === 'mestre' ? painelMestre() : papel === 'jogador' ? painelJogador() + (emTreino() ? Treino.cartao() : '') : '') + (HO() && papel ? HO().cartaoMesa() : '') + (BI() && papel ? BI().cartaoMesa() : '') + (papel ? MU().map(m => m.cartaoMesa()).join('') : '') + (SO() && papel === 'mestre' ? SO().cartaoMesa() : '');
         return extra ? h.replace('<div class="dice-col">', `<div class="dice-col mc-col">${extra}`) : h;
     };
     /* ---------- O palco ---------- */
-    const aba = { jogador: 'eu', mestre: 'alvo', '': 'alvo' };
-    let selVista = null;
-    const ABAS = [['eu', 'Personagem'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['rol', 'Rolagens']];
+    const ABAS = [['eu', 'Personagem'], ['tre', 'Alvos'], ['alvo', 'Seleção'], ['camp', 'Campanha'], ['ach', 'Achados'], ['som', 'Sons'], ['rol', 'Rolagens']];
     function tipo(card) {
         if (card.classList.contains('dice-panel'))
             return 'dados';
@@ -63,6 +63,12 @@
             return 'alvo';
         if (card.classList.contains('mc-jog'))
             return 'eu';
+        if (card.classList.contains('mc-alvos'))
+            return 'tre';
+        if (card.classList.contains('mc-hand') || card.classList.contains('mc-bib') || card.classList.contains('mc-mundo'))
+            return papel === 'mestre' ? 'camp' : 'ach';
+        if (card.classList.contains('mc-som'))
+            return 'som';
         if (card.classList.contains('mc-painel'))
             return 'camp';
         if (card.id === 'mvRolagens')
@@ -84,11 +90,21 @@
             return '';
         return `<div class="pl-ordem" role="list" aria-label="Ordem de ação">${chips ? `<span class="pl-rot">Ordem</span>${chips}` : '<span class="pl-rot">Fora de combate</span>'}${btns ? `<span class="pl-btns">${btns}</span>` : ''}</div>`;
     }
+    /* Altura da barra do topo: medir a cada desenho da Mesa obrigava o navegador a refazer a página inteira */
+    let alturaVista = 0;
+    function medirBarra() {
+        const h = (document.querySelector('.appbar') || {}).offsetHeight || 64;
+        if (h !== alturaVista) {
+            alturaVista = h;
+            document.documentElement.style.setProperty('--appbar-h', h + 'px');
+        }
+    }
     function montarPalco() {
         const root = $('mesaView'), M = mesaState();
         const palco = M.mode === 'mapa' && document.body.dataset.tv !== '1';
         root.classList.toggle('palco', palco);
-        document.documentElement.style.setProperty('--appbar-h', ((document.querySelector('.appbar') || {}).offsetHeight || 64) + 'px');
+        if (!alturaVista)
+            medirBarra();
         const head = root.querySelector('.mesa-head');
         if (head && !head.querySelector('.pl-mais')) { // Exportar e Importar mesa vão para o menu ⋯
             const io = head.querySelector('.sess-io');
@@ -105,14 +121,14 @@
         const mesa = root.querySelector('.mesa.tt'), col = mesa && mesa.querySelector('.dice-col'), main = mesa && mesa.querySelector('.tt-main');
         if (!col || !main)
             return;
-        const mestre = !!root.querySelector('#ttMap') && papel !== 'jogador';
+        const mestre = !!root.querySelector('#ttMap'); // quem manda neste campo: o Mestre, ou o Jogador no treino
         // a grade dourada sobre o tampo, com a opacidade que o Mestre escolheu
         const grade = main.querySelector('.map svg > path:first-of-type'), mapa = main.querySelector('.map');
         if (grade && mapa) {
             const com = !!mapa.querySelector('.tt-bg');
             mapa.classList.toggle('com-fundo', com);
             const a = +((grade.getAttribute('stroke') || '').match(/,([\d.]+)\)$/) || [0, .5])[1];
-            grade.style.stroke = com ? '' : `rgba(222,190,120,${Math.min(1, a * .75).toFixed(2)})`;
+            grade.style.stroke = com ? '' : `rgba(var(--tp-fio,222,190,120),${Math.min(1, a * .75).toFixed(2)})`;
         }
         // a ordem de ação vira a fila de retratos sobre o mapa
         const cards = [...col.children].filter(c => c.classList.contains('mcard'));
@@ -123,35 +139,26 @@
                 main.insertAdjacentHTML('beforeend', f);
             ord.remove();
         }
-        // a ajuda vira um botão "?"
-        const hint = main.querySelector('.tt-hint');
-        const bar = main.querySelector('.tt-bar');
-        if (hint && bar)
-            bar.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost sm pl-ajuda" title="${esc(hint.textContent.trim())}" data-pl="ajuda" aria-label="Ajuda do tabuleiro">?</button>`);
-        // a gaveta com guias
+        // cada guia vira um botão da barra da esquerda; os dados ficam no canto do mapa
         const grupos = {};
         cards.filter(c => c !== ord).forEach(c => { const k = tipo(c); (grupos[k] = grupos[k] || []).push(c); });
-        const tem = ABAS.filter(([k]) => grupos[k]);
         const sel = grupos.alvo && grupos.alvo.find(c => c.classList.contains('tt-sel') && !c.classList.contains('m-empty'));
         const selNome = sel ? ((sel.querySelector('h3') || sel).firstChild || {}).textContent.trim() : null;
-        if (selNome && selNome !== selVista)
-            aba[papel] = 'alvo'; // escolheu um token: a gaveta mostra o token
-        selVista = selNome;
-        let ativa = aba[papel] || 'alvo';
-        if (!grupos[ativa])
-            ativa = tem.length ? tem[0][0] : 'alvo';
-        const gav = document.createElement('div');
-        gav.className = 'pl-gaveta';
-        gav.innerHTML = `<div class="pl-abas" role="tablist">${tem.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ativa}" data-pl="aba" data-v="${k}">${k === 'alvo' && selNome ? esc(selNome.slice(0, 18)) : n}${k === 'eu' && document.querySelector('.mc-jog .rc-box') ? ' <i class="pl-novo">🎁</i>' : ''}</button>`).join('')}</div><div class="pl-conteudo"></div><div class="pl-dados"></div>`;
-        const cont = gav.querySelector('.pl-conteudo');
-        tem.forEach(([k]) => { const sec = document.createElement('section'); sec.dataset.aba = k; sec.hidden = k !== ativa; grupos[k].forEach(c => sec.appendChild(c)); cont.appendChild(sec); });
-        (grupos.dados || []).forEach(c => gav.querySelector('.pl-dados').appendChild(c));
-        col.replaceWith(gav);
+        const novo = { eu: !!(grupos.eu && grupos.eu.some(c => c.querySelector('.rc-box'))), ach: !!((HO() && HO().temNovo()) || (BI() && BI().temNovo()) || (typeof Entregas !== 'undefined' && Entregas && Entregas.temNovo())) };
+        col.remove();
+        BarraLateral.montar(ABAS.filter(([k]) => grupos[k]).map(([k, n]) => ({ k, n, cartoes: grupos[k], novo: !!novo[k] })), grupos.dados || [], selNome);
+    }
+    /* Com a barra em mais de uma linha, as opções de Área e Névoa descem para não cobrir os botões */
+    function descerOpcoes() {
+        const ef = document.querySelector('#mesaView.palco .ef-opts'), bar = ef && document.querySelector('#mesaView.palco .tt-bar');
+        if (bar)
+            ef.style.top = bar.offsetTop + bar.offsetHeight + 8 + 'px';
     }
     const _rm = renderMesa;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
     renderMesa = function () {
         const c0 = document.querySelector('#mesaView .pl-conteudo'), sc = c0 ? c0.scrollTop : 0;
+        const lugar = BarraLateral.antes();
         _rm();
         const seg = document.querySelector('#mesaView .mesa-head .seg');
         if (seg) {
@@ -167,22 +174,12 @@
         }
         montarPalco();
         const c1 = document.querySelector('#mesaView .pl-conteudo');
-        if (c1)
+        if (c1 && c0 && c1.dataset.aba === c0.dataset.aba)
             c1.scrollTop = sc;
+        descerOpcoes();
+        BarraLateral.depois(lugar);
     };
-    document.addEventListener('click', ev => {
-        const b = ev.target.closest('[data-pl]');
-        if (!b)
-            return;
-        if (b.dataset.pl === 'aba') {
-            aba[papel] = b.dataset.v;
-            const g = b.closest('.pl-gaveta');
-            g.querySelectorAll('[data-pl="aba"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-            g.querySelectorAll('.pl-conteudo > section').forEach(s => { s.hidden = s.dataset.aba !== b.dataset.v; });
-        }
-        else if (b.dataset.pl === 'ajuda')
-            toast(b.title);
-    });
+    addEventListener('resize', descerOpcoes);
     // entrar na Mesa pela barra do topo abre o Tabuleiro
     document.querySelectorAll('[data-view-btn="mesa"]').forEach(b => b.addEventListener('click', () => {
         const M = mesaState();
@@ -207,5 +204,7 @@
             n.scrollTop = sy;
         } }, 0);
     }, true);
-    addEventListener('resize', () => document.documentElement.style.setProperty('--appbar-h', ((document.querySelector('.appbar') || {}).offsetHeight || 64) + 'px'));
+    if (window.ResizeObserver && document.querySelector('.appbar'))
+        new ResizeObserver(medirBarra).observe(document.querySelector('.appbar'));
+    addEventListener('resize', medirBarra);
 })();

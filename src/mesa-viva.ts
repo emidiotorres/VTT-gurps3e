@@ -3,16 +3,51 @@
    O navegador do Mestre manda na mesa: os jogadores mandam pedidos (mover o próprio token, PV, PF e condições
    do próprio personagem), o Mestre confere, aplica e repassa o estado a todos. Se o Mestre sair, a mesa fica parada.
    Inimigos e NPCs chegam aos jogadores só com o PV em palavras. Tokens escondidos pelo Mestre não são enviados.
-   ?tv=1 abre a "tela da TV": só o mapa, sem botões, para mesas presenciais. */
+   ?tv=1 abre a "tela da TV": só o mapa, sem botões, para mesas presenciais. No mesmo navegador do Mestre ela recebe o mapa
+   direto da aba dele (BroadcastChannel), sem conta e sem internet; em outro aparelho, pela nuvem. A TV só mostra: não grava nada. */
 const MesaViva = (function(){
   if (typeof Nuvem === 'undefined' || !Nuvem) return null;
   const TV = new URLSearchParams(location.search).get('tv') === '1';
   let canal = null, alvoAtual = null, conectado = false, erro = null, presentes = {};
   let ultimo = null, fundoEnviado = undefined, fotosEnviadas = null, bancoTimer = null, envioTimer = null, bancoAt = 0;
   let rvVisto = null, rvTimer = null, rvAt = 0;
+  const HO = () => typeof Handouts !== 'undefined' ? Handouts : null; // vem depois (handouts.ts)
+  const BI = () => typeof Biblioteca !== 'undefined' ? Biblioteca : null; // idem (biblioteca.ts)
+  const EN = () => typeof Entregas !== 'undefined' ? Entregas : null; // idem (entregas.ts)
+  const SO = () => typeof Sons !== 'undefined' ? Sons : null; // idem (sons.ts)
   const EF = () => typeof Efeitos !== 'undefined' ? Efeitos : null;
   let snap = null, fundo = null, fundoId = null, fotos = {}, rolagens = [], escondido = false, sel = null, zoom = 1;
   const user = () => Cloud.user;
+  /* ---------- Tela da TV no mesmo navegador ---------- */
+  const perto = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('gurps3e.tv:' + location.pathname) : null;
+  let pertoAt = 0, tvAt = 0, pertoFundo = undefined, pertoFotos = null, pertoUltimo = null, pertoTimer = null; // pertoAt: na TV, última resposta do Mestre; tvAt: no Mestre, último sinal da TV
+  const VALE = 75000; // abas escondidas podem ter o relógio atrasado em até um minuto
+  const mestrePerto = () => TV && Date.now() - pertoAt < VALE, tvPerto = () => !TV && papel === 'mestre' && Date.now() - tvAt < VALE;
+  function mandarPerto(m){ try { perto.postMessage(m); } catch (e) {} }
+  function enviarPerto(forcar?: boolean){
+    if (!perto || !tvPerto()) return;
+    const { estado, fotos: fts }: { estado: any; fotos: any } = montarEstado(), j = JSON.stringify(estado), fj = JSON.stringify(fts), m: any = { t: 'estado', estado };
+    if (forcar || estado.mapa.fundo !== pertoFundo) { m.bg = TT.st().bg || null; pertoFundo = estado.mapa.fundo; }
+    if (forcar || fj !== pertoFotos) { m.fotos = fts; pertoFotos = fj; }
+    if (!forcar && j === pertoUltimo && !('bg' in m) && !m.fotos) return;
+    pertoUltimo = j; estado.t = Date.now(); mandarPerto(m);
+  }
+  if (perto) perto.onmessage = ({ data: m }) => {
+    if (!m) return;
+    if (TV) {
+      if (m.t === 'ola') { mandarPerto({ t: 'oi' }); return; } // o Mestre abriu ou recarregou a página
+      if (!['estado', 'aqui', 'som'].includes(m.t)) return;
+      pertoAt = Date.now();
+      if (m.t === 'som') { if (SO()) SO().efeitoDaMesa(m.p); return; }
+      if (m.t !== 'estado') return;
+      if ('bg' in m) { fundo = m.bg; fundoId = m.estado.mapa.fundo; } if (m.fotos) fotos = m.fotos;
+      snap = null; receberEstado(m.estado);
+    } else if (papel === 'mestre') {
+      const antes = tvPerto();
+      if (m.t === 'tchau') { tvAt = 0; } else if (m.t === 'oi' || m.t === 'viva') { tvAt = Date.now(); if (m.t === 'oi' || !antes) enviarPerto(true); else mandarPerto({ t: 'aqui' }); } else return;
+      if (antes !== tvPerto()) { pintar(); if (SO()) SO().atualizar(); }
+    }
+  };
   const nomeMeu = () => alvoAtual && alvoAtual.como === 'mestre' ? (masterProfile().gm || 'Mestre') : alvoAtual && alvoAtual.como === 'tv' ? 'Tela da TV' : sheetName(characterState);
 
   /* ---------- PV em palavras (decisão do Daniel, limites do GURPS 3e) ---------- */
@@ -33,11 +68,12 @@ const MesaViva = (function(){
     const m = Nuvem.campanhaMestre, j = Nuvem.campanhaJogador;
     if (TV) return m ? { id: m, como: 'tv' } : j ? { id: j.id, como: 'tv' } : null;
     if (papel === 'mestre' && m) return { id: m, como: 'mestre' };
-    if (papel === 'jogador' && j) return { id: j.id, como: 'jogador' };
+    if (papel === 'jogador' && j && !(typeof Treino !== 'undefined' && Treino.sozinho)) return { id: j.id, como: 'jogador' };
     return null;
   }
   async function desligar(){
-    const c = canal; canal = null; conectado = false; presentes = {}; snap = null; fundo = null; fundoId = null; ultimo = null; fundoEnviado = undefined; fotosEnviadas = null;
+    const c = canal; canal = null; conectado = false; presentes = {}; if (!mestrePerto()) { snap = null; fundo = null; fundoId = null; } ultimo = null; fundoEnviado = undefined; fotosEnviadas = null;
+    if (SO()) SO().atualizar();
     if (c) { try { const sb = await Cloud.client(); await sb.removeChannel(c); } catch (e) {} }
   }
   let geracao = 0, tentativas = 0;
@@ -54,21 +90,26 @@ const MesaViva = (function(){
       if (g !== geracao) return;
       const ch = sb.channel('mesa:' + a.id, { config: { private: true, broadcast: { self: false }, presence: { key: user().id + (a.como === 'tv' ? ':tv' : '') } } });
       canal = ch;
-      ch.on('broadcast', { event: 'estado' }, ({ payload }) => { if (a.como !== 'mestre') receberEstado(payload); })
-        .on('broadcast', { event: 'fundo' }, () => { if (a.como !== 'mestre') buscarFundo(); })
+      ch.on('broadcast', { event: 'estado' }, ({ payload }) => { if (a.como !== 'mestre' && !mestrePerto()) receberEstado(payload); })
+        .on('broadcast', { event: 'fundo' }, () => { if (a.como !== 'mestre' && !mestrePerto()) buscarFundo(); })
         .on('broadcast', { event: 'pedido' }, ({ payload }) => { if (a.como === 'mestre') aplicarPedido(payload); })
         .on('broadcast', { event: 'oi' }, () => { if (a.como === 'mestre') enviarEstado(true); })
         .on('broadcast', { event: 'ficha' }, () => { if (a.como === 'mestre') Nuvem.carregarMembros(); })        // um jogador enviou a ficha
         .on('broadcast', { event: 'resposta' }, () => { if (a.como === 'jogador') Nuvem.atualizarRegras(); }) // o Mestre aprovou ou devolveu
+        .on('broadcast', { event: 'handout' }, ({ payload }) => { if (HO()) HO().chegou(payload, a.como); }) // o Mestre mostrou ou recolheu um handout
+        .on('broadcast', { event: 'bib' }, ({ payload }) => { if (BI()) BI().chegou(payload, a.como); }) // o Mestre revelou ou escondeu uma entrada da Biblioteca
+        .on('broadcast', { event: 'mundo' }, ({ payload }) => { if (EN()) EN().chegou(payload, a.como); }) // mapa do mundo, calendário, mural ou livro mostrado ou escondido
+        .on('broadcast', { event: 'mural' }, ({ payload }) => { if (EN()) EN().doGrupo(payload, a.como); }) // alguém mexeu num mural aberto ao grupo
+        .on('broadcast', { event: 'som' }, ({ payload }) => { if (SO() && a.como !== 'mestre' && !mestrePerto()) SO().efeitoDaMesa(payload); }) // efeito de uma vez só; o ambiente vai no estado
         .on('broadcast', { event: 'rolagem' }, ({ payload }) => novaRolagem(payload, false))
-        .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (a.como === 'mestre') Nuvem.presenca(online()); })
+        .on('presence', { event: 'sync' }, () => { presentes = ch.presenceState(); pintar(); if (SO()) SO().atualizar(); if (a.como === 'mestre') Nuvem.presenca(online()); })
         .subscribe(async status => {
           if (canal !== ch) return;
           if (status === 'SUBSCRIBED') {
             conectado = true; erro = null; tentativas = 0;
             try { await ch.track({ uid: user().id, nome: nomeMeu(), papel: a.como, t: Date.now() }); } catch (e) {}
             if (a.como === 'mestre') { enviarEstado(true); gravarBanco(true); }
-            else { await carregarDoBanco(); ch.send({ type: 'broadcast', event: 'oi', payload: {} }); }
+            else { if (!mestrePerto()) await carregarDoBanco(); ch.send({ type: 'broadcast', event: 'oi', payload: {} }); if (HO()) HO().carregar(); if (BI()) BI().carregar(); }
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             conectado = false; erro = status === 'CLOSED' ? null : 'Não consegui entrar na mesa ao vivo. Confira a internet; se continuar, peça ao Mestre para conferir o convite.';
             if (erro && tentativas < 3) { tentativas++; setTimeout(() => { if (canal === ch) { alvoAtual = null; religar(); } }, 4000 * tentativas); }
@@ -81,7 +122,7 @@ const MesaViva = (function(){
     const s = new Set(); Object.values<any[]>(presentes).forEach(L => (L || []).forEach(p => { if (p.papel !== 'tv') s.add(p.uid); })); return s;
   }
   const pessoas = () => { const out = []; Object.values<any[]>(presentes).forEach(L => (L || []).forEach(p => out.push(p))); return out; };
-  const mestreOn = () => pessoas().some(p => p.papel === 'mestre');
+  const mestreOn = () => mestrePerto() || pessoas().some(p => p.papel === 'mestre');
 
   /* ================= Mestre: monta e envia o estado ================= */
   let bgVisto = null, bgId = null;
@@ -89,6 +130,12 @@ const MesaViva = (function(){
     if (!bg) return null; if (bg === bgVisto) return bgId;
     let h = bg.length; for (let i = 0; i < bg.length; i += 499) h = (h * 31 + bg.charCodeAt(i)) | 0;
     bgVisto = bg; bgId = 'f' + (h >>> 0).toString(36); return bgId;
+  }
+  /* personagem fora do mapa (campo limpo): o jogador continua vendo e mudando o próprio PV, PF e condições */
+  function guardado(c){
+    try { const x = cbFromSheet(c.sheet, 'm', c.id, c.track);
+      return { key: x.key, dono: c.membro, pv: x.track.pv ?? x.pvMax, pvMax: x.pvMax, pf: x.track.pf ?? x.pfMax, pfMax: x.pfMax, conds: (x.track.entries || []).map(e => e.text) };
+    } catch (e) { return null; }
   }
   function montarEstado(){
     const G = TT.st(), M = mesaState(), list = TT.list().filter(x => x.scope !== 'p'); TT.place(G, list);
@@ -106,7 +153,8 @@ const MesaViva = (function(){
     const vis = new Set(out.map(t => t.key));
     return { estado: Object.assign({ campanha: masterProfile().name || '', mapa: { cols: G.cols, rows: G.rows, size: G.size, grid: G.grid, fundo: idDoFundo(G.bg) },
       vez: vis.has(M.turn) ? M.turn : null, ordem: initOrder().filter(o => vis.has(o.c.id)).map(o => ({ key: o.c.id, nome: o.name })), tokens: out,
-      rv: Nuvem.versaoRegras ? Nuvem.versaoRegras() : null }, EF() ? EF().estado(G) : {}), fotos: fts };
+      guardados: chars.filter(c => c.reserva && c.membro).map(guardado).filter(Boolean),
+      rv: Nuvem.versaoRegras ? Nuvem.versaoRegras() : null }, EF() ? EF().estado(G) : {}, SO() ? SO().paraMesa() : {}), fotos: fts };
   }
   function enviarEstado(forcar){
     if (!canal || !conectado || !alvoAtual || alvoAtual.como !== 'mestre') return;
@@ -135,7 +183,8 @@ const MesaViva = (function(){
   /* pedidos dos jogadores: só valem para o token do próprio jogador */
   function aplicarPedido(p){
     if (!p || !p.uid || !p.key) return;
-    const G = TT.st(), x = TT.list().find(y => y.key === p.key); if (!x || x.scope !== 'm') return;
+    const G = TT.st(), fora = sessionState.master.chars.find(y => y.reserva && y.membro === p.uid);
+    const x = TT.list().find(y => y.key === p.key) || (fora && p.t !== 'mover' ? [cbFromSheet(fora.sheet, 'm', fora.id, fora.track)].find(y => y.key === p.key) : null); if (!x || x.scope !== 'm') return;
     const c = sessionState.master.chars.find(y => y.id === x.id); if (!c || c.membro !== p.uid) return;
     if (p.t === 'mover') {
       const n = TT.hexOf(x, G), to = TT.fit({ c: Math.round(+p.c) || 0, r: Math.round(+p.r) || 0 }, n, G);
@@ -164,17 +213,20 @@ const MesaViva = (function(){
     if (!e || !e.mapa) return;
     if (snap && e.t && snap.t && e.t < snap.t) return;
     snap = e;
-    if (e.mapa.fundo !== fundoId) buscarFundo();
+    if (e.mapa.fundo !== fundoId && !mestrePerto()) buscarFundo();
     // o Mestre mudou a campanha (regras ou recompensas): busca de novo, no máximo a cada 15 s
     if (e.rv && e.rv !== rvVisto && alvoAtual && alvoAtual.como === 'jogador') { rvVisto = e.rv; clearTimeout(rvTimer); rvTimer = setTimeout(() => Nuvem.atualizarRegras(), Date.now() - rvAt > 15000 ? 300 : 15000); rvAt = Date.now(); }
+    if (SO()) SO().atualizar();
     sincronizarMeu(); redesenhar();
   }
   async function carregarDoBanco(){
     try {
       const sb = await Cloud.client(), { data } = await sb.from('mesas').select('estado,fundo,fotos').eq('campanha_id', alvoAtual.id).maybeSingle();
+      if (mestrePerto()) return;
       if (!data) { redesenhar(); return; }
       fundo = data.fundo; fotos = data.fotos || {}; fundoId = data.estado && data.estado.mapa ? data.estado.mapa.fundo : null;
       if (!snap || (data.estado && data.estado.t >= (snap.t || 0))) snap = data.estado && data.estado.mapa ? data.estado : snap;
+      if (SO()) SO().atualizar();
       sincronizarMeu(); redesenhar();
     } catch (e) {}
   }
@@ -182,14 +234,14 @@ const MesaViva = (function(){
     if (!alvoAtual) return;
     try {
       const sb = await Cloud.client(), { data } = await sb.from('mesas').select('estado,fundo,fotos').eq('campanha_id', alvoAtual.id).maybeSingle();
-      if (!data) return;
+      if (!data || mestrePerto()) return;
       fundo = data.fundo; fotos = data.fotos || {}; fundoId = data.estado && data.estado.mapa ? data.estado.mapa.fundo : null; redesenhar();
     } catch (e) {}
   }
-  const meu = () => snap && user() ? snap.tokens.find(t => t.dono === user().id) : null;
+  const meu = () => snap && user() ? snap.tokens.concat(snap.guardados || []).find(t => t.dono === user().id) : null;
   /* o PV, PF e as condições que o Mestre tem são os que valem: a guia Jogador mostra os mesmos */
   function sincronizarMeu(){
-    const m = meu(); if (!m || alvoAtual.como !== 'jogador' || !playerSheet()) return false;
+    const m = meu(); if (!m || !alvoAtual || alvoAtual.como !== 'jogador' || !playerSheet()) return false;
     const t = playerTrack(), antes = JSON.stringify([t.pv, t.pf, (t.entries || []).map(e => e.text)]);
     t.pv = m.pv; t.pf = m.pf;
     const velhas = t.entries || [];
@@ -197,20 +249,23 @@ const MesaViva = (function(){
     return antes !== JSON.stringify([t.pv, t.pf, t.entries.map(e => e.text)]);
   }
   function pedir(p){ if (canal && conectado) canal.send({ type: 'broadcast', event: 'pedido', payload: Object.assign({ uid: user().id }, p) }); }
+  /* PV, PF e condições do meu personagem, como estão aqui, para o Mestre */
+  function enviarMeu(){ const m = meu(); if (!m || alvoAtual.como !== 'jogador') return; const t = playerTrack(); pedir({ t: 'ficha', key: m.key, pv: t.pv, pf: t.pf, conds: (t.entries || []).map(e => ({ text: e.text, pol: e.pol })) }); }
   // a guia Jogador continua igual: depois de cada mudança no PV, PF ou condições, o pedido vai para o Mestre
   document.addEventListener('click', ev => {
     if (!alvoAtual || alvoAtual.como !== 'jogador') return;
     const b = ev.target.closest('#mesaView [data-mact]'); if (!b || b.dataset.scope !== 'p') return;
     if (!['res', 'resfull', 'cond', 'conddel', 'condadd'].includes(b.dataset.mact)) return;
     const m = meu(); if (!m) return;
-    setTimeout(() => { const t = playerTrack(); pedir({ t: 'ficha', key: m.key, pv: t.pv, pf: t.pf, conds: (t.entries || []).map(e => ({ text: e.text, pol: e.pol })) }); }, 0);
+    setTimeout(enviarMeu, 0);
   }, true); // captura: a Mesa redesenha no clique e o botão sai da página
 
   /* ---------- Tabuleiro ao vivo (jogador e TV) ---------- */
   function tabuleiroVivo(){
+    if (TV && !snap && !alvoAtual) return `<div class="mv-tv-espera"><b>Esperando a mesa do Mestre…</b><p>Neste computador: deixe aberta a outra aba, com o papel de Mestre.</p><p>Em outro aparelho: entre na sua conta, abra a campanha da nuvem e toque em “Tela da TV”.</p></div>`;
     if (!snap) return `<div class="mesa"><div class="mcard m-empty" style="grid-column:1/-1"><b>${conectado ? 'Esperando o Mestre abrir a mesa' : 'Conectando à mesa ao vivo…'}</b>${conectado && !mestreOn() ? 'O Mestre não está conectado. A mesa aparece quando ele entrar.' : ''}</div></div>`;
     const s = snap, G = { cols: s.mapa.cols, rows: s.mapa.rows, size: s.mapa.size, grid: s.mapa.grid, tokens: {} };
-    s.tokens.forEach(t => { G.tokens[t.key] = { c: t.c, r: t.r }; });
+    s.tokens.forEach(t => { G.tokens[t.key] = { c: t.c, r: t.r, hx: t.hx || 1 }; });
     const dim = TT.size(G), tk1 = Math.round(G.size * 1.45), m = meu(), uidMeu = user() ? user().id : null;
     if (TV) { const k = Math.min((innerWidth - 16) / dim.w, (innerHeight - 70) / dim.h); zoom = Math.max(.3, Math.min(3, Math.floor(k * 20) / 20)); }
     if (sel && !G.tokens[sel]) sel = null;
@@ -227,7 +282,7 @@ const MesaViva = (function(){
     const foots = s.tokens.filter(t => t.hx > 1).map(t => `<path d="${TT.foot(t, t.hx).map(h => TT.hexD(h, G.size)).join('')}" class="tt-foot ${t.npc ? 'npc' : ''}"/>`).join('');
     const vez = s.ordem.find(o => o.key === s.vez);
     const ef = EF() && !TV ? EF().barraJogador(s, uidMeu) : { sw: '', opts: '' };
-    const mapa = `<div class="map-wrap" id="mvWrap"><div class="map ${EF() && EF().jogFerr === 'area' ? 'ef-pintando' : ''}" id="mvMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${zoom})">
+    const mapa = `<div class="map-wrap" id="mvWrap"><div class="map ${EF() && ['area', 'regua'].includes(EF().jogFerr) ? 'ef-pintando' : ''}" id="mvMap" style="width:${dim.w}px;height:${dim.h}px;transform:scale(${zoom})">
         ${fundo && fundoId === s.mapa.fundo ? `<img class="tt-bg" src="${esc(fundo)}" alt="" style="width:${dim.w}px;height:${dim.h}px">` : ''}
         <svg width="${dim.w}" height="${dim.h}" aria-hidden="true"><path d="${TT.gridPath(G)}" fill="${s.mapa.fundo ? 'none' : 'rgba(80,110,70,.18)'}" stroke="rgba(255,255,255,${G.grid})" stroke-width="1"/>${foots}${EF() ? EF().svgJogador(s, G) : ''}
           <path id="mvHi" fill="rgba(255,215,0,.28)" stroke="#ffd700" stroke-width="2"/></svg>${tokens}<div class="drag-tip" id="mvTip" hidden></div></div></div>`;
@@ -244,7 +299,7 @@ const MesaViva = (function(){
         <div class="tt-bar">${m ? ef.sw : ''}<span class="mv-vez">${vez ? `Vez de <b>${esc(vez.nome)}</b>` : 'Fora de combate'}</span>
           <span class="tt-zoom"><button type="button" class="btn ghost" data-mv="zoom" data-v="-1" aria-label="Diminuir zoom">−</button><b>${Math.round(zoom * 100)}%</b><button type="button" class="btn ghost" data-mv="zoom" data-v="1" aria-label="Aumentar zoom">+</button></span></div>
         ${m ? ef.opts : ''}${mapa}
-        <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre aprovar a sua ficha.'} Os inimigos mostram o estado em palavras.</p></div>
+        <p class="hint tt-hint">Mesa ao vivo de ${esc(s.campanha || 'campanha')}. ${m && !G.tokens[m.key] ? 'O Mestre limpou o campo: o seu personagem está guardado, com o PV e as condições.' : m ? 'Arraste o seu token para mover; o Mestre vê na hora.' : 'O seu personagem aparece aqui quando o Mestre aprovar a sua ficha.'} Os inimigos mostram o estado em palavras.</p></div>
       <div class="dice-col">${card}${ordem}<div class="mcard dice-panel"><h3>Dados <small>todos veem as suas rolagens</small></h3><div id="mesaDice"></div></div>${rolagensHtml()}</div></div>`;
   }
   // arrastar o próprio token
@@ -303,21 +358,25 @@ const MesaViva = (function(){
 
   /* ---------- Barra "ao vivo" no topo da Mesa ---------- */
   function barraHtml(){
-    const a = alvoAtual; if (!a || TV) return '';
+    const a = alvoAtual; if (TV || (!a && papel !== 'mestre')) return '';
+    const btTV = '<button type="button" class="btn ghost sm" data-mv="tv" title="Abre uma aba só com o mapa, para pôr na TV">📺 Tela da TV</button>';
+    const fim = papel === 'mestre' && (masterProfile().sessoes || []).some(s => s.status === 'andamento') ? '<button type="button" class="btn ghost sm" data-ctl="fechar">Encerrar sessão</button>' : '';
+    if (!a) return `<div class="mv-barra" id="mvBarra"><span class="mv-st"><b>Mesa neste computador</b> · ${tvPerto() ? 'a tela da TV está aberta' : 'para jogar pela internet, use Convidar jogadores'}</span><span class="mv-acoes">${SO() ? SO().barra() : ''}${fim}${btTV}</span></div>`;
     const gente = pessoas().filter(p => p.papel !== 'tv' && !(user() && p.uid === user().id)), nomes = [...new Set(gente.map(p => p.nome))];
     const st = erro ? `<span class="mv-dot off"></span> ${esc(erro)}` : !conectado ? '<span class="mv-dot wait"></span> Conectando à mesa ao vivo…'
       : a.como === 'mestre' ? `<span class="mv-dot"></span> <b>Mesa ao vivo</b> · ${nomes.length ? 'na mesa: ' + esc(nomes.join(', ')) : 'nenhum jogador conectado ainda'}`
       : mestreOn() ? `<span class="mv-dot"></span> <b>Ao vivo</b> em ${esc((Nuvem.campanhaJogador || {}).nome || 'campanha')} · ${esc(nomes.join(', '))}`
       : `<span class="mv-dot wait"></span> <b>O Mestre não está conectado.</b> A mesa volta quando ele entrar.`;
     return `<div class="mv-barra" id="mvBarra"><span class="mv-st">${st}</span><span class="mv-ult" id="mvUltima">${ultimaHtml()}</span>
-      <span class="mv-acoes">${a.como === 'mestre' ? `<label class="mv-esc" title="As suas rolagens não aparecem para os jogadores"><input type="checkbox" data-mv="esc" ${escondido ? 'checked' : ''}> 🔒 Rolar escondido</label>` : ''}
-        <button type="button" class="btn ghost sm" data-mv="tv" title="Abre uma aba só com o mapa, para pôr na TV">📺 Tela da TV</button></span></div>`;
+      <span class="mv-acoes">${SO() ? SO().barra() : ''}${a.como === 'mestre' ? `<label class="mv-esc" title="As suas rolagens não aparecem para os jogadores"><input type="checkbox" data-mv="esc" ${escondido ? 'checked' : ''}> 🔒 Rolar escondido</label>` : ''}
+        ${fim}${btTV}</span></div>`;
   }
   function pintar(){
     const b = $('mvBarra'), h = barraHtml();
     if (b) { if (h) b.outerHTML = h; else b.remove(); }
     else if (h && document.body.dataset.view === 'mesa') { const head = document.querySelector('#mesaView .mesa-head'); if (head) head.insertAdjacentHTML('afterend', h); }
     if (alvoAtual && alvoAtual.como !== 'mestre' && document.body.dataset.view === 'mesa' && mesaState().mode === 'mapa' && !snap) redesenhar();
+    if (typeof BarraLateral !== 'undefined') BarraLateral.sincronizar();
   }
   function redesenhar(){
     if (document.body.dataset.view !== 'mesa') return;
@@ -330,7 +389,7 @@ const MesaViva = (function(){
   const _mm = mesaMap;
   // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
   mesaMap = function(){
-    if (alvoAtual && alvoAtual.como !== 'mestre') return tabuleiroVivo();
+    if (TV || (alvoAtual && alvoAtual.como !== 'mestre')) return tabuleiroVivo();
     const h = _mm(); if (!alvoAtual) return h;
     // Mestre: esconder o token selecionado dos jogadores
     const G = TT.st(), p = G.sel && G.tokens[G.sel]; if (!p) return h;
@@ -350,7 +409,11 @@ const MesaViva = (function(){
     const b = ev.target.closest('[data-mv]'); if (!b) return;
     const a = b.dataset.mv;
     if (a === 'zoom') { zoom = Math.max(.4, Math.min(2.5, Math.round((zoom + (+b.dataset.v) * .2) * 10) / 10)); redesenhar(); }
-    else if (a === 'tv') window.open(location.pathname + '?tv=1', '_blank');
+    else if (a === 'tv') {
+      const w = window.open(location.pathname + '?tv=1', 'gurps3e-tv'); // sempre a mesma aba: clicar de novo volta a ela
+      if (w) { try { w.focus(); } catch (e) {} } else toast('O navegador bloqueou a tela da TV. Permita as janelas (pop-ups) deste site e clique de novo.');
+    }
+    else if (a === 'cheia') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Aperte F11 para a tela cheia.')); }
     else if (a === 'oculto') { const G = TT.st(), p = G.sel && G.tokens[G.sel]; if (!p) return; p.oculto = !p.oculto; ttRender(); toast(p.oculto ? 'Escondido: os jogadores não veem este token.' : 'Os jogadores voltaram a ver este token.'); }
   });
   document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.mv === 'esc') escondido = ev.target.checked; });
@@ -358,7 +421,7 @@ const MesaViva = (function(){
   /* toda mudança da sessão do Mestre vira um envio (se algo que os jogadores veem mudou) */
   const _ss = saveSession;
   // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
-  saveSession = function(){ _ss(); if (alvoAtual && alvoAtual.como === 'mestre') { clearTimeout(envioTimer); envioTimer = setTimeout(() => enviarEstado(false), 120); } };
+  saveSession = function(){ if (TV) return; _ss(); if (tvPerto()) { clearTimeout(pertoTimer); pertoTimer = setTimeout(() => enviarPerto(), 120); } if (alvoAtual && alvoAtual.como === 'mestre') { clearTimeout(envioTimer); envioTimer = setTimeout(() => enviarEstado(false), 120); } };
 
   Cloud.onUser(() => setTimeout(religar, 0));
   // trocar de papel no Início muda o jeito de conectar
@@ -367,11 +430,14 @@ const MesaViva = (function(){
     document.body.dataset.tv = '1';
     window.addEventListener('resize', () => { clearTimeout(envioTimer); envioTimer = setTimeout(redesenhar, 150); });
     setTimeout(() => { mesaState().mode = 'mapa'; document.body.dataset.view = 'mesa'; renderMesa(); }, 0);
+    const cheia = document.createElement('button'); cheia.type = 'button'; cheia.id = 'tvCheia'; cheia.className = 'btn'; cheia.dataset.mv = 'cheia'; cheia.textContent = 'Tela cheia'; document.body.appendChild(cheia);
+    document.addEventListener('fullscreenchange', () => { cheia.hidden = !!document.fullscreenElement; });
+    mandarPerto({ t: 'oi' }); setInterval(() => mandarPerto({ t: snap && mestrePerto() ? 'viva' : 'oi' }), 4000); addEventListener('pagehide', () => mandarPerto({ t: 'tchau' }));
     if (Cloud.hasSession()) Cloud.client().catch(() => {});
-  }
+  } else { mandarPerto({ t: 'ola' }); setInterval(() => { if (tvAt && !tvPerto()) { tvAt = 0; pintar(); } }, 15000); }
   if (Cloud.user) setTimeout(religar, 0);
 
-  return { religar, avisar(evento){ if (!canal || !conectado) return; canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
-      canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() }); } /* o nome do personagem pode ter mudado */, online, palavraPV, redesenhar, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; },
+  return { religar, mandar(evento, payload){ if (evento === 'som' && tvPerto()) mandarPerto({ t: 'som', p: payload }); if (!canal || !conectado) return false; canal.send({ type: 'broadcast', event: evento, payload }); return true; }, avisar(evento){ if (!canal || !conectado) return; canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
+      canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() }); } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => { enviarPerto(); enviarEstado(false); }, tvPerto, temTV: () => tvPerto() || pessoas().some(p => p.papel === 'tv'), get como(){ return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, enviarMeu, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; },
     pedirArea(p){ const m = meu(); if (m) pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();

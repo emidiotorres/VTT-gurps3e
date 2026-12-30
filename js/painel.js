@@ -46,16 +46,11 @@
         const aberta = m.nome ? `<li class="on"><span><b>${esc(m.nome)}</b><small>aberta agora${m.raca ? ' · ' + esc(m.raca) : ''}${resumo ? ' · ' + resumo : ''}</small></span><button type="button" class="btn" data-pi="ficha">Abrir a ficha</button></li>` : '';
         const outras = (nuvemLista || []).filter(f => f.id !== lig).slice(0, 5).map(f => `<li><span><b>${esc(f.nome || 'Personagem sem nome')}</b><small>na nuvem · salva ${esc(quando(f.atualizado_em))}</small></span><button type="button" class="btn ghost" data-pi="abrirficha" data-id="${esc(f.id)}">Abrir</button></li>`).join('');
         const nuvemTxt = !temNuvem ? '' : !Cloud.user ? '<p class="hint">Entre na conta (botão ☁ no topo) para ver aqui as fichas salvas na nuvem.</p>' : nuvemLista === null ? '<p class="hint">Carregando as fichas da nuvem…</p>' : '';
-        const t = playerTrack ? (() => { try {
-            return playerTrack();
-        }
-        catch (e) {
-            return null;
-        } })() : null;
+        const t = cj ? sessionState.player.track : null; // o PV do treino não é o da campanha
         return `<div class="pi-col"><h2>Seus personagens</h2>${typeof Recompensas !== 'undefined' ? Recompensas.html(true) : ''}${aberta || outras ? `<ul class="pi-lista">${aberta}${outras}</ul>` : '<p class="hint">Nenhum personagem ainda. Toque em "Sou Jogador" para montar a ficha.</p>'}${nuvemTxt}
         <div class="pi-btns"><button type="button" class="btn ghost" data-pi="nova">＋ Nova ficha</button></div></div>
-      <div class="pi-col"><h2>Mesa</h2>${cj ? `<p>Campanha <b>${esc(cj.nome || '')}</b>${cj.mestre ? ' · Mestre ' + esc(cj.mestre) : ''}. A mesa ao vivo abre com o Tabuleiro.</p>` : '<p class="hint">Sem campanha. Abra o link que o Mestre mandou ou digite o código. Dá para jogar mesmo assim, com a ficha livre.</p>' + (temNv ? '<form class="pi-codigo" data-picodigo><input name="codigo" aria-label="Código do convite" placeholder="Código do convite" autocomplete="off" required><button class="btn">Entrar</button></form>' : '')}
-        ${m.nome ? `<div class="pi-btns"><button type="button" class="btn primary" data-pi="mesa">▶ ${cj ? 'Entrar na mesa' : 'Ir para a mesa'}</button></div>` : ''}${t && t.pv !== null && m.nome ? `<p class="hint">Última sessão: PV ${t.pv}${t.pf !== null ? ', PF ' + t.pf : ''}${(t.entries || []).length ? ', ' + esc(t.entries.map(e => e.text).join(', ')) : ''}.</p>` : ''}</div>`;
+      <div class="pi-col"><h2>Mesa</h2>${cj ? `<p>Campanha <b>${esc(cj.nome || '')}</b>${cj.mestre ? ' · Mestre ' + esc(cj.mestre) : ''}. A mesa ao vivo abre com o Tabuleiro.</p>` : '<p class="hint">Sem campanha. Abra o link que o Mestre mandou ou digite o código. Enquanto isso, teste a ficha no campo de treino, que só você vê.</p>' + (temNv ? '<form class="pi-codigo" data-picodigo><input name="codigo" aria-label="Código do convite" placeholder="Código do convite" autocomplete="off" required><button class="btn">Entrar</button></form>' : '')}
+        ${m.nome ? `<div class="pi-btns"><button type="button" class="btn primary" data-pi="mesa">▶ ${cj ? 'Entrar na mesa' : 'Campo de treino'}</button></div>` : ''}${t && t.pv !== null && m.nome ? `<p class="hint">Última sessão: PV ${t.pv}${t.pf !== null ? ', PF ' + t.pf : ''}${(t.entries || []).length ? ', ' + esc(t.entries.map(e => e.text).join(', ')) : ''}.</p>` : ''}${typeof Handouts !== 'undefined' && Handouts ? Handouts.inicioHtml() : ''}${typeof Biblioteca !== 'undefined' && Biblioteca ? Biblioteca.inicioHtml() : ''}${typeof Entregas !== 'undefined' && Entregas ? Entregas.inicioHtml() : ''}</div>`;
     }
     function mestreHtml() {
         const p = P(), ult = ultimaSessao(), cur = temNv ? Nuvem.campanhaMestre : null;

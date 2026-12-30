@@ -16,8 +16,8 @@
     "src/tipos.d.ts",
     "src/app.ts", "src/database.ts", "src/attributes.ts", "src/skills.ts", "src/equipment.ts", "src/magic.ts",
     "src/races.ts", "src/campaign.ts", "src/character.ts", "src/session.ts", "src/theme.ts", "src/dados3d.ts", "src/dice.ts",
-    "src/combat.ts", "src/inventory.ts", "src/effects.ts", "src/icons.ts", "src/home.ts", "src/papel.ts",
+    "src/combat.ts", "src/inventory.ts", "src/effects.ts", "src/icons.ts", "src/desenhos.ts", "src/home.ts", "src/papel.ts",
     "src/controle.ts", "src/cloud.ts", "src/convite.ts", "src/usuarios.ts", "src/mesa-viva.ts", "src/entrada.ts",
-    "src/efeitos-mapa.ts", "src/recompensas.ts", "src/mesa-centro.ts", "src/painel.ts"
+    "src/efeitos-mapa.ts", "src/recompensas.ts", "src/limpar-campo.ts", "src/treino.ts", "src/magia-mapa.ts", "src/campanha-completa.ts", "src/handout-papel.ts", "src/handouts.ts", "src/som-sintese.ts", "src/sons.ts", "src/arvore.ts", "src/teia.ts", "src/biblioteca.ts", "src/entregas.ts", "src/tela-livre.ts", "src/nomes.ts", "src/lixeira.ts", "src/mapa-mundo.ts", "src/calendario.ts", "src/mural.ts", "src/linguas.ts", "src/livro.ts", "src/barra-lateral.ts", "src/mesa-centro.ts", "src/fichas.ts", "src/bicho.ts", "src/magos.ts", "src/gerador.ts", "src/painel.ts", "src/visual.ts"
   ]
 }

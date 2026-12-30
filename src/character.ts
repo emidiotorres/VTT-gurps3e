@@ -12,6 +12,8 @@ const fmtSigned = (n: number): string => (n > 0 ? '+' : '') + fmtPts(n);
 const fmtMoney = (n: number): string => (n < 0 ? '−$' : '$') + Math.abs(Math.round(n)).toLocaleString('pt-BR');
 const fmtKg = (n: number): string => (Math.round(n * 100) / 100).toLocaleString('pt-BR');
 const MAX_SKILL_STEP = 40;
+/* o Mestre está criando ou editando um NPC na Ficha (ver papel.ts) */
+const editandoNpc = (): boolean => { try { return !!localStorage.getItem('gurps3e.npc.edicao'); } catch (e) { return false; } };
 
 function defaultState(): Ficha {
   return {
@@ -19,7 +21,7 @@ function defaultState(): Ficha {
     meta: { nome:'', jogador:'', raca:'Humano', idade:'', altura:'', peso:'', aparencia:'', historia:'' },
     campaign: { points:100, disLimit:-40, quirkLimit:5, nhCap:0, wealth:1000, freeSpells:false,
       literate:false, useDefaults:true, hitLocation:true, shieldDamage:false, ignoreEnc:false, campaignDis:false,
-      mana:'normal', illiterateMage:true, amLimits:true, coldIron:false, lycan:true, clerical:true,
+      mana:'normal', magiaDireta:true, illiterateMage:true, amLimits:true, coldIron:false, lycan:true, clerical:true,
       racialBuyoff:true, koboldLimits:true, dwarfEnc:'kg', races:null,
       amCinematic:false, amAttrLimit:false,
       psiUnusual:'0', psiCap:'0', psiDouble:'0', psiMax25:false, psiSideFx:true,
@@ -141,7 +143,9 @@ function saveLocal(showToast){
 }
 function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => saveLocal(false), 400); }
 let toastTimer = null;
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+/* com uma janela modal aberta, o aviso vira popover para ficar por cima dela */
+function toast(msg){ const t = $('toast') as any; t.textContent = msg; t.removeAttribute('popover'); if (t.showPopover && document.querySelector('dialog:modal')) { t.setAttribute('popover', 'manual'); t.showPopover(); }
+  t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.removeAttribute('popover'); t.classList.remove('show'); }, 2600); }
 
 /* ---------- Foco preservado entre re-renderizações ---------- */
 function withFocus(fn){
@@ -212,7 +216,7 @@ function renderTraits(kind){
     const note = def ? [def.note, def.plugin ? 'Fonte: ' + bookLabel(def) + '.' : ''].filter(Boolean).join(' ') : 'Item personalizado';
     return `<div class="row trait">
       <div class="name"><strong>${esc(name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}
-        <input type="text" data-tnote="${t.id}" data-kind="${kind}" placeholder="Detalhe (opcional)" value="${esc(t.note || '')}" aria-label="Detalhe de ${esc(name)}">
+        <input type="text" data-tnote="${t.id}" data-kind="${kind}" placeholder="Detalhe (opcional)" value="${esc(t.note || '')}" aria-label="Detalhe de ${esc(name)}">${typeof Biblioteca !== 'undefined' && Biblioteca ? Biblioteca.botaoDoTraco(t) : ''}
         ${kind === 'dis' && characterState.campaign.campaignDis ? `<label class="chk"><input type="checkbox" data-cdis="${t.id}" ${t.campaignDis ? 'checked' : ''}> Obrigatória da campanha (fora do teto)</label>` : ''}</div>
       ${traitControl(def, t, kind)}
       <span class="pts" id="tc-${t.id}"></span>
@@ -273,6 +277,7 @@ const OPT_RULES: GrupoDeRegras[] = [
     {k:'campaignDis', l:'Desvantagens obrigatórias da campanha fora do teto', d:'Permite marcar desvantagens que todos os PCs têm (ex.: Dever à Agência); elas contam pontos, mas não entram no teto. MB, pág. 26.'}]},
   {g:'Magia', plugin:'magia', items:[
     {k:'mana', sel:[['nula','Nula'],['baixa','Baixa (−5, só magos)'],['normal','Normal (só magos)'],['alta','Alta (qualquer um)'],['muito_alta','Muito alta (qualquer um)']], l:'Nível de mana da campanha', d:'Define quem realiza mágicas e com que redutor. Magia, pág. 6.'},
+    {k:'magiaDireta', l:'Mágica de projétil ou jato acerta sem segundo teste', d:'Regra da casa: passou no teste da mágica, ela acerta. O alvo ainda pode se defender. Desligado, vale o livro: depois da mágica, um teste de Arremesso de Mágica (projétil) ou de Jato Mágico (jato) para acertar. Magia, pág. 94.'},
     {k:'illiterateMage', l:'Mago analfabeto paga o dobro', d:'Mágicas que exigem AM 2+ ou IQ 13+ custam o dobro (mínimo 2) para quem não é alfabetizado. Magia, pág. 92.'},
     {k:'amLimits', l:'Permitir limitações da Aptidão Mágica', d:'Uma Única Escola, Solitária, Sol, Estrelas e Lua. Magia, pág. 93.'},
     {k:'coldIron', l:'Ferro frio', d:'Magos não usam armadura nem carregam equipamento de ferro; a ficha avisa. Regra opcional, Magia, pág. 94.'},
@@ -337,7 +342,10 @@ function renderSettings(){
   const S = characterState, c = S.campaign;
   const locked = !!(campaignProfile && c.profileId === campaignProfile.id);
   document.querySelectorAll('[data-camp]').forEach(el => { el.disabled = locked; });
-  const head = campaignProfile
+  const head = editandoNpc()
+    ? `<div class="camp-link"><span>⚜ O NPC segue as configurações da campanha <b>${esc((campaignProfile || {}).name || 'sem nome')}</b>: pontos, limites, livros e regras. Para mudar, use Campanha › Configurações.</span>
+        <button type="button" class="btn" data-cact="viewdoc">📜 Ver regras</button></div>`
+    : campaignProfile
     ? `<div class="camp-link"><span>⚜ Configurações definidas pela campanha <b>${esc(campaignProfile.name || '')}</b> (versão ${campaignProfile.version}). Para mudar, peça ao Mestre uma versão nova.</span>
         <button type="button" class="btn" data-cact="viewdoc">📜 Ver regras</button><button type="button" class="btn ghost" data-cact="import">Importar versão atualizada</button><button type="button" class="btn ghost" data-cact="unlink">Desvincular</button></div>`
     : `<div class="camp-link"><span>Recebeu um arquivo do Mestre? Ele preenche estas configurações e os livros da campanha.</span><button type="button" class="btn" data-cact="import">📥 Importar Configurações da Campanha</button></div>`;
@@ -1095,7 +1103,7 @@ $('fileImport').addEventListener('change', e => {
     try {
       const data = JSON.parse(r.result as string);
       if (!data.attrs || !data.meta) throw new Error('formato');
-      characterState = migrate(data); renderStatic(); updateCharacterSheet(); saveLocal(false);
+      characterState = migrate(data); regrasNoNpc(); renderStatic(); updateCharacterSheet(); saveLocal(false);
       toast(`Ficha de ${characterState.meta.nome || 'personagem'} importada.`);
     } catch (err) { toast('Esse arquivo não é uma ficha exportada por este criador.'); }
     e.target.value = '';
@@ -1104,7 +1112,7 @@ $('fileImport').addEventListener('change', e => {
 });
 $('btnNew').addEventListener('click', () => {
   if (!confirm('Começar uma ficha nova? A ficha atual será apagada deste navegador. Exporte antes se quiser guardá-la.')) return;
-  characterState = defaultState(); renderStatic(); updateCharacterSheet(); saveLocal(false);
+  characterState = defaultState(); if (editandoNpc()) characterState.meta.jogador = 'NPC'; regrasNoNpc(); renderStatic(); updateCharacterSheet(); saveLocal(false);
   toast('Ficha nova criada.');
 });
 $('btnPrint').addEventListener('click', () => { buildPrintSheet(); window.print(); });

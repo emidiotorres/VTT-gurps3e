@@ -28,3 +28,6 @@ body::before{ display:none; }
 .ps-cur td{ font-weight:700; background:#e8e8e8 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .ps-total{ font-size:10pt; display:flex; justify-content:space-between; border-top:1pt solid #000; padding-top:3pt; margin-top:3pt; }
 .ps-notes{ min-height:30pt; font-size:9pt; white-space:pre-wrap; }
+
+/* os ícones de traço e enfeites do visual são só da tela; na impressão ficam os textos de sempre */
+.vi-ln, .vi-fio, .vi-agua, .vi-relevo{ display:none !important; }
