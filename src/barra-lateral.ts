@@ -7,7 +7,7 @@
      Clicar num token abre a Seleção. Os dados aparecem no canto do mapa quando alguém rola, ou sempre (botão Dados).
    - Os atalhos valem só no Tabuleiro, fora de campos de texto e janelas; cada pessoa troca as teclas (ficam neste navegador). */
 const BarraLateral = (function(){
-  type Acao = { id: string; ic?: string; n: string; t: string; acha?: string; propria?: boolean; guia?: boolean; dica?: string; repete?: boolean };
+  type Acao = { id: string; ic?: string; n: string; c?: string; t: string; acha?: string; propria?: boolean; guia?: boolean; dica?: string; repete?: boolean };
   const GRUPOS: Acao[][] = [
     [ { id:'mover', ic:'✋', n:'Mover', t:'M', acha:'[data-tt="tool"][data-v="mover"],[data-ef="ferr"][data-v="mover"]' },
       { id:'regua', ic:'📏', n:'Régua', t:'R', acha:'[data-tt="tool"][data-v="regua"],[data-ef="ferr"][data-v="regua"]' },
@@ -21,16 +21,16 @@ const BarraLateral = (function(){
       { id:'som', ic:'🔊', n:'Sons', t:'O', guia:true },
       { id:'rol', ic:'📋', n:'Rolagens', t:'L', guia:true },
       { id:'dados', ic:'🎲', n:'Dados', t:'P', propria:true, dica:'Deixar os dados sempre à vista no canto' } ],
-    [ { id:'mapas', ic:'🖼', n:'Mapas da campanha', t:'C', propria:true, dica:'Abrir outro mapa, salvar este ou trocar a imagem' },
+    [ { id:'mapas', ic:'🖼', n:'Mapas da campanha', c:'Mapas', t:'C', propria:true, dica:'Abrir outro mapa, salvar este ou trocar a imagem' },
       { id:'grade', ic:'⚙', n:'Grade', t:'G', propria:true, dica:'Tamanho do hex, colunas, linhas e opacidade' },
-      { id:'limpar', ic:'🧹', n:'Limpar campo', t:'', acha:'[data-lc="abrir"]' },
-      { id:'desfazer', ic:'↩', n:'Desfazer limpeza', t:'', acha:'[data-lc="desfazer"]' },
-      { id:'trazer', ic:'👥', n:'Trazer personagens', t:'', acha:'[data-lc="trazer"]' } ],
-    [ { id:'escondido', ic:'🔒', n:'Rolar escondido', t:'E', propria:true, dica:'As suas rolagens não aparecem para os jogadores' },
-      { id:'tv', ic:'📺', n:'Tela da TV', t:'', acha:'[data-mv="tv"]' },
-      { id:'encerrar', ic:'⏹', n:'Encerrar sessão', t:'', acha:'[data-ctl="fechar"]' } ],
+      { id:'limpar', ic:'🧹', n:'Limpar campo', c:'Limpar', t:'', acha:'[data-lc="abrir"]' },
+      { id:'desfazer', ic:'↩', n:'Desfazer limpeza', c:'Desfazer', t:'', acha:'[data-lc="desfazer"]' },
+      { id:'trazer', ic:'👥', n:'Trazer personagens', c:'Trazer', t:'', acha:'[data-lc="trazer"]' } ],
+    [ { id:'escondido', ic:'🔒', n:'Rolar escondido', c:'Escondido', t:'E', propria:true, dica:'As suas rolagens não aparecem para os jogadores' },
+      { id:'tv', ic:'📺', n:'Tela da TV', c:'TV', t:'', acha:'[data-mv="tv"]' },
+      { id:'encerrar', ic:'⏹', n:'Encerrar sessão', c:'Encerrar', t:'', acha:'[data-ctl="fechar"]' } ],
     [ { id:'foco', ic:'👁', n:'Só o mapa', t:'F', propria:true, dica:'Esconde o menu e o cabeçalho; Esc volta' },
-      { id:'atalhos', ic:'⚙', n:'Atalhos e ajuda', t:'?', propria:true, dica:'Ver e trocar as teclas' } ]
+      { id:'atalhos', ic:'⚙', n:'Atalhos e ajuda', c:'Ajuda', t:'?', propria:true, dica:'Ver e trocar as teclas' } ]
   ];
   /* atalhos sem botão na barra: o botão fica em outro lugar do Tabuleiro */
   const SOLTOS: Acao[] = [
@@ -48,6 +48,7 @@ const BarraLateral = (function(){
   const CHAVE = 'gurps3e.tabuleiro.v1';
   let pref: { teclas: Record<string, string>; dados: boolean } = { teclas:{}, dados:false };
   try { const p = JSON.parse(localStorage.getItem(CHAVE)); if (p && typeof p === 'object') pref = { teclas: p.teclas && typeof p.teclas === 'object' ? p.teclas : {}, dados: p.dados === true }; } catch (e) {}
+  const TOQUE = matchMedia('(pointer:coarse)'), GAVETA = matchMedia('(max-width:900px) and (min-height:501px), (max-width:900px) and (pointer:fine)'); // GAVETA: as janelas sobem de baixo
   const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(pref)); } catch (e) {} };
   const tecla = (a: Acao) => typeof pref.teclas[a.id] === 'string' ? pref.teclas[a.id] : a.t;
 
@@ -78,7 +79,7 @@ const BarraLateral = (function(){
   function botao(a: Acao, de: Element | null, novo = false){
     const at = de ? [...de.attributes].filter(x => x.name.startsWith('data-') && x.name !== 'data-armed' || x.name === 'aria-pressed').map(x => ` ${x.name}="${esc(x.value)}"`).join('') : '';
     const n = a.id === 'trazer' && de ? de.textContent.trim() : nomeDe(a), t = tecla(a), dica = (de && (de as HTMLElement).title) || a.dica || '';
-    return `<button type="button" class="lt-b${novo ? ' novo' : ''}" data-lt="${a.id}"${at} title="${esc(n + (t ? ` (${t})` : '') + (dica ? ': ' + dica : '') + (novo ? ' (novidade)' : ''))}" aria-label="${esc(n)}"><i class="lt-ic" aria-hidden="true">${a.ic}</i><span>${esc(n)}</span>${t && !SEM_TECLA.includes(a.id) ? `<kbd>${esc(t)}</kbd>` : ''}</button>`;
+    return `<button type="button" class="lt-b${novo ? ' novo' : ''}" data-lt="${a.id}"${at} title="${esc(n + (t ? ` (${t})` : '') + (dica ? ': ' + dica : '') + (novo ? ' (novidade)' : ''))}" aria-label="${esc(n)}"><i class="lt-ic" aria-hidden="true">${a.ic}</i><span>${esc(n)}</span><small class="lt-cu" aria-hidden="true">${esc(a.id === 'mapas' && !doMestre() ? 'Fundo' : a.c || a.n)}</small>${t && !SEM_TECLA.includes(a.id) ? `<kbd>${esc(t)}</kbd>` : ''}</button>`;
   }
   function janelaMapas(salvar: Element | null, fundo: Element | null, tirar: Element | null){
     const L = doMestre() && Array.isArray(masterProfile().mapas) ? masterProfile().mapas : [], G = TT.st();
@@ -111,6 +112,7 @@ const BarraLateral = (function(){
       s.innerHTML = `<header><h3>${esc(g.n)}</h3><button type="button" class="x" data-ltx aria-label="Fechar">×</button></header><div class="lt-rola"></div>`; g.cartoes.forEach(c => s.lastElementChild.appendChild(c));
       s.hidden = qual() !== g.k; if (!s.hidden) { s.lastElementChild.classList.add('pl-conteudo'); (s.lastElementChild as HTMLElement).dataset.aba = g.k; } return s; });
     const canto = document.createElement('div'); canto.className = 'lt-dados pl-dados'; canto.append(...dados);
+    const fecha = document.createElement('button'); fecha.type = 'button'; fecha.className = 'x lt-dx'; fecha.dataset.ltdx = ''; fecha.setAttribute('aria-label', 'Fechar os dados'); fecha.textContent = '×'; canto.append(fecha); // só no toque
     jan.hidden = !janela;
     // no alto do mapa sobra só o que não é ferramenta (a vez, para o Jogador); o zoom vai para o canto de baixo
     const zoom = bar.querySelector('.tt-zoom'); if (zoom) main.appendChild(zoom);
@@ -153,6 +155,7 @@ const BarraLateral = (function(){
   function segurarMapa(x: number){
     const m = mapa(), w = m && m.parentElement; if (!w) return; w.scrollLeft += m.getBoundingClientRect().left - x;
     const j = document.querySelector('.lt-guia:not([hidden])'), t = m.querySelector('.token.sel'); if (!j || !t) return;
+    if (GAVETA.matches) { const f = t.getBoundingClientRect().bottom + 26 - j.getBoundingClientRect().top; if (f > 0) w.scrollTop += f; return; }
     const falta = j.getBoundingClientRect().right + 14 - t.getBoundingClientRect().left; if (falta > 0) w.scrollLeft -= falta;
   }
 
@@ -172,13 +175,17 @@ const BarraLateral = (function(){
   function fazer(id: string){
     if (guias.some(g => g.k === id)) { const p = papel || ''; guia[p] = !janela && guia[p] === id ? '' : id; janela = ''; redesenhar(); }
     else if (id === 'mapas' || id === 'grade') { janela = janela === id ? '' : id; abrir(false); redesenhar(); }
-    else if (id === 'dados') { pref.dados = !pref.dados; guardar(); document.body.classList.remove('lt-rolou'); redesenhar(); }
-    else if (id === 'foco') { foco = !foco; document.body.classList.toggle('lt-foco', foco); marcar(); if (foco) toast('Só o mapa. Esc volta ao normal.'); }
+    else if (id === 'dados') {
+      if (GAVETA.matches && qual()) { pref.dados = true; guia[papel || ''] = ''; } // no celular os dados e a janela disputam o mesmo lugar
+      else pref.dados = !pref.dados;
+      guardar(); document.body.classList.remove('lt-rolou'); redesenhar(); }
+    else if (id === 'foco') { foco = !foco; document.body.classList.toggle('lt-foco', foco); marcar(); if (foco) toast(TOQUE.matches ? 'Só o mapa. Toque de novo no olho para voltar.' : 'Só o mapa. Esc volta ao normal.'); }
     else if (id === 'escondido') { const e = esc1(); if (e) { e.click(); marcar(); toast(e.checked ? 'As suas rolagens ficam escondidas dos jogadores.' : 'Os jogadores voltam a ver as suas rolagens.'); } }
     else if (id === 'atalhos') abrirAtalhos();
   }
   document.addEventListener('click', ev => {
     if (ev.target.closest('[data-ltx]')) { guia[papel || ''] = ''; redesenhar(); return; }
+    if (ev.target.closest('[data-ltdx]')) { document.body.classList.remove('lt-rolou'); if (!(GAVETA.matches && qual())) { pref.dados = false; guardar(); } redesenhar(); return; }
     const b = ev.target.closest('.lt-barra [data-lt]'); if (!b) return;
     const a = NA_BARRA.find(x => x.id === b.dataset.lt); if (a && (a.propria || a.guia)) fazer(a.id);
   });
@@ -194,7 +201,7 @@ const BarraLateral = (function(){
   let some = 0;
   const _td = DiceTray.throwDice;
   DiceTray.throwDice = function(v){
-    _td.call(this, v); if (pref.dados || !noTabuleiro()) return;
+    _td.call(this, v); if ((pref.dados && !(GAVETA.matches && qual())) || !noTabuleiro()) return;
     document.body.classList.add('lt-rolou'); clearTimeout(some); some = window.setTimeout(() => document.body.classList.remove('lt-rolou'), 7000);
   };
 
@@ -219,12 +226,15 @@ const BarraLateral = (function(){
   let ouvindo = '', aviso = '';
   function pintarAtalhos(){
     const ajuda = document.querySelector('#mesaView .tt-hint');
-    dlg.innerHTML = `<div class="dlg-head"><h2 tabindex="-1" autofocus>Atalhos do teclado</h2><button type="button" class="x" data-lta="fechar" aria-label="Fechar">×</button></div>
-      <div class="cl-body"><p>Clique numa tecla e aperte a nova. Os atalhos valem no Tabuleiro e ficam guardados neste navegador.</p>
+    const teclas = `<p>Clique numa tecla e aperte a nova. Os atalhos valem no Tabuleiro e ficam guardados neste navegador.</p>
       <ul class="lt-teclas">${configuraveis().map(a => `<li><span>${esc(nomeDe(a))}</span><button type="button" class="lt-tecla${ouvindo === a.id ? ' ouvindo' : ''}" data-lta="trocar" data-id="${a.id}" aria-label="Trocar a tecla de ${esc(nomeDe(a))}">${ouvindo === a.id ? 'Aperte…' : esc(tecla(a)) || '—'}</button></li>`).join('')}</ul>
       <p class="hint" role="status">${esc(aviso || 'Com a tecla em espera: Backspace deixa sem atalho e Esc desiste.')}</p>
-      <div class="cl-row"><button type="button" class="btn ghost" data-lta="padrao">Voltar às teclas de fábrica</button></div>
-      ${ajuda ? `<h3>Como usar o mapa</h3><p class="hint">${ajuda.innerHTML}</p>` : ''}</div>`;
+      <div class="cl-row"><button type="button" class="btn ghost" data-lta="padrao">Voltar às teclas de fábrica</button></div>`;
+    const uso = ajuda ? `<p class="hint">${ajuda.innerHTML}</p>` : '', cab = t => `<div class="dlg-head"><h2 tabindex="-1" autofocus>${t}</h2><button type="button" class="x" data-lta="fechar" aria-label="Fechar">×</button></div>`;
+    dlg.innerHTML = TOQUE.matches // no toque, o mapa vem primeiro; as teclas ficam para quem liga um teclado
+      ? `${cab('Como usar o mapa')}<div class="cl-body"><ul><li>Arraste o fundo para andar pelo mapa.</li><li>Junte ou afaste dois dedos para mudar o zoom.</li><li>Toque num token para ver os dados dele; arraste para mover.</li></ul>${uso}
+        <details${ouvindo || aviso ? ' open' : ''}><summary>Atalhos de um teclado ligado ao aparelho</summary>${teclas}</details></div>`
+      : `${cab('Atalhos do teclado')}<div class="cl-body">${teclas}${uso ? `<h3>Como usar o mapa</h3>${uso}` : ''}</div>`;
   }
   function abrirAtalhos(){ ouvindo = aviso = ''; abrir(false); pintarAtalhos(); if (!(dlg as any).open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); } }
   dlg.addEventListener('click', ev => {

@@ -7,7 +7,7 @@
    Aberto direto do computador (file://), o navegador não deixa ler os .json;
    nesse caso usamos data/dados-offline.js, se ele existir (vem no pacote de teste).
    ========================================================================== */
-const VERSAO = '2.0';
+const VERSAO = '2.1.1';
 /* Partes guardadas para versões futuras: o arquivo delas em js/ não é carregado e a guia some da Campanha.
    Os dados que já existem continuam na campanha, na exportação e na importação. Para voltar com uma, tire o nome desta lista. */
 const INATIVAS = ['calendario', 'mural'];
@@ -17,7 +17,7 @@ const DB = {} as BancoDeDados;
   const DADOS = { advantages:'advantages', disadvantages:'disadvantages', skills:'skillsRaw', spells:'spellsRaw',
                   equipment:null, powers:null, cyberware:null, fantasy:null };
   const SCRIPTS = ['database', 'attributes', 'skills', 'equipment', 'magic', 'races', 'campaign', 'character', 'session',
-                   'theme', 'dados3d', 'dice', 'combat', 'inventory', 'effects', 'icons', 'desenhos', 'home', 'papel', 'controle', 'cloud', 'convite', 'usuarios', 'mesa-viva', 'entrada', 'efeitos-mapa', 'recompensas', 'limpar-campo', 'treino', 'magia-mapa', 'campanha-completa', 'handout-papel', 'handouts', 'som-sintese', 'sons', 'arvore', 'teia', 'biblioteca', 'entregas', 'tela-livre', 'nomes', 'lixeira', 'mapa-mundo', 'calendario', 'mural', 'linguas', 'livro', 'barra-lateral', 'mesa-centro', 'fichas', 'bicho', 'magos', 'gerador', 'painel', 'visual'];
+                   'theme', 'dados3d', 'dice', 'combat', 'inventory', 'effects', 'icons', 'desenhos', 'home', 'papel', 'controle', 'cloud', 'convite', 'usuarios', 'mesa-viva', 'entrada', 'efeitos-mapa', 'recompensas', 'limpar-campo', 'treino', 'magia-mapa', 'campanha-completa', 'handout-papel', 'handouts', 'som-sintese', 'sons', 'arvore', 'teia', 'biblioteca', 'entregas', 'tela-livre', 'nomes', 'lixeira', 'mapa-mundo', 'calendario', 'mural', 'linguas', 'livro', 'barra-lateral', 'mesa-centro', 'fichas', 'bicho', 'magos', 'gerador', 'painel', 'visual', 'toque'];
   const raiz = document.documentElement;
   raiz.style.visibility = 'hidden'; // esconde a página até tudo carregar (evita piscar sem tema)
   const mostrar = () => { raiz.style.visibility = ''; };
@@ -35,7 +35,7 @@ const DB = {} as BancoDeDados;
       if (DADOS[n]) DB[DADOS[n]] = v; else Object.assign(DB, v); });
   }
   function carregarScripts(){
-    const selo = document.querySelector('.selo-teste'); if (selo) selo.textContent += ' · ' + VERSAO; // só existe na pasta teste/
+    const selo = document.querySelector('.selo-teste'); if (selo) selo.append(' · ' + VERSAO); // só existe na pasta teste/
     SCRIPTS.filter(n => !INATIVAS.includes(n)).forEach((n, i, L) => {
       const s = document.createElement('script');
       s.src = 'js/' + n + '.js?v=' + VERSAO; s.async = false; // async = false: roda na ordem da lista

@@ -34,7 +34,7 @@ def publicar(destino):
     assert html.count('<head>') == 1 and html.count('<body') == 1
     html = html.replace('<head>', '<head>\n' + CABECA, 1)
     i = html.index('>', html.index('<body')) + 1
-    html = html[:i] + '\n<div class="selo-teste" aria-hidden="true">VERSÃO DE TESTE</div>' + html[i:]
+    html = html[:i] + '\n<div class="selo-teste" aria-hidden="true"><span>VERSÃO DE </span>TESTE</div>' + html[i:]
     # Instalada no celular, a cópia de teste aparece com nome próprio
     html = html.replace('app-title" content="VTT GURPS"', 'app-title" content="VTT Teste"')
     open(p, 'w', encoding='utf-8').write(html)
