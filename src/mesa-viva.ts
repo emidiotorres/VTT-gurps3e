@@ -331,7 +331,7 @@ const MesaViva = (function(){
       if (x.to.c !== x.t.c || x.to.r !== x.t.r) { pedir({ t: 'mover', key: x.t.key, c: x.to.c, r: x.to.r }); x.t.c = x.to.c; x.t.r = x.to.r; }
       redesenhar();
     };
-    document.addEventListener('pointerup', fim); document.addEventListener('pointercancel', fim);
+    document.addEventListener('pointerup', fim); document.addEventListener('pointercancel', () => { if (d) { d = null; redesenhar(); } }); // interrompido: o token volta
   })();
 
   /* ---------- Rolagens: as dos jogadores aparecem para todos; o Mestre pode rolar escondido ---------- */
@@ -438,6 +438,6 @@ const MesaViva = (function(){
   if (Cloud.user) setTimeout(religar, 0);
 
   return { religar, mandar(evento, payload){ if (evento === 'som' && tvPerto()) mandarPerto({ t: 'som', p: payload }); if (!canal || !conectado) return false; canal.send({ type: 'broadcast', event: evento, payload }); return true; }, avisar(evento){ if (!canal || !conectado) return; canal.send({ type: 'broadcast', event: evento, payload: { uid: user().id } });
-      canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() }); } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => { enviarPerto(); enviarEstado(false); }, tvPerto, temTV: () => tvPerto() || pessoas().some(p => p.papel === 'tv'), get como(){ return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, enviarMeu, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; },
+      canal.track({ uid: user().id, nome: nomeMeu(), papel: alvoAtual.como, t: Date.now() }); } /* o nome do personagem pode ter mudado */, online, mestreOn, enviar: () => { enviarPerto(); enviarEstado(false); }, tvPerto, temTV: () => tvPerto() || pessoas().some(p => p.papel === 'tv'), get como(){ return alvoAtual ? alvoAtual.como : null; }, palavraPV, redesenhar, enviarMeu, get conectado(){ return conectado; }, get snap(){ return snap; }, get zoom(){ return zoom; }, porZoom(z: number){ zoom = z; },
     pedirArea(p){ const m = meu(); if (m) pedir(Object.assign({ t: 'area', key: m.key }, p)); } };
 })();

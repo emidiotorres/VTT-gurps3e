@@ -174,7 +174,7 @@ const Efeitos = (function(){
       const G = TT.st(); if (G.tool !== 'area' && G.tool !== 'nevoa') return;
       const at = local(ev, mapM, G.zoom), h = TT.clamp(TT.pick(at.x, at.y, G.size), G), o = opcoes(G);
       if (G.tool === 'area') { arr = { tipo: 'area', map: '#ttMap', tip: 'ttTip', G, a: { id: uid(), f: o.forma, c: h.c, r: h.r, raio: 0, c2: h.c, r2: h.r, cor: o.cor, nome: o.nome.trim() } }; preview(G, arr.a); }
-      else { if (!nevoa(G).on) { toast('Ligue a névoa na barra acima do mapa.'); return; } arr = { tipo: 'nevoa', map: '#ttMap', G, ult: null }; pintar(G, h); arr.ult = chave(h); }
+      else { if (!nevoa(G).on) { toast('Ligue a névoa na barra acima do mapa.'); return; } arr = { tipo: 'nevoa', map: '#ttMap', G, ult: null, antes: { ...nevoa(G).vis } }; pintar(G, h); arr.ult = chave(h); }
     } else if (mapJ && jog.ferr === 'area' && typeof MesaViva !== 'undefined' && MesaViva && MesaViva.snap) {
       const s = MesaViva.snap.mapa, G = { cols: s.cols, rows: s.rows, size: s.size }, at = local(ev, mapJ, MesaViva.zoom), h = TT.clamp(TT.pick(at.x, at.y, G.size), G);
       arr = { tipo: 'area', map: '#mvMap', tip: 'mvTip', G, jogador: true, z: MesaViva.zoom, a: { id: uid(), f: jog.forma, c: h.c, r: h.r, raio: 0, c2: h.c, r2: h.r, cor: jog.cor, nome: jog.nome.trim() } };
@@ -202,7 +202,13 @@ const Efeitos = (function(){
     }
     ttRender();
   };
-  document.addEventListener('pointerup', fim, true); document.addEventListener('pointercancel', fim, true);
+  document.addEventListener('pointerup', fim, true);
+  // interrompido (gesto do sistema, segundo dedo do zoom): nada é criado e a névoa volta a como estava
+  document.addEventListener('pointercancel', () => {
+    if (!arr) return; const x = arr; arr = null;
+    if (x.tipo === 'nevoa') nevoa(x.G).vis = x.antes;
+    if (x.jogador) MesaViva.redesenhar(); else ttRender();
+  }, true);
 
   /* ---------- Jogador na mesa ao vivo: também desenha áreas (o Mestre confere e repassa) ---------- */
   const jog = { ferr: 'mover', forma: 'circulo', cor: 'fogo', nome: '' };

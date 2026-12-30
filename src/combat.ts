@@ -1573,7 +1573,7 @@ document.addEventListener('change', e => {
       const key = tokEl.dataset.tk, L = TT.list(), x = L.find(y => y.key === key), p = G.tokens[key], n = x ? TT.hexOf(x, G) : 1;
       // o ponteiro "segura" a criatura onde clicou: guardamos a distância até o centro do hex do token
       const a = TT.center(p.c, p.r, G.size);
-      drag = { kind:'tok', key, el: tokEl, n, L, from: { c:p.c, r:p.r }, to: { c:p.c, r:p.r }, move: x ? x.move : 0, name: x ? x.name : '', moved:false, sx: ev.clientX, sy: ev.clientY,
+      drag = { kind:'tok', key, el: tokEl, n, L, from: { c:p.c, r:p.r }, to: { c:p.c, r:p.r }, move: x ? x.move : 0, name: x ? x.name : '', moved:false, l0: tokEl.style.left, t0: tokEl.style.top, sx: ev.clientX, sy: ev.clientY,
         off: { x: at.x - a.x, y: at.y - a.y }, el0: { x: parseFloat(tokEl.style.left) - at.x, y: parseFloat(tokEl.style.top) - at.y } };
       tokEl.classList.add('dragging');
     } else if (G.tool === 'regua' || tokEl) {
@@ -1615,7 +1615,11 @@ document.addEventListener('change', e => {
     } else if (d.kind === 'ruler') setTimeout(clear, 1600);
   };
   document.addEventListener('pointerup', end);
-  document.addEventListener('pointercancel', end);
+  // interrompido (ligação, gesto do sistema, segundo dedo): o token volta e nada muda
+  document.addEventListener('pointercancel', () => {
+    if (!drag) return; const d = drag; drag = null; clear();
+    if (d.kind === 'tok') { d.el.classList.remove('dragging'); d.el.style.left = d.l0; d.el.style.top = d.t0; }
+  });
 })();
 
 /* ---------- Ações novas da Mesa ---------- */

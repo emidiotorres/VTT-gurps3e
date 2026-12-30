@@ -1,6 +1,6 @@
 # VTT GURPS 3ª Edição
 
-Ficha e mesa virtual para GURPS 3e (versão 2.0).
+Ficha e mesa virtual para GURPS 3e (versão 2.1.1).
 
 Site: https://emidiotorres.github.io/VTT-gurps3e/
 
@@ -23,7 +23,8 @@ VTT-gurps3e/
 │   ├── effects.css     efeitos 3D, tela inicial, visual por raça e logo
 │   ├── print.css       impressão da ficha
 │   ├── cloud.css       janela da nuvem (login), convite e aprovação
-│   └── palco.css       palco da Mesa
+│   ├── palco.css       palco da Mesa
+│   └── toque.css       celular e tablet (só telas estreitas ou de toque)
 ├── js/                 GERADO pelo TypeScript a partir de src/; não edite aqui
 ├── src/                código em TypeScript (carregado nesta ordem pelo app)
 │   ├── tipos.d.ts      tipos: ficha, campanha, mágicas e dados
@@ -75,6 +76,7 @@ VTT-gurps3e/
 │   ├── teia.ts         Teia de ligações: o desenho das entradas e das linhas entre elas
 │   ├── biblioteca.ts   Biblioteca do mundo: entradas, ligações, segredos e o que os jogadores já conhecem
 │   ├── mesa-centro.ts  Mesa com o Tabuleiro no centro (palco com gaveta de guias)
+│   ├── toque.ts        celular e tablet: menu do topo e zoom com dois dedos
 │   └── painel.ts       painel do Início (personagens, campanhas, continuar a sessão)
 ├── data/
 │   ├── advantages.json     vantagens

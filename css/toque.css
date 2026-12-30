@@ -1,0 +1,187 @@
+/* Celular e tablet (src/toque.ts). Carregado por último: só vale em telas estreitas ou de toque, o computador não muda.
+   "Deitado" é a tela de toque com até 500 px de altura (celular na horizontal). */
+
+/* ---------- Topo: Tema e Efeitos num menu ---------- */
+.ap-caixa{ display:contents; }
+.ap-mais, .ap-papel{ display:none; }
+@media (max-width:860px), (pointer:coarse){
+  .appbar-inner{ position:relative; padding:6px 12px; gap:6px 8px; }
+  .ap-mais{ display:grid; place-items:center; order:0; flex:none; width:40px; height:40px; padding:0; border:1px solid var(--line-strong); border-radius:50%; background:transparent; color:var(--accent); font-size:18px; line-height:1; cursor:pointer; }
+  .ap-mais[aria-expanded="true"]{ background:var(--accent-soft); border-color:var(--accent); }
+  .ap-caixa{ display:none; position:absolute; z-index:40; right:12px; top:52px; width:min(320px,calc(100vw - 24px)); flex-direction:column; gap:12px; padding:16px; background:var(--surface); border:1px solid var(--line-strong); border-radius:14px; box-shadow:0 12px 34px rgba(0,0,0,.5); }
+  .ap-caixa.aberta{ display:flex; }
+  .appbar-inner .ap-caixa .theme-pick{ flex:none; display:grid; grid-template-columns:64px minmax(0,1fr); font-size:14px; }
+  .ap-caixa .theme-pick select{ width:100%; min-height:42px; }
+  .ap-papel{ display:block; }
+  .appbar #cloudBtn{ max-width:42vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-height:40px; }
+}
+@media (max-width:860px){
+  .appbar-inner .brand{ flex:1 1 0; min-width:0; } .brand-logo{ height:30px; }
+  .papel-chip{ display:none !important; } /* no menu: "Trocar de papel" */
+  .views{ padding:0 4px; }
+}
+
+/* ---------- Dedo: alvos e campos ---------- */
+@media (pointer:coarse){
+  /* abaixo de 16 px o iPhone aproxima a página sozinho ao tocar no campo */
+  input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],#nome,.stepper input), select, textarea{ font-size:16px !important; }
+  .btn, .btn.sm, .seg button, .so-chip, .pill, .cond, .vx-res button, .pm button, .ef-opts .seg.sm button, #mesaView .btn.sm, #mesaView .tt-zoom .btn{ min-height:38px !important; }
+  .vx-roll, .m-conds button, .row select, .armor-grid select, .inline-select, summary{ min-height:36px; } .stepper.sm button{ min-width:36px; min-height:36px; } .x{ min-width:38px; min-height:38px; }
+  .ef-cor{ width:32px; height:32px; }
+  .ctl-ck, .ef-ck, .plugins label, .chk{ min-height:36px; display:inline-flex; align-items:center; gap:8px; }
+}
+
+/* ---------- Ficha ---------- */
+@media (max-width:860px), (pointer:coarse){
+  /* sem o giro em 3D: o bloco inclinado ficava mais largo que a tela e o celular encolhia a página */
+  html[data-fx="full"] .fx-pre{ transform:translateY(28px); }
+}
+@media (max-width:600px){
+  /* o nome usa a linha toda e o controle desce, em vez de espremer o texto */
+  .row.trait{ grid-template-columns:minmax(0,1fr) 44px 40px; }
+  .row.trait > :nth-child(2){ grid-row:2; grid-column:1 / -1; justify-self:start; } .row.trait > span:nth-child(2):not(.stepper){ flex-flow:row wrap !important; align-items:center !important; gap:8px !important; } .row.trait > :nth-child(2):empty{ display:none; }
+  .row:is(.skill,.spell,.man){ grid-template-columns:minmax(0,1fr) 46px 40px; }
+  .row:is(.skill,.spell,.man) > .name{ grid-row:1 / span 2; }
+  .row:is(.skill,.spell,.man) > .stepper{ grid-column:2 / -1; grid-row:2; justify-self:end; }
+  .row:is(.skill,.spell,.man) > .nh{ grid-row:1; }
+}
+
+/* ---------- Campanha ---------- */
+@media (max-width:860px){
+  #sessionView .btn, #mesaView .mcard .btn{ max-width:100%; white-space:normal; }
+  #sessionView .block > header{ flex-wrap:wrap; } #sessionView .block > header .sum{ display:flex; flex-wrap:wrap; gap:6px; margin-left:0; }
+  #sessionView{ padding-bottom:84px; }
+  .fab-dice{ width:50px; height:50px; right:12px; }
+  .fab-dice{ transition:transform .25s ease, opacity .25s ease !important; }
+  body.rolando .fab-dice{ transform:translateY(90px); opacity:0; pointer-events:none; } /* some ao descer a página, volta ao subir */
+}
+
+/* ---------- Mesa: nomes debaixo dos ícones ---------- */
+.lt-cu{ display:none; }
+@media (max-width:900px), (pointer:coarse){
+  .lt-b > span, .lt-b kbd{ display:none; }
+  .lt-b > .lt-cu{ display:block; width:100%; white-space:nowrap; font-size:10px; letter-spacing:-.01em; line-height:1.1; font-weight:600; text-align:center; color:var(--muted); }
+  .lt-b[aria-pressed="true"] > .lt-cu{ color:var(--ink); }
+  .lt-b{ flex-direction:column; justify-content:center; gap:3px; height:46px; padding:0 2px; }
+  .lt-b[aria-pressed="true"]{ box-shadow:inset 0 0 0 1px var(--accent); }
+  /* o olho que sai do "Só o mapa" fica sempre à mão */
+  body.lt-foco .lt-b[data-lt="foco"]{ position:sticky; right:0; bottom:0; z-index:1; background:linear-gradient(var(--accent-soft),var(--accent-soft)), linear-gradient(var(--surface),var(--surface)), var(--bg); }
+}
+@media (pointer:coarse){
+  #mesaView.palco .map-wrap{ touch-action:pan-x pan-y; } /* dois dedos aproximam o mapa, não a página */
+  #atalhosDialog summary{ min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+}
+/* tablet deitado: a barra continua ao lado do mapa, um pouco mais larga */
+@media (min-width:901px) and (pointer:coarse){
+  #mesaView.palco > .mesa.tt{ grid-template-columns:74px minmax(0,1fr); }
+  .lt-barra, .lt-barra.aberta{ width:74px; } .lt-janela{ left:84px; }
+}
+
+/* ---------- Mesa em pé: o mapa ocupa o resto da tela ---------- */
+@media (max-width:900px){
+  body[data-view="mesa"]{ padding-bottom:0; }
+  #mesaView.palco{ height:auto; min-height:calc(100dvh - var(--appbar-h,64px)); padding:6px 8px 8px; }
+  #mesaView.palco > .mesa.tt{ grid-template-rows:auto minmax(320px,1fr); gap:8px; }
+  #mesaView.palco .tt-main{ height:auto; min-height:320px; }
+  #mesaView.palco .map-wrap{ padding:14px 12px 116px; }
+  #mesaView.palco .tt-main:has(> :is(.tt-bar,.ef-opts)) .map-wrap{ padding-top:70px; }
+  #mesaView.palco .mesa-head{ margin-bottom:6px; gap:6px 8px; align-items:center; }
+  #mesaView.palco .mesa-head h2{ flex:none; margin:0; font-size:13px; }
+  #mesaView.palco .mesa-head .seg{ order:3; margin:0; } #mesaView.palco .mesa-head .pl-mais{ order:4; margin-left:auto; }
+  #mesaView.palco .mesa-head > .mv-barra{ order:2; flex:1 1 0; flex-wrap:nowrap; padding:0 4px; font-size:12.5px; } #mesaView.palco .mesa-head > .mv-barra .mv-st{ flex:1 1 auto; }
+  .lt-barra{ padding:4px; border-radius:12px; } .lt-barra hr{ height:34px; }
+  .lt-b{ width:62px; }
+  /* a ordem de ação numa linha só dela, com o zoom em cima */
+  .pl-ordem{ left:8px; right:8px; bottom:8px; width:auto; max-width:none; }
+  #mesaView.palco .tt-main > .tt-zoom{ right:8px; bottom:66px; }
+  .lt-janela .tt-pop input[type="number"]{ width:100%; min-height:40px; padding:4px 10px; border:1px solid var(--line-strong); border-radius:8px; }
+  /* janelas sobem de baixo: o token escolhido continua à vista em cima */
+  .lt-janela{ left:0; right:0; top:auto; bottom:0; width:auto; max-height:min(56%,440px); border-radius:16px 16px 0 0; box-shadow:0 -10px 30px rgba(0,0,0,.55); }
+  @keyframes ltEntra{ from{ opacity:0; transform:translateY(24px); } }
+  .lt-dados.pl-dados{ left:8px; right:8px; bottom:8px; width:auto; }
+  #mesaView .mg-lista{ left:8px; right:8px; bottom:116px; width:auto; max-height:34%; }
+  #mesaView.palco:has(.com-dados) .mg-lista, body.lt-rolou #mesaView.palco .mg-lista{ right:8px; }
+  body.lt-foco[data-view="mesa"] #mesaView.palco{ height:100dvh; min-height:0; }
+}
+@media (max-width:600px){
+  /* a guia acesa já diz onde se está; o nome só fica quando é o campo de treino */
+  body[data-papel="mestre"] #mesaView.palco .mesa-head h2{ display:none; }
+  #mesaView.palco .mesa-head .seg{ flex:1 1 calc(100% - 50px); } #mesaView.palco .mesa-head .seg button{ flex:1 1 auto; padding-inline:8px; font-size:13px; white-space:nowrap; }
+  #mesaView.palco .mesa-head > .mv-barra:has(.mv-dot){ order:5; flex-basis:100%; } /* ao vivo: quem está na mesa e o som ganham a linha toda */
+  #mesaView.palco .mesa-head .pl-mais{ flex:none; }
+  /* quem está na fila aparece; "Próximo turno" fica preso à direita e "Encerrar combate" vem depois, rolando */
+  .pl-rot{ display:none; } .pl-ordem{ padding:5px; } .pl-btns{ display:contents; }
+  .pl-btns .btn{ flex:none; } .pl-btns [data-mact="next"]{ position:sticky; right:0; z-index:1; background:rgb(var(--tp-fundo,18,14,10)) !important; }
+}
+
+/* ---------- Mesa deitada: barra ao lado e mapa na altura toda ---------- */
+@media (max-height:500px) and (pointer:coarse){
+  .appbar-inner{ flex-wrap:nowrap; padding:3px 10px; } .appbar-inner .brand{ flex:0 0 auto; } .brand-logo{ height:24px; }
+  .appbar-inner .views{ order:0; width:auto; flex:1 1 auto; justify-content:center; } .views button{ flex:0 1 auto; padding:4px 12px; min-height:36px; } .views .lg{ display:none; }
+  .ap-caixa{ top:46px; }
+  .home-ask{ margin-top:8px; }
+  #mesaView.palco{ height:calc(100dvh - var(--appbar-h,48px)); min-height:0; padding:4px 8px 6px; }
+  #mesaView.palco > .mesa.tt{ grid-template-columns:70px minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:8px; }
+  .lt-barra, .lt-barra.aberta{ grid-column:1; width:70px; flex-direction:column; overflow:hidden auto; padding:4px; }
+  .lt-barra hr{ width:100%; height:1px; margin:2px 0; } .lt-b{ width:100%; height:42px; }
+  #mesaView.palco .tt-main{ grid-column:2; grid-row:1; height:auto; min-height:0; }
+  #mesaView.palco .mesa-head{ flex-wrap:nowrap; margin-bottom:4px; } #mesaView.palco .mesa-head h2{ display:none; }
+  #mesaView.palco .mesa-head > .mv-barra{ order:3; flex:1 1 0; } #mesaView.palco .mesa-head .seg{ order:1; flex:none; } #mesaView.palco .mesa-head .seg button{ min-height:32px !important; }
+  #mesaView.palco .map-wrap{ padding:10px 12px 66px; }
+  .pl-ordem{ left:8px; right:150px; bottom:8px; width:fit-content; max-width:calc(100% - 158px); }
+  #mesaView.palco .tt-main > .tt-zoom{ right:8px; bottom:8px; }
+  .lt-janela{ left:78px; right:auto; top:0; bottom:0; width:min(330px,56vw); max-height:none; border-radius:14px; }
+  @keyframes ltEntra{ from{ opacity:0; transform:translateX(-14px); } }
+  .lt-dados.pl-dados{ left:auto; right:8px; bottom:8px; width:300px; } .pl-dados .tray{ height:72px; }
+  #mesaView .mg-lista{ left:auto; right:8px; bottom:60px; width:290px; max-height:60%; }
+  #teiaDialog, .mu-tela{ width:100vw; max-width:none; height:100dvh; max-height:none; margin:0; border:0; border-radius:0; }
+  :is(#teiaDialog,.mu-tela) .dlg-head{ padding:4px 12px; } .te-barra{ flex-wrap:nowrap !important; overflow-x:auto; padding:4px 12px; } .te-barra > *{ flex:none; }
+}
+@media (max-height:500px) and (max-width:860px) and (pointer:coarse){
+  .tabs button{ min-height:40px; } body:not([data-view="mesa"]){ padding-bottom:calc(46px + env(safe-area-inset-bottom,0px)); } .fab-dice{ width:46px; height:46px; bottom:calc(50px + env(safe-area-inset-bottom,0px)); }
+}
+
+/* ---------- 2.1.1: o que apareceu nos vídeos de iPhone e Android ---------- */
+@media (max-width:900px), (pointer:coarse){
+  /* o selo da versão de teste ficava sobre as guias de baixo e os botões: sobe para a borda do topo */
+  .selo-teste{ position:absolute !important; top:0; bottom:auto !important; left:50% !important; transform:translateX(-50%); padding:0 8px !important; border-radius:0 0 7px 7px !important; font-size:9px !important; line-height:13px !important; white-space:nowrap; }
+  .selo-teste span{ display:none; }
+}
+@media (max-height:500px) and (pointer:coarse){ .selo-teste{ left:228px !important; transform:none; } }
+@media (pointer:coarse){
+  /* segurar e arrastar marcava a Mesa inteira de azul no iPhone e abria a busca do Google no Android */
+  #mesaView.palco, .appbar, .tabs, .fab-dice{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  #mesaView.palco :is(input,textarea){ -webkit-user-select:text; user-select:text; }
+  #mesaView.palco .map-wrap, .lt-barra, .lt-rola{ overscroll-behavior:contain; } /* chegar ao fim do mapa não puxa a página */
+}
+@media (max-width:860px){
+  /* o aviso não cobre as guias de baixo */
+  body:has(.tabs) .toast{ bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
+}
+@media (max-width:600px){
+  .identity input#nome{ padding-left:6px; }
+  .actions #btnSortear{ order:1; padding-inline:6px; } .actions #btnNew{ order:2; }
+  /* equipamento: o nome numa linha, os números na de baixo */
+  .items .item{ grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px; }
+  .items .item > :nth-child(2){ grid-column:2 / 5; } .items .item > :nth-child(6){ grid-column:5; grid-row:1; }
+  .items .item > :nth-child(3){ grid-column:2; grid-row:2; } .items .item > :nth-child(4){ grid-column:3; grid-row:2; } .items .item > :nth-child(5){ grid-column:4; grid-row:2; }
+  .items .item.hd > :nth-child(n){ grid-row:1; } .items .item.hd > :nth-child(2){ display:none; }
+  .ars-kinds{ flex-wrap:wrap; }
+  #arsPanel > header{ flex-wrap:wrap; } #arsPanel > header h2{ flex:1 1 100%; } #arsPanel > header .sum{ margin-left:0; }
+  html .vx-mode.vx-mode{ display:flex; flex-wrap:wrap; } html .vx-mode.vx-mode > .vx-btns{ flex:1 1 100%; justify-content:flex-start; }
+  .items .item.hd > :nth-child(n+3):nth-child(-n+5){ text-align:right; }
+  .block > header h2::before{ flex:none; }
+  /* Configurações da campanha: uma coluna, senão a lista e o "Adicionar" saem da tela */
+  .pf-grid2{ grid-template-columns:minmax(0,1fr); }
+  .pf-field, .picker{ min-width:0; } .pf-field :is(select,input,textarea){ width:100%; min-width:0; box-sizing:border-box; } .pick-add .btn{ flex:none; }
+}
+/* os dados e a janela de baixo não se empilham: rolando com a janela aberta, o resultado aparece em cima, por alguns segundos */
+.lt-dx{ display:none; }
+@media (max-width:900px), (pointer:coarse){
+  .lt-dx{ display:grid; place-items:center; position:absolute; z-index:2; right:4px; top:4px; width:40px; height:40px; }
+}
+@media (max-width:900px) and (min-height:501px), (max-width:900px) and (pointer:fine){ /* a mesma condição de GAVETA em barra-lateral.ts; deitado, os dois cabem lado a lado */
+  .com-dados.com-janela .lt-dados{ visibility:hidden; opacity:0; }
+  body.lt-rolou .com-janela .lt-dados.pl-dados{ visibility:visible; opacity:1; z-index:14; top:8px; bottom:auto; }
+  .com-janela .lt-dados .tray{ height:84px; } .com-janela .lt-dados :is(.mod-row,.dice-ctl){ display:none; }
+}

@@ -273,7 +273,7 @@ const Efeitos = (function () {
                     toast('Ligue a névoa na barra acima do mapa.');
                     return;
                 }
-                arr = { tipo: 'nevoa', map: '#ttMap', G, ult: null };
+                arr = { tipo: 'nevoa', map: '#ttMap', G, ult: null, antes: { ...nevoa(G).vis } };
                 pintar(G, h);
                 arr.ult = chave(h);
             }
@@ -345,7 +345,19 @@ const Efeitos = (function () {
         ttRender();
     };
     document.addEventListener('pointerup', fim, true);
-    document.addEventListener('pointercancel', fim, true);
+    // interrompido (gesto do sistema, segundo dedo do zoom): nada é criado e a névoa volta a como estava
+    document.addEventListener('pointercancel', () => {
+        if (!arr)
+            return;
+        const x = arr;
+        arr = null;
+        if (x.tipo === 'nevoa')
+            nevoa(x.G).vis = x.antes;
+        if (x.jogador)
+            MesaViva.redesenhar();
+        else
+            ttRender();
+    }, true);
     /* ---------- Jogador na mesa ao vivo: também desenha áreas (o Mestre confere e repassa) ---------- */
     const jog = { ferr: 'mover', forma: 'circulo', cor: 'fogo', nome: '' };
     function jogadorClique(a, b) {
