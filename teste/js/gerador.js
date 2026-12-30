@@ -1,5 +1,5 @@
 "use strict";
-/* Gerador de NPC: sorteia fichas completas e válidas, dentro das configurações da campanha
+/* Gerador de NPC e de personagem do Jogador: sorteia fichas completas e válidas, dentro das configurações da campanha
    (pontos, teto de desvantagens, NH e atributo máximos, livros, raças permitidas, proibições e dinheiro inicial).
    Os tipos seguem as sugestões do Fantasy (págs. 116–119) e o uso comum; o texto de aparência e história é nosso.
    Cada traço é "chave" ou "chave/n" (n = nível ou opção). Cada perícia é "Nome" ou "Nome|especialização". */
@@ -15,7 +15,6 @@ const Gerador = (function () {
         ladrao: { n: 'Ladrão', g: 'medieval', at: [0, 5, 3, 2], adv: ['prontidao/1', 'nocao_perigo', 'ultraflex', 'visao_noturna', 'sorte/0', 'ambidestria'], dis: ['cobica', 'cleptomania', 'excesso_confianca', 'inimigos', 'pobreza/0', 'covardia', 'mentir'], pf: ['Furtividade', 'Punga', 'Arrombamento/NT', 'Escalada'], po: ['Manha', 'Lábia', 'Prestidigitação', 'Acrobacia', 'Fuga', 'Ocultamento', 'Jogo', 'Corrida', 'Disfarce', 'Armadilhas/NT'], armas: [['faca', 'adaga', 'facao'], ['r_faca']], arm: 1, itens: [['Gazuas', 0, 30], ['Corda (10 m)', .75, 15]] },
         assassino: { n: 'Assassino ou espião', g: 'medieval', at: [1, 5, 3, 2], adv: ['reflexos', 'nocao_perigo', 'visao_noturna', 'prontidao/1', 'ambidestria', 'patrono'], dis: ['inimigos', 'fanatismo', 'excesso_confianca', 'sadismo', 'dever', 'voto', 'paranoia'], pf: ['Furtividade', 'Disfarce', 'Dissimulação'], po: ['Venefício', 'Acrobacia', 'Escalada', 'Sombra', 'Lábia', 'Ocultamento', 'Arrombamento/NT', 'Fuga', 'Detecção de Mentiras', 'Trato Social'], armas: [['adaga', 'faca', 'gladio', 'rapieira'], ['r_adaga', 'besta']], arm: 1, itens: [['Frasco de veneno', .1, 50], ['Capa escura', 1, 20]] },
         cacador: { n: 'Caçador ou patrulheiro', g: 'medieval', at: [2, 4, 2, 3], adv: ['senso_direcao', 'prontidao/1', 'empatia_animais', 'visao/2', 'ouvido/1', 'reflexos', 'recuperacao'], dis: ['timidez/0', 'inimigos', 'teimosia', 'senso_dever/1', 'veracidade', 'pobreza/0', 'intolerancia/0'], pf: ['Rastreamento', 'Sobrevivência|floresta', 'Furtividade'], po: ['Camuflagem', 'Naturalista', 'Primeiros Socorros/NT', 'Escalada', 'Meteorologia/NT', 'Pescaria', 'Adestramento de Animais', 'Armadilhas/NT', 'Corrida', 'Salto'], armas: [['arco_medio', 'arco_longo', 'arco_curto'], ['facao', 'machadinha', 'lanca']], arm: 2, itens: [['Aljava com 20 flechas', 1, 40], ...MOCHILA] },
-        mago: { n: 'Mago', g: 'medieval', at: [0, 2, 6, 2], tem: ['aptidao_magica'], adv: ['forca_vontade/2', 'memoria/0', 'calculos', 'patrono', 'intuicao'], dis: ['distracao', 'excesso_confianca', 'timidez/0', 'teimosia', 'megalomania', 'inimigos', 'disopia/0', 'fobia'], pf: ['Ocultismo'], po: ['Pesquisa', 'Alquimia/NT', 'História', 'Teologia', 'Naturalista', 'Diplomacia', 'Primeiros Socorros/NT', 'Bastão'], armas: [['bastao', 'adaga']], arm: 0, letrado: true, mago: true, livro: 'magia', itens: [['Livro de anotações', 1, 50], ['Bolsa de componentes', .5, 20]] },
         sacerdote: { n: 'Sacerdote ou monge', g: 'medieval', at: [1, 2, 5, 2], tem: ['clericato'], adv: ['voz', 'empatia', 'carisma/1', 'forca_vontade/1', 'patrono', 'reputacao'], dis: ['voto', 'dever', 'senso_dever/2', 'honestidade', 'fanatismo', 'pacifismo/0', 'intolerancia/0', 'gula'], pf: ['Teologia', 'Trovador'], po: ['Canto', 'Diplomacia', 'Pedagogia', 'Liderança', 'História', 'Primeiros Socorros/NT', 'Jurisprudência', 'Administração', 'Agronomia/NT', 'Detecção de Mentiras'], armas: [['bastao', 'maca_pequena']], arm: 0, letrado: true, itens: [['Símbolo sagrado', .1, 30], ['Livro de orações', 1, 50]] },
         curandeiro: { n: 'Curandeiro', g: 'medieval', at: [0, 2, 5, 2], adv: ['empatia', 'forca_vontade/1', 'imunidade', 'intuicao', 'reputacao'], dis: ['pacifismo/0', 'senso_dever/2', 'honestidade', 'timidez/0', 'dependentes', 'distracao', 'credulidade'], pf: ['Medicina/NT', 'Primeiros Socorros/NT', 'Diagnose/NT'], po: ['Naturalista', 'Botânica/NT', 'Venefício', 'Veterinária/NT', 'Cirurgia/NT', 'Culinária', 'Diplomacia', 'Psicologia', 'Ocultismo'], armas: [['bastao', 'faca']], arm: 0, itens: [['Bolsa de ervas', 1, 40], ['Ataduras', .5, 10]] },
         estudioso: { n: 'Estudioso ou escriba', g: 'medieval', at: [0, 1, 6, 1], adv: ['memoria/0', 'facilidade_linguas/2', 'talento_matematica', 'calculos', 'intuicao', 'patrono'], dis: ['distracao', 'disopia/0', 'timidez/1', 'credulidade', 'teimosia', 'pacifismo/0', 'veracidade', 'covardia', 'magreza'], pf: ['Pesquisa', 'História', 'Escrita'], po: ['Literatura', 'Matemática', 'Teologia', 'Heráldica', 'Jurisprudência', 'Astronomia/NT', 'Pedagogia', 'Caligrafia', 'Ocultismo', 'Língua|antiga'], armas: [['faca', 'adaga']], arm: 0, letrado: true, itens: [['Material de escrita', .5, 20], ['Livro', 1, 100]] },
@@ -34,7 +33,8 @@ const Gerador = (function () {
         cientista: { n: 'Cientista ou médico', g: 'moderno', at: [0, 2, 6, 1], adv: ['memoria/0', 'talento_matematica', 'intuicao', 'facilidade_linguas/2', 'reputacao'], dis: ['distracao', 'pacifismo/0', 'senso_dever/1', 'teimosia', 'disopia/0', 'megalomania', 'veracidade', 'timidez/0'], pf: ['Pesquisa', 'Medicina/NT', 'Fisiologia/NT'], po: ['Química/NT', 'Física/NT', 'Genética/NT', 'Diagnose/NT', 'Operação de Computadores/NT', 'Matemática', 'Escrita', 'Pedagogia', 'Primeiros Socorros/NT'], armas: [], arm: 0, letrado: true },
         piloto: { n: 'Piloto', g: 'moderno', at: [1, 5, 3, 2], adv: ['reflexos', 'visao/2', 'nocao_perigo', 'sorte/0', 'senso_direcao'], dis: ['excesso_confianca', 'impulsividade', 'fanfarronice', 'luxuria', 'dever', 'alcoolismo/0'], pf: ['Pilotagem|nave leve', 'Condução|carro'], po: ['Navegação/NT', 'Astronavegação', 'Mecânica/NT|motores', 'Operação de Aparelhos Eletrônicos/NT', 'Gravidade Zero/NT', 'Traje Pressurizado/NT', 'Jogo', 'Lábia', 'Pára-quedismo'], armas: [['faca']], fogo: true, arm: 0 },
         hacker: { n: 'Hacker', g: 'moderno', at: [0, 3, 6, 1], adv: ['talento_matematica', 'memoria/0', 'intuicao', 'calculos'], dis: ['inimigos', 'paranoia', 'timidez/1', 'excesso_confianca', 'compulsao/0', 'vicio', 'preguica'], pf: ['Hacking de Computador', 'Operação de Cyberdeck', 'Programação de Computadores/NT'], po: ['Operação de Computadores/NT', 'Eletrônica/NT|computadores', 'Manha', 'Lábia', 'Pesquisa', 'Falsificação/NT', 'Criminologia/NT'], armas: [['faca']], fogo: true, arm: 0, letrado: true, livro: 'cyberpunk' },
-        executivo: { n: 'Executivo ou político', g: 'moderno', at: [0, 2, 6, 1], tem: ['riqueza/1'], adv: ['carisma/2', 'aparencia/0', 'status/2', 'bom_senso', 'voz', 'patrono'], dis: ['cobica', 'megalomania', 'inimigos', 'excesso_confianca', 'dever', 'mentir', 'luxuria', 'avareza'], pf: ['Administração', 'Lábia', 'Diplomacia'], po: ['Política', 'Contabilidade', 'Economia', 'Trato Social', 'Detecção de Mentiras', 'Jurisprudência', 'Liderança', 'Captação', 'Condução|carro'], armas: [], arm: 0, letrado: true }
+        executivo: { n: 'Executivo ou político', g: 'moderno', at: [0, 2, 6, 1], tem: ['riqueza/1'], adv: ['carisma/2', 'aparencia/0', 'status/2', 'bom_senso', 'voz', 'patrono'], dis: ['cobica', 'megalomania', 'inimigos', 'excesso_confianca', 'dever', 'mentir', 'luxuria', 'avareza'], pf: ['Administração', 'Lábia', 'Diplomacia'], po: ['Política', 'Contabilidade', 'Economia', 'Trato Social', 'Detecção de Mentiras', 'Jurisprudência', 'Liderança', 'Captação', 'Condução|carro'], armas: [], arm: 0, letrado: true },
+        ...Magos.tipos
     };
     const OFICIOS = ['Ferreiro/NT', 'Carpintaria', 'Trabalhos em Couro', 'Cerâmica', 'Joalheiro/NT', 'Armeiro/NT|armas brancas', 'Culinária'];
     /* traços que não combinam */
@@ -55,22 +55,41 @@ const Gerador = (function () {
         if (r < 0)
             return v;
     } return L[L.length - 1][0]; };
+    /* ---------- Para quem é: NPC do Mestre ou personagem do Jogador ----------
+       O NPC segue a campanha do Mestre. O personagem segue a campanha em que o Jogador entrou ou, na ficha livre, o que está marcado na ficha dele. */
+    const doJogador = () => papel === 'jogador' && !editandoNpc(), livreDeCampanha = () => doJogador() && !campaignProfile;
+    function regras() { if (!doJogador())
+        return masterProfile(); if (campaignProfile)
+        return campaignProfile; const C = characterState.campaign; return { name: '', points: C.points, disLimit: C.disLimit, books: characterState.plugins, rules: C, attrMax: 0 }; }
+    const comFicha = (st, fn) => doJogador() ? comFichaDoJogador(st, fn) : comFichaDeNpc(st, fn);
+    function emBranco(P, k = '') { const st = defaultState(); if (doJogador()) {
+        st.campaign = JSON.parse(JSON.stringify(characterState.campaign));
+        st.plugins = Object.assign({}, characterState.plugins);
+        if (livreDeCampanha()) {
+            st.campaign.points = pontosDe(P);
+            if (TIPOS[k] && TIPOS[k].mago)
+                st.plugins.magia = true;
+        }
+    } return st; }
+    const ehMago = (k) => k === '@mago' || !!(TIPOS[k] && TIPOS[k].mago);
     /* ---------- O que a campanha permite ---------- */
-    const livros = () => masterProfile().books || {}, moderna = () => { const b = livros(), nt = parseInt((masterProfile().rules || {}).tl, 10) || 0; return nt ? nt >= 5 : !!((b.viagem_espacial || b.ultra_tech || b.cyberpunk) && !b.fantasy && !b.magia); };
-    const tipos = () => Object.keys(TIPOS).filter(k => !TIPOS[k].livro || livros()[TIPOS[k].livro]);
+    const livros = () => regras().books || {}, moderna = () => { const b = livros(), nt = parseInt((regras().rules || {}).tl, 10) || 0; return nt ? nt >= 5 : !!((b.viagem_espacial || b.ultra_tech || b.cyberpunk) && !b.fantasy && !b.magia); };
+    const tipos = () => Object.keys(TIPOS).filter(k => !TIPOS[k].livro || livros()[TIPOS[k].livro] || (TIPOS[k].livro === 'magia' && livreDeCampanha())), magos = (pts) => tipos().filter(k => TIPOS[k].mago && pts >= (TIPOS[k].mago.min || 0) && (!TIPOS[k].mago.tec || moderna()));
     const semMaos = r => r.comps.some(c => ['ff_sem_manuseadores', 'ff_manuseadores_precarios', 'ff_horizontal'].includes(c.k)) || (r.base && semMaos(DB.races.find(x => x.k === r.base) || { comps: [] }));
-    const racas = () => comFichaDeNpc(defaultState(), () => PluginsManager.isActive(characterState, 'racas') ? RaceEngine.allowed(characterState) : [DB.races[0]]);
-    const pontosDe = (P) => { const c = +masterProfile().points || 100; return Math.max(0, P.pontos === 'outro' ? Math.round(+P.outro) || 0 : P.pontos === 'campanha' ? c : P.pontos === 'chefe' ? Math.round(c * 1.5 / 5) * 5 : +P.pontos); };
+    const racas = () => comFicha(emBranco(pedido), () => PluginsManager.isActive(characterState, 'racas') ? RaceEngine.allowed(characterState) : [DB.races[0]]);
+    const antiMagia = r => r.comps.some(c => c.k === 'abascanto') || (r.base && antiMagia(DB.races.find(x => x.k === r.base) || { comps: [] }));
+    const pontosDe = (P) => { const c = +regras().points || 100; if (doJogador() && campaignProfile)
+        return c; return Math.max(0, P.pontos === 'outro' ? Math.round(+P.outro) || 0 : P.pontos === 'campanha' ? c : P.pontos === 'chefe' ? Math.round(c * 1.5 / 5) * 5 : +P.pontos); };
     /* ---------- Montar uma ficha (characterState já é a ficha nova, com as regras da campanha) ---------- */
     function montar(P, k, T, pts) {
-        const S = characterState, C = S.campaign, calc = () => (derived = CoreEngine.compute(S)), livre = () => calc().points.left;
+        const R0 = regras(), M = T.mago, S = characterState, C = S.campaign, calc = () => (derived = CoreEngine.compute(S)), livre = () => calc().points.left;
         /* raça */
         let r = DB.races[0];
         const L = racas();
         if (P.raca && P.raca !== '?')
             r = L.find(x => x.k === P.raca) || r;
         else if (P.raca === '?') {
-            const forte = ['ST', 'DX', 'IQ', 'HT'].filter((_, i) => T.at[i] >= 5), B = L.filter(x => x.k !== 'humano' && !semMaos(x) && x.cost <= pts * .6 && !x.comps.some(c => c.kind === 'attr' && c.mod < 0 && forte.includes(c.attr)));
+            const forte = ['ST', 'DX', 'IQ', 'HT'].filter((_, i) => T.at[i] >= 5), B = L.filter(x => x.k !== 'humano' && !semMaos(x) && !(M && antiMagia(x)) && x.cost <= pts * .6 && !x.comps.some(c => c.kind === 'attr' && c.mod < 0 && forte.includes(c.attr)));
             if (B.length && chance(.6))
                 r = um(B);
         }
@@ -106,15 +125,14 @@ const Gerador = (function () {
             return true;
         }
         calc(); // deixa CoreEngine.camp com as regras da campanha
-        (T.tem || []).forEach(x => { if (!traco(x, 'adv', Math.max(15, pts * .45)) && /\/[1-9]/.test(x))
+        const E = M ? Magos.escolher(M, P.escola) : [], limite = M ? Magos.aptidao(S, M, pts, P.apt, E, nativos().includes('aptidao_magica') ? calc().racialAM || 0 : 0) : '';
+        (T.tem || []).forEach(x => { if (x === 'aptidao_magica')
+            return; if (!traco(x, 'adv', Math.max(15, pts * .45)) && /\/[1-9]/.test(x))
             traco(x.replace(/\d+$/, x.startsWith('status') ? '1' : '0'), 'adv', Math.max(10, pts * .3)); });
-        if (T.letrado && !C.literate)
+        if (T.letrado && !C.literate && !(M && pts < 50))
             traco('alfabetizacao', 'adv', 10);
-        const am = S.advantages.find(t => t.k === 'aptidao_magica');
-        if (am && pts >= 75)
-            am.lv = pts >= 150 ? 3 : pts >= 100 && chance(.7) ? 2 : chance(.5) ? 2 : 1;
         let falta = Math.min(Math.abs(+C.disLimit || 0), Math.round((pts * .4 + 5) * (.6 + Math.random() * .4)));
-        for (const x of mistura(T.dis)) {
+        for (const x of (T.disCerta || []).concat(mistura(T.dis))) {
             if (falta < 5 || S.disadvantages.length >= 5)
                 break;
             if (traco(x, 'dis', -falta))
@@ -122,7 +140,7 @@ const Gerador = (function () {
         }
         function calcDis(t) { return CoreEngine.traitCost(findTrait(t.k, 'dis'), t); }
         S.quirks = mistura(PECULIARIDADES).slice(0, Math.min(+C.quirkLimit || 0, entre(1, pts < 50 ? 2 : 3)));
-        let sobra = pts * .22;
+        let sobra = pts * (M ? .15 : .22);
         for (const x of mistura(T.adv)) {
             if (sobra < 5)
                 break;
@@ -136,8 +154,20 @@ const Gerador = (function () {
         AT.forEach((a, i) => { if (!T.at[i] && chance(.5))
             S.attrs[a] = 9; });
         let base = livre();
-        const reserva = Math.max(6, base * (.36 + Math.random() * .1));
+        const alvoMag = M && (calc().magery || 0) ? Math.min(45, Math.round(M.so ? 10 + pts / 10 : (7 + pts / 7) * M.quantas * (.9 + Math.random() * .2))) : 0;
+        const reserva = M ? Math.min(alvoMag + 7 + pts / 15, base * .55) : Math.max(6, base * (.36 + Math.random() * .1));
         const travado = new Set(), frente = AT.filter((_, i) => T.at[i] === Math.max(...T.at));
+        if (alvoMag)
+            for (const mx = Math.min(R0.attrMax || 99, C.attrMax || 99, lim.IQ || 99);;) {
+                const o = calc();
+                if (o.final.IQ + o.magery + o.meBonus - 2 >= (T.at[1] >= 3 ? 12 : 13) || o.final.IQ >= mx || S.attrs.IQ >= 14)
+                    break;
+                S.attrs.IQ++;
+                if (livre() < reserva * .8) {
+                    S.attrs.IQ--;
+                    break;
+                }
+            } // NH básico 12 ou mais (Magia, pág. 92)
         while (travado.size < 4) {
             const a = pesado(AT.map((x, i) => [x, travado.has(x) ? 0 : (T.at[i] + .4) ** 1.4]));
             if (travado.has(a))
@@ -149,12 +179,12 @@ const Gerador = (function () {
             } // o atributo principal vai na frente
             S.attrs[a]++;
             const o = calc(), f = o.final[a];
-            if (o.points.left < reserva || S.attrs[a] > (a === 'ST' ? 17 : 15) || (C.attrMax > 0 && f > C.attrMax) || (+masterProfile().attrMax > 0 && f > +masterProfile().attrMax) || (lim[a] && f > lim[a])) {
+            if (o.points.left < reserva || S.attrs[a] > (a === 'ST' ? 17 : M && a === 'IQ' ? 16 : 15) || (C.attrMax > 0 && f > C.attrMax) || (+R0.attrMax > 0 && f > +R0.attrMax) || (lim[a] && f > lim[a])) {
                 S.attrs[a]--;
                 travado.add(a);
             }
         }
-        AT.forEach(a => { const mx = Math.min(+masterProfile().attrMax || 99, lim[a] || 99); let o = calc(); while (o.final[a] > mx && S.attrs[a] > 1) {
+        AT.forEach(a => { const mx = Math.min(+R0.attrMax || 99, lim[a] || 99); let o = calc(); while (o.final[a] > mx && S.attrs[a] > 1) {
             S.attrs[a]--;
             o = calc();
         } });
@@ -241,10 +271,28 @@ const Gerador = (function () {
             if (a)
                 S.attrs[a]--;
         }
-        if (T.mago)
-            magicas(S, Math.min(6 + Math.floor(pts / 12), Math.max(3, Math.floor(livre() * .6))), calc);
+        const chefes = M && alvoMag ? Magos.aprender(S, M, E, Math.min(alvoMag, Math.max(3, livre() * .8)), calc) : [], donas = S.spells.filter(s => chefes.includes(spellKey(s.n))).map(s => s.id);
+        if (M)
+            Magos.miras(S, chefes).forEach(x => { por(x, false); if (livre() < 0)
+                S.skills.pop(); });
+        if (M && M.so && donas.length) {
+            const s = S.spells.find(x => x.id === donas[0]), mx = Math.min(+C.nhCap || 99, M.so);
+            for (let v = 0; v < 12; v++) {
+                s.i++;
+                const o = calc();
+                if (o.points.left < 1 || o.spells.find(x => x.id === s.id).nh > mx) {
+                    s.i--;
+                    break;
+                }
+            }
+        }
         /* gasta o resto: sobe perícias, principais primeiro, até o teto da campanha e um teto sensato para o porte do NPC */
-        const teto = Math.min(+C.nhCap || 99, 13 + Math.floor(pts / 40)), parado = new Set();
+        const teto = Math.min(+C.nhCap || 99, 13 + Math.floor(pts / 40)), parado = new Set(), basico = derived.final.IQ + derived.magery - 2, sobem = donas.slice(0, M ? M.sobe || 2 : 0), topo = (x) => sobem.includes(x) ? Math.min(+C.nhCap || 99, Math.max(teto + 1, basico + 2, M && M.so || 0)) : teto;
+        if (M) {
+            const o = calc();
+            o.spells.forEach(s => { if (M.so ? !donas.includes(s.id) : o.magery && s.am < o.magery)
+                parado.add(s.id); });
+        }
         for (let v = 0; v < 400; v++) {
             const o = calc();
             if (o.points.left < .5)
@@ -260,17 +308,17 @@ const Gerador = (function () {
                     }
                     continue;
                 }
-                const a = AT.find(z => { S.attrs[z]++; const p = calc(), ok = p.points.left >= 0 && !(lim[z] && p.final[z] > lim[z]) && !(+masterProfile().attrMax > 0 && p.final[z] > +masterProfile().attrMax); if (!ok)
+                const a = AT.find(z => { S.attrs[z]++; const p = calc(), ok = p.points.left >= 0 && !(lim[z] && p.final[z] > lim[z]) && !(+R0.attrMax > 0 && p.final[z] > +R0.attrMax); if (!ok)
                     S.attrs[z]--; return ok; });
                 if (!a)
                     break;
                 parado.clear();
                 continue;
             }
-            const s = pesado(F.map(x => [x, fortes.has(x.id) ? 4 : 1]));
+            const s = pesado(F.map(x => [x, fortes.has(x.id) ? 4 : sobem.includes(x.id) ? 5 : M && !x.t ? .07 : 1]));
             s.i++;
             const p = calc(), e = p.skills.find(x => x.id === s.id) || p.spells.find(x => x.id === s.id);
-            if (p.points.left < 0 || e.nh > (fortes.has(s.id) || S.spells.includes(s) ? teto : Math.min(teto, 13)) || s.i > 9) {
+            if (p.points.left < 0 || e.nh > (S.spells.includes(s) ? topo(s.id) : fortes.has(s.id) ? teto : Math.min(teto, 13)) || s.i > (M && M.so ? 14 : 9)) {
                 s.i--;
                 parado.add(s.id);
             }
@@ -307,9 +355,9 @@ const Gerador = (function () {
         /* quem é */
         const estilo = P.nomes || Nomes.daRaca(r.n) || (livros().fantasy ? um(['cristao', 'cristao', 'cristao', 'norlandes', 'arabe', 'megalano', 'judeu', 'sahudes']) : 'cristao'), gen = P.genero || um(['f', 'm']);
         S.meta.nome = Nomes.gerar(estilo, gen, 1)[0] || T.n;
-        S.meta.jogador = 'NPC';
+        S.meta.jogador = doJogador() ? '' : 'NPC';
         const longa = tem('longevidade') || tem('sup_idade_imutavel') || tem('ff_exp_vida');
-        S.meta.idade = String(entre(18, 55) * (longa ? entre(2, 4) : 1));
+        S.meta.idade = String((M && M.idade ? entre(M.idade[0], M.idade[1]) : entre(18, 55)) * (longa ? entre(2, 4) : 1));
         const gente = r.k === 'humano' || /^(meio_|ff_meio_elfo)/.test(r.k), pelo = gente || /elfo|anao|gnomo|halfling|vampiro/.test(r.k);
         if (gente) {
             const cm = entre(152, 190);
@@ -318,38 +366,20 @@ const Gerador = (function () {
         }
         const cab = um(CABELO), m = um(MARCA);
         S.meta.aparencia = `${pelo ? `Cabelos ${cab}, olhos ${um(OLHOS)}. ` : `Olhos ${um(OLHOS)}. `}${m}.`;
-        S.meta.historia = `Tipo: ${T.n}.\nQuer: ${um(QUER)}.\nEsconde: ${um(ESCONDE)}.${calc().moneyLeft < 0 ? '\nEquipamento cedido: pela raça ou pela pobreza, não teria dinheiro para comprar.' : ''}`;
-    }
-    /* mágicas em ordem: só entra a que já tem os pré-requisitos; puxa para uma ou duas escolas */
-    function magicas(S, n, calc) {
-        const E = mistura(SCHOOLS.slice()).slice(0, 2), D = DB.spells.filter(sp => spellAvailable(sp) && !sp.vh && !sp.spec && !campaignBlock('spell', sp.n));
-        let o = calc();
-        for (let v = 0; v < n && o.points.left >= 3; v++) {
-            const X = MagicEngine.ctx(S, o), ok = D.filter(sp => { if (X.known.has(sp.key))
-                return false; const c = MagicEngine.check(sp, X); return c.ok && !c.unsure.length; });
-            if (!ok.length)
-                break;
-            const daEscola = ok.filter(sp => spellTags(sp).some(t => E.includes(t))), sp = um(daEscola.length && chance(.8) ? daEscola : ok);
-            S.spells.push({ id: uid(), n: sp.n, i: 1 });
-            o = calc();
-            if (o.points.left < 0) {
-                S.spells.pop();
-                break;
-            }
-        }
+        S.meta.historia = `Tipo: ${T.n}${M && M.uma ? ` (${E[0]})` : ''}.${M && !M.so && !M.uma && P.escola && E[0] === P.escola ? ` Escola principal: ${E[0]}.` : ''}${limite ? `\nAptidão limitada: ${limite}` : ''}\nQuer: ${um(M && M.quer && chance(.6) ? M.quer : QUER)}.\nEsconde: ${um(ESCONDE)}.${calc().moneyLeft < 0 ? '\nEquipamento cedido: pela raça ou pela pobreza, não teria dinheiro para comprar.' : ''}`;
     }
     function gerar(P) {
-        const todos = tipos(), g = moderna() ? 'moderno' : 'medieval';
+        const todos = tipos(), g = moderna() ? 'moderno' : 'medieval', pts0 = pontosDe(P), comuns = todos.filter(x => TIPOS[x].g === g), M0 = magos(pts0);
         let melhor = null;
         for (let v = 0; v < 8; v++) {
-            const k = TIPOS[P.tipo] && todos.includes(P.tipo) ? P.tipo : um(todos.filter(x => TIPOS[x].g === g)), st = defaultState();
-            let pts = pontosDe(P);
+            const k = TIPOS[P.tipo] && todos.includes(P.tipo) ? P.tipo : M0.length && (P.tipo === '@mago' || (livros().magia && chance(1 / 8))) ? um(M0) : um(comuns), st = emBranco(P, k);
+            let pts = pts0;
             const r = P.raca && P.raca !== '?' ? DB.races.find(x => x.k === P.raca) : null;
-            if (r && r.cost + 25 > pts)
+            if (r && !doJogador() && r.cost + 25 > pts)
                 pts = r.cost + 25; // a raça escolhida precisa caber
-            if (pts !== +masterProfile().points)
+            if (!doJogador() && pts !== +masterProfile().points)
                 st.npcPontos = pts;
-            const nota = comFichaDeNpc(st, () => { montar(P, k, TIPOS[k], pts); const o = derived = CoreEngine.compute(st); return (o.points.left < 0 ? 100 : 0) + (o.points.left > 2 ? 2 : 0) + (o.moneyLeft < 0 && o.moneyLeft < -st.campaign.wealth * .2 ? 10 : 0) + (o.points.disOver ? 50 : 0) + campaignWarnings().length * 20; });
+            const nota = comFicha(st, () => { montar(P, k, TIPOS[k], pts); const o = derived = CoreEngine.compute(st); return (o.points.left < 0 ? 100 : 0) + (o.points.left > 2 ? 2 : 0) + (o.moneyLeft < 0 && o.moneyLeft < -st.campaign.wealth * .2 ? 10 : 0) + (o.points.disOver ? 50 : 0) + campaignWarnings().length * 20 + (TIPOS[k].mago && st.spells.length < 3 ? 3 : 0); });
             if (!melhor || nota < melhor.nota)
                 melhor = { st, nota, k, pts };
             if (!nota)
@@ -358,46 +388,77 @@ const Gerador = (function () {
         return { id: uid(), st: melhor.st, tipo: melhor.k, pts: melhor.pts };
     }
     /* ---------- Janela ---------- */
-    const J = Entregas.janela('geradorDialog', 'NPC aleatório');
-    let pedido = { tipo: '', raca: '?', genero: '', pontos: 'campanha', outro: 100, nomes: '', n: 1 }, saida = [];
+    const J = Entregas.janela('geradorDialog', 'Sortear personagem');
+    let pedido = { tipo: '', raca: '?', genero: '', pontos: 'campanha', outro: 100, nomes: '', n: 1, escola: '', apt: '' }, saida = [];
     const op = (v, n, atual) => `<option value="${esc(v)}" ${String(v) === String(atual) ? 'selected' : ''}>${esc(n)}</option>`;
     function cartao(f) {
-        const v = comFichaDeNpc(f.st, () => { const s = sheetView(f.st); return Object.assign(s, { adv: traitNames(s, 'adv'), dis: traitNames(s, 'dis') }); }), o = v.out;
+        const v = comFicha(f.st, () => { const s = sheetView(f.st); return Object.assign(s, { adv: traitNames(s, 'adv'), dis: traitNames(s, 'dis') }); }), o = v.out;
         const pers = o.skills.filter(s => !(s.def && s.def.lang) && !s.name.startsWith('Língua')).sort((a, b) => b.nh - a.nh).slice(0, 7).map(s => `${s.name} ${s.nh}`), golpe = o.weapons.map(w => `${w.def.n} ${w.nh ?? '—'}${w.ranged ? (w.dmg && w.dmg !== '—' ? ` (${w.dmg})` : '') : w.modes && w.modes[0] ? ` (${w.modes[0].dmg} ${w.modes[0].t})` : ''}`);
         const linha = (t, L) => L.length ? `<p><i>${t}</i> ${esc(L.join(', '))}</p>` : '';
-        return `<li class="ge-npc"><div class="ge-topo"><b>${esc(f.st.meta.nome)}</b><small>${esc([TIPOS[f.tipo].n, raceName(v), f.st.meta.idade + ' anos', f.pts + ' pontos'].join(' · '))}</small></div>
+        /* mágicas agrupadas por escola, com o NH */
+        const magias = o => {
+            if (!o.spells.length)
+                return '';
+            const G = new Map();
+            o.spells.slice().sort((a, b) => b.nh - a.nh).forEach(s => { const e = s.sp ? spellTags(s.sp, f.st.spells.find(x => x.id === s.id))[0] : ''; G.set(e, (G.get(e) || []).concat(`${s.name} ${s.nh}`)); });
+            const L = [...G].sort((a, b) => b[1].length - a[1].length), M = o.points.spells;
+            return `<details class="ge-mag"${L.length < 5 ? ' open' : ''}><summary><i>${o.spells.length} mágicas</i> (${M} pontos, Aptidão ${o.magery}): ${esc(o.spells.slice().sort((a, b) => b.nh - a.nh || b.points - a.points).slice(0, 4).map(s => `${s.name} ${s.nh}`).join(', '))}${o.spells.length > 4 ? '…' : ''}</summary>${L.map(([e, N]) => `<p><i>${esc(e)}:</i> ${esc(N.join(', '))}</p>`).join('')}</details>`;
+        };
+        return `<li class="ge-npc"><div class="ge-topo"><b>${esc(f.st.meta.nome)}</b><small>${esc([(/^Tipo: ([^.\n]+)\./.exec(f.st.meta.historia) || [])[1] || TIPOS[f.tipo].n, raceName(v), f.st.meta.idade + ' anos', f.pts + ' pontos'].join(' · '))}</small></div>
       <div class="ge-nums">${['ST', 'DX', 'IQ', 'HT'].map(a => `<span>${a} <b>${o.final[a]}</b></span>`).join('')}<span>PV <b>${o.pv}</b></span><span>Esquiva <b>${Math.floor(o.esquiva)}</b></span>${o.bestParry ? `<span>Aparar <b>${o.bestParry.v}</b></span>` : ''}${o.block ? `<span>Bloqueio <b>${o.block}</b></span>` : ''}<span>RD <b>${o.armor.tronco.rdTotal}</b></span></div>
-      ${linha('Armas:', golpe)}${linha('Perícias:', pers)}${linha('Mágicas:', o.spells.map(s => s.name))}${linha('Vantagens:', v.adv)}${linha('Desvantagens:', v.dis)}
-      <div class="cl-row">${f.salvo ? '<span class="nv-on">Guardado na campanha</span>' : editandoNpc() ? `<button type="button" class="btn primary sm" data-ge="usar" data-id="${f.id}">Usar nesta ficha</button>` : `<button type="button" class="btn primary sm" data-ge="guardar" data-id="${f.id}">💾 Guardar na campanha</button><button type="button" class="btn sm" data-ge="abrir" data-id="${f.id}">✎ Abrir na ficha</button>`}${f.salvo ? '' : `<button type="button" class="btn ghost sm" data-ge="trocar" data-id="${f.id}">🎲 Trocar</button>`}</div></li>`;
+      ${linha('Armas:', golpe)}${linha('Perícias:', pers)}${magias(o)}${linha('Vantagens:', v.adv)}${linha('Desvantagens:', v.dis)}
+      <div class="cl-row">${f.salvo ? '<span class="nv-on">Guardado na campanha</span>' : editandoNpc() || doJogador() ? `<button type="button" class="btn primary sm" data-ge="usar" data-id="${f.id}">${doJogador() ? 'Usar esta ficha' : 'Usar nesta ficha'}</button>` : `<button type="button" class="btn primary sm" data-ge="guardar" data-id="${f.id}">💾 Guardar na campanha</button><button type="button" class="btn sm" data-ge="abrir" data-id="${f.id}">✎ Abrir na ficha</button>`}${f.salvo ? '' : `<button type="button" class="btn ghost sm" data-ge="trocar" data-id="${f.id}">🎲 Trocar</button>`}</div></li>`;
     }
     function pintar() {
-        const M = masterProfile(), T = tipos(), R = racas(), c = +M.points || 100, listas = (M.nomes && M.nomes.listas) || [], g = moderna() ? ['moderno', 'medieval'] : ['medieval', 'moderno'], ed = editandoNpc(), topo = J.d.scrollTop;
+        const M = regras(), jog = doJogador(), T = tipos(), mg = ehMago(pedido.tipo), R = racas().filter(r => !(mg && antiMagia(r))), c = +M.points || 100, listas = (!jog && M.nomes && M.nomes.listas) || [], PM = TIPOS[pedido.tipo] && TIPOS[pedido.tipo].mago, amT = findTrait('aptidao_magica', 'adv').types, limAm = (M.rules || {}).amLimits !== false, esc0 = mg ? comFicha(emBranco(pedido, 'mago'), () => Magos.escolas()) : [], g = moderna() ? ['moderno', 'medieval'] : ['medieval', 'moderno'], ed = editandoNpc(), topo = J.d.scrollTop;
         const livresN = saida.filter(f => !f.salvo).length;
-        J.abrir(`${Entregas.cab('NPC aleatório', 'data-ge="fechar"')}<div class="cl-body mu-form">
-      <p class="hint">A ficha sai completa e dentro das regras de ${esc(M.name || 'sua campanha')}: ${c} pontos, desvantagens até ${esc(M.disLimit)}, livros liberados e proibições.</p>
-      <div class="ge-form"><label>Tipo<select data-gef="tipo">${op('', 'Qualquer um', pedido.tipo)}${g.map(x => `<optgroup label="${x === 'medieval' ? 'Medieval e fantasia' : 'Moderno e futuro'}">${T.filter(k => TIPOS[k].g === x).map(k => op(k, TIPOS[k].n, pedido.tipo)).join('')}</optgroup>`).join('')}</select></label>
+        J.abrir(`${Entregas.cab(jog ? 'Personagem aleatório' : 'NPC aleatório', 'data-ge="fechar"')}<div class="cl-body mu-form">
+      <p class="hint">A ficha sai completa e dentro ${livreDeCampanha() ? 'dos limites marcados na sua ficha' : `das regras de ${esc(M.name || (jog ? 'campanha' : 'sua campanha'))}`}: ${c} pontos, desvantagens até ${esc(M.disLimit)}${livreDeCampanha() ? ' e os livros marcados' : ', livros liberados e proibições'}.</p>
+      <div class="ge-form"><label>Tipo<select data-gef="tipo">${op('', 'Qualquer um', pedido.tipo)}${T.some(k => TIPOS[k].mago) ? `<optgroup label="Magos (GURPS Magia)">${op('@mago', 'Qualquer mago', pedido.tipo)}${T.filter(k => TIPOS[k].mago).map(k => op(k, TIPOS[k].n, pedido.tipo)).join('')}</optgroup>` : ''}${g.map(x => `<optgroup label="${x === 'medieval' ? 'Medieval e fantasia' : 'Moderno e futuro'}">${T.filter(k => TIPOS[k].g === x).map(k => op(k, TIPOS[k].n, pedido.tipo)).join('')}</optgroup>`).join('')}</select></label>
+        ${mg ? `<label>Escola principal<select data-gef="escola">${op('', pedido.tipo === '@mago' || (PM && PM.uma) ? 'Sorteada' : 'As do tipo', pedido.escola)}${esc0.map(e => op(e, e, pedido.escola)).join('')}</select></label>${limAm ? `<label>Aptidão Mágica<select data-gef="apt">${op('', 'Sorteada', pedido.apt)}${amT.map((t, i) => op(i, t.l, pedido.apt)).join('')}</select></label>` : ''}` : ''}
         <label>Raça<select data-gef="raca">${R.length > 1 ? op('?', 'Qualquer uma permitida', pedido.raca) : ''}${R.map(r => op(r.k, r.n, R.length > 1 ? pedido.raca : 'humano')).join('')}</select></label>
         <label>Gênero<select data-gef="genero">${[['', 'Qualquer'], ['f', 'Feminino'], ['m', 'Masculino']].map(([v, n]) => op(v, n, pedido.genero)).join('')}</select></label>
-        <label>Pontos<select data-gef="pontos">${[['campanha', `Os da campanha (${c})`], ['25', 'Figurante (25)'], ['50', 'Comum (50)'], ['75', 'Competente (75)'], ['chefe', `Chefe (${Math.round(c * 1.5 / 5) * 5})`], ['outro', 'Outro valor']].map(([v, n]) => op(v, n, pedido.pontos)).join('')}</select></label>
-        ${pedido.pontos === 'outro' ? `<label>Quantos pontos<input type="number" min="0" max="1000" step="5" data-gef="outro" value="${pedido.outro}"></label>` : ''}
+        ${jog && !livreDeCampanha() ? '' : `<label>Pontos<select data-gef="pontos">${(jog ? [['campanha', `Os da ficha (${c})`], ['outro', 'Outro valor']] : [['campanha', `Os da campanha (${c})`], ['25', 'Figurante (25)'], ['50', 'Comum (50)'], ['75', 'Competente (75)'], ['chefe', `Chefe (${Math.round(c * 1.5 / 5) * 5})`], ['outro', 'Outro valor']]).map(([v, n]) => op(v, n, pedido.pontos)).join('')}</select></label>`}
+        ${pedido.pontos === 'outro' && !(jog && !livreDeCampanha()) ? `<label>Quantos pontos<input type="number" min="0" max="1000" step="5" data-gef="outro" value="${pedido.outro}"></label>` : ''}
         <label>Nomes<select data-gef="nomes">${op('', 'Conforme a raça', pedido.nomes)}${['Povos de Yrth', 'Raças'].map(x => `<optgroup label="${x}">${Nomes.povos.filter(p => p.g === x).map(p => op(p.k, p.n, pedido.nomes)).join('')}</optgroup>`).join('')}${listas.length ? `<optgroup label="Minhas listas">${listas.map(l => op('minha:' + l.id, l.n, pedido.nomes)).join('')}</optgroup>` : ''}</select></label>
-        ${ed ? '' : `<label>Quantos NPCs<select data-gef="n">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => op(n, n, pedido.n)).join('')}</select></label>`}</div>
-      <div class="cl-row"><button type="button" class="btn primary" data-ge="sortear">🎲 ${saida.length ? 'Sortear de novo' : 'Sortear'}</button>${livresN > 1 && !ed ? `<button type="button" class="btn" data-ge="todos">💾 Guardar os ${livresN}</button>` : ''}</div>
-      ${ed && saida.length ? '<p class="hint">“Usar nesta ficha” troca tudo o que já está preenchido no NPC aberto.</p>' : ''}
+        ${ed ? '' : `<label>${jog ? 'Quantas opções' : 'Quantos NPCs'}<select data-gef="n">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => op(n, n, pedido.n)).join('')}</select></label>`}</div>
+      ${PM ? `<p class="hint">${esc(PM.d)}${PM.min && pontosDe(pedido) < PM.min ? ` Pede uns ${PM.min} pontos para sair completo.` : ''}</p>` : ''}${mg && (M.rules || {}).mana === 'nula' ? '<p class="hint">A mana está nula nas regras: o mago sai com as mágicas, mas não consegue lançar.</p>' : ''}${!T.some(k => TIPOS[k].mago) ? `<p class="hint">Para sortear magos, ${jog ? 'o Mestre precisa liberar' : 'libere'} o GURPS Magia nos livros da campanha.</p>` : ''}
+      <div class="cl-row"><button type="button" class="btn primary" data-ge="sortear">🎲 ${saida.length ? 'Sortear de novo' : 'Sortear'}</button>${livresN > 1 && !ed && !jog ? `<button type="button" class="btn" data-ge="todos">💾 Guardar os ${livresN}</button>` : ''}</div>
+      ${ed && saida.length ? '<p class="hint">“Usar nesta ficha” troca tudo o que já está preenchido no NPC aberto.</p>' : jog && saida.length && preenchida() ? '<p class="hint">“Usar esta ficha” abre o sorteado no lugar da ficha atual. Se quiser guardar a atual, exporte ou salve na nuvem antes.</p>' : ''}
       ${saida.length ? `<ul class="ge-lista">${saida.map(cartao).join('')}</ul>` : ''}</div>`);
         J.d.scrollTop = topo;
     }
-    const abrir = () => { saida = []; const R = racas(); if (pedido.raca !== '?' && !R.some(r => r.k === pedido.raca))
-        pedido.raca = '?'; if (!tipos().includes(pedido.tipo))
+    const preenchida = () => { const S = characterState; return !!((S.meta.nome || '').trim() || S.advantages.length || S.disadvantages.length || S.spells.length || S.weapons.length || S.skills.some(s => !s.native)); };
+    /* põe o sorteado na ficha do Jogador. Ficha em branco: preenche a mesma (continua ligada à mesa e à nuvem). Ficha preenchida: entra como ficha nova */
+    function usarNoJogador(f) {
+        const jogador = characterState.meta.jogador, nova = migrate(JSON.parse(JSON.stringify(f.st))), S = characterState;
+        nova.meta.jogador = jogador;
+        if (preenchida())
+            characterState = nova;
+        else {
+            Object.keys(S).forEach(k => delete S[k]);
+            Object.assign(S, nova);
+        }
+        renderStatic();
+        updateCharacterSheet();
+        saveLocal(false);
+        setView('ficha');
+    }
+    const abrir = () => { saida = []; if (ehMago(pedido.tipo) && !tipos().some(k => TIPOS[k].mago))
+        pedido.tipo = ''; const R = racas(); if (pedido.raca !== '?' && !R.some(r => r.k === pedido.raca))
+        pedido.raca = '?'; if (pedido.tipo !== '@mago' && !tipos().includes(pedido.tipo))
         pedido.tipo = ''; pintar(); };
     function guardar(f) { const P = masterProfile(); if (!Array.isArray(P.npcs))
         P.npcs = []; const nome0 = f.st.meta.nome; let i = 2; while (P.npcs.some(n => n.nome === f.st.meta.nome))
         f.st.meta.nome = `${nome0} ${i++}`; P.npcs.push({ id: uid(), nome: f.st.meta.nome, sheet: JSON.parse(JSON.stringify(f.st)), updated: new Date().toISOString() }); f.salvo = true; }
     document.addEventListener('click', ev => {
         const b = ev.target.closest('[data-ge]');
-        if (!b || papel === 'jogador')
+        if (!b)
             return;
-        const a = b.dataset.ge, f = saida.find(x => x.id === b.dataset.id);
+        const a = b.dataset.ge;
+        if (doJogador() && ['guardar', 'todos', 'abrir'].includes(a))
+            return;
+        const f = saida.find(x => x.id === b.dataset.id);
         if (a === 'abrirjanela')
             abrir();
         else if (a === 'fechar')
@@ -429,6 +490,13 @@ const Gerador = (function () {
             J.fechar();
             abrirNpcNovo(f.st);
         }
+        else if (a === 'usar' && f && doJogador()) {
+            if (preenchida() && !armed(b, 'Trocar a ficha atual?'))
+                return;
+            J.fechar();
+            usarNoJogador(f);
+            toast('Ficha preenchida. Ajuste o que quiser.');
+        }
         else if (a === 'usar' && f) {
             if (!editandoNpc())
                 return;
@@ -440,8 +508,23 @@ const Gerador = (function () {
         }
     });
     J.d.addEventListener('change', ev => { const k = ev.target.dataset.gef; if (!k)
-        return; pedido[k] = k === 'n' || k === 'outro' ? +ev.target.value || 0 : ev.target.value; if (k === 'pontos')
-        pintar(); });
+        return; pedido[k] = k === 'n' || k === 'outro' ? +ev.target.value || 0 : ev.target.value; if (k === 'tipo') {
+        const p = TIPOS[pedido.tipo];
+        if (!ehMago(pedido.tipo)) {
+            pedido.escola = '';
+            pedido.apt = '';
+        }
+        else if (p && p.mago.so)
+            pedido.escola = '';
+        const R = DB.races.find(r => r.k === pedido.raca);
+        if (R && ehMago(pedido.tipo) && antiMagia(R))
+            pedido.raca = '?';
+    } if (k === 'pontos' || k === 'tipo' || k === 'outro') {
+        pintar();
+        const el = J.d.querySelector(`[data-gef="${k}"]`);
+        if (el)
+            el.focus();
+    } });
     const _rs = renderSession;
     // @ts-expect-error A função original é trocada de propósito por uma versão ampliada.
     renderSession = function () { _rs(); if (papel === 'jogador')

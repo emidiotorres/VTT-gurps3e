@@ -72,7 +72,10 @@ const PRE_ALIAS = {
     'metamorfosear outros': 'Metamorfosear Outros (Forma)', 'chuva de granizo': 'Granizo', 'ouvido aguc.': 'Audição Aguçada',
     'visao aguc.': 'Visão Aguçada', 'ouvido agucado': 'Audição Aguçada', 'esconder objeto': 'Esconder Objeto', 'percepcao de observ.': 'Percepção de Observação', 'agua para vinho': 'Água para Vinho'
 };
-function resolveSpellRef(text) {
+const REF_MEMO = new Map(), PRE_MEMO = new Map(); // os textos dos livros não mudam: cada um é lido uma vez só
+function resolveSpellRef(text) { if (!REF_MEMO.has(text))
+    REF_MEMO.set(text, lerSpellRef(text)); return REF_MEMO.get(text); }
+function lerSpellRef(text) {
     const t = text.replace(/#/g, '').trim();
     const al = PRE_ALIAS[norm(t)];
     if (al)
@@ -232,7 +235,9 @@ const MagicEngine = {
     },
     /* Resultado: ok (true/false), faltando (lista legível), incertos */
     check(sp, C) {
-        const tree = this.parse(sp.pre);
+        let tree = PRE_MEMO.get(sp.pre);
+        if (!tree)
+            PRE_MEMO.set(sp.pre, tree = this.parse(sp.pre));
         const missing = [], unsure = [];
         let ok = true;
         for (const clause of tree) {
