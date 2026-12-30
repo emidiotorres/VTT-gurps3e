@@ -162,6 +162,8 @@ const BarraLateral = (function () {
         bar.querySelectorAll('.seg,.btn,.tt-cfg').forEach(x => x.remove());
         if (!bar.children.length)
             bar.remove();
+        if (vista !== qual())
+            [jan, ...secoes].forEach(j => j.classList.toggle('entra', !j.hidden)); // só ao abrir, não a cada desenho da Mesa
         mesa.prepend(lat, jan, ...secoes);
         mesa.append(canto);
         mesa.classList.toggle('com-janela', !janela && !!qual());
@@ -203,7 +205,6 @@ const BarraLateral = (function () {
     /* quem usa a barra pelo teclado (Tab) não perde o lugar quando a Mesa é redesenhada */
     const mapa = () => $('ttMap') || $('mvMap');
     function antes() {
-        vista = qual();
         xMapa = mapa() ? mapa().getBoundingClientRect().left : null;
         const f = document.activeElement;
         return f && f.matches && f.matches('.lt-barra .lt-b:focus-visible') ? f.dataset.lt : '';
@@ -216,6 +217,7 @@ const BarraLateral = (function () {
             const x = xMapa;
             queueMicrotask(() => segurarMapa(x));
         } // depois de ttRender() repor a rolagem
+        vista = qual();
     }
     /* abrir ou fechar a janela não tira o mapa do lugar; só anda o preciso para o token escolhido não ficar debaixo dela */
     function segurarMapa(x) {
@@ -320,6 +322,7 @@ const BarraLateral = (function () {
             m.classList.toggle('com-janela', !!qual());
             m.querySelectorAll('.lt-guia').forEach(s => { s.hidden = s.dataset.aba !== qual(); });
         }
+        vista = qual();
         marcar();
     }
     /* ---------- Dados: aparecem no canto do mapa por alguns segundos ---------- */
